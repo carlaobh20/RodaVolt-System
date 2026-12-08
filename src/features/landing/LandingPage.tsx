@@ -14,21 +14,9 @@ import LandingClosingCTA from './components/LandingClosingCTA';
 import Footer from './components/Footer';
 import WhatsAppButton from './components/WhatsAppButton';
 import FuelCalculator from './components/FuelCalculator';
+import EnergyConduit from './components/EnergyConduit';
+import ScrollReveal from './components/ScrollReveal';
 
-// Página pública (visitante não autenticado em "/"). Portada do site
-// prime-charte-carros-alugados.vercel.app (repo separado, Lovable) a pedido do
-// Carlos, pra virar a porta de entrada única do sistema em vez de um site à parte
-// com login/banco próprios (ver decisão em claude/rebrand-rodavolt... e a
-// investigação da landing separada).
-//
-// VehicleShowcase e ComparadorSection (a galeria de fotos e o comparador de
-// custos combustão x elétrico) ficaram fora da primeira leva por usarem
-// Dialog/Select/Slider do Radix, que este app não tem — foram portados numa
-// segunda passada usando os primitivos deste projeto (Dialog controlado
-// próprio, <select>/<input type="range"> nativos).
-//
-// PENDÊNCIAS:
-// - Número de WhatsApp em WhatsAppButton.tsx é placeholder — falta o real.
 export function LandingPage() {
   return (
     <div className="primecharge-landing">
@@ -39,40 +27,54 @@ export function LandingPage() {
       <main id="main-content">
         <HeroSection />
         <DriverAppSection />
+        <EnergyConduit />
         <WhyUs />
         <TrustStrip />
+        <EnergyConduit />
         <PlansSection />
+        <EnergyConduit />
         <VehicleShowcase />
+        <EnergyConduit />
         <div className="pc-comparison-wrap">
-          <div className="pc-shell pc-section-heading">
-            <p className="pc-eyebrow">COLOQUE OS CUSTOS NA PONTA DO LÁPIS</p>
-            <h2>
-              Três caminhos.
-              <br />
-              <span>Uma decisão informada.</span>
-            </h2>
-            <p>Compare carro próprio, aluguel a combustão e aluguel elétrico. Ajuste as premissas para a sua rotina.</p>
-          </div>
-          <ComparadorSection />
-          <div id="calculadora" className="pc-shell pc-quick-calculator">
-            <div>
-              <p className="pc-eyebrow">UMA VISÃO RÁPIDA</p>
+          <ScrollReveal>
+            <div className="pc-shell pc-section-heading">
               <h2>
-                Da gasolina
-                <br />à energia elétrica.
+                Três caminhos.
+                <br />
+                <span>Uma decisão informada.</span>
               </h2>
-              <p>Explore a estimativa de gasto com energia usando a calculadora abaixo.</p>
-              <p className="pc-estimate-note">
-                Esta calculadora usa uma proporção fixa de 19,66% do gasto com gasolina. Não inclui aluguel ou demais custos da tabela acima.
+              <p>
+                Compare carro próprio, aluguel a combustão e aluguel elétrico. Ajuste quilometragem, combustível e
+                plano para a sua rotina real nos aplicativos.
               </p>
             </div>
-            <FuelCalculator />
-          </div>
+          </ScrollReveal>
+          <ComparadorSection />
+          <ScrollReveal>
+            <div id="calculadora" className="pc-shell pc-quick-calculator">
+              <div>
+                <h2>
+                  Da gasolina
+                  <br />à energia elétrica.
+                </h2>
+                <p>
+                  Arraste o controle ao lado e veja em tempo real a diferença entre abastecer na bomba e rodar com
+                  energia elétrica.
+                </p>
+                <p className="pc-estimate-note mt-4">
+                  Baseada em consumo real de app em Maringá/PR (16,5 kWh/100 km no AION UT conforme o perfil de recarga
+                  escolhido). Considera apenas combustível/energia, sem incluir aluguel.
+                </p>
+              </div>
+              <FuelCalculator />
+            </div>
+          </ScrollReveal>
           <div className="pc-shell pc-estimate-note">
-            Simulações ilustrativas com as premissas cadastradas no site. Os resultados podem ser positivos ou negativos e não representam garantia de
-            economia ou rendimento. Consulte as condições do plano.
+            Simulações ilustrativas com as premissas cadastradas no site. Os resultados variam conforme quilometragem,
+            modelo e plano escolhido. Consulte as condições do contrato.
           </div>
         </div>
+        <EnergyConduit />
         <DriverPhases />
         <GoldBlock />
         <FAQSection />

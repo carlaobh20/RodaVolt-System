@@ -40,8 +40,9 @@ export function VisaoExecutivaCard({ mesAtual, payback }: { mesAtual: MesSimulad
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle>Visão executiva</CardTitle>
+        <span className="text-[11px] font-medium text-neutral-400">Projeção do 1º mês operacional</span>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

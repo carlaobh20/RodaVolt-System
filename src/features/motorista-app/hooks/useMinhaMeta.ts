@@ -372,7 +372,15 @@ export function useMinhaMeta() {
       temRecorrenciaRecarga: divergenciaRecarga != null,
       divergenciaOdometroKm: comparacaoOdometro?.diferenca ?? null,
     });
-    const cenarios = cenariosOperacionais({ custoTotal: totais.total, diasTrabalho, rendaHora: meta.rendaHora }, realHora14?.valor ?? null);
+    const custoVariavelHora30 =
+      janelas[30].horasTotal != null && janelas[30].horasTotal > 0 && custoOperacionalRegistrado30 > 0
+        ? Math.round((custoOperacionalRegistrado30 / janelas[30].horasTotal) * 100) / 100
+        : null;
+    const cenarios = cenariosOperacionais(
+      { custoTotal: totais.total, diasTrabalho, rendaHora: meta.rendaHora },
+      realHora14?.valor ?? null,
+      custoVariavelHora30,
+    );
 
     // ===== FASE 14 — rotina do dia (estado DERIVADO; nada gravado artificialmente) =====
     const recargasDeHoje = recargasPorData.get(hojeStr) ?? [];
@@ -558,6 +566,7 @@ export function useMinhaMeta() {
       diarioDias,
       recargas60,
       custoOperacionalRegistrado30,
+      custoVariavelHora30,
       divergenciaRecarga,
       comparacaoOdometro,
       consumoFicha,

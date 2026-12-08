@@ -1,65 +1,66 @@
+import ScrollReveal from './ScrollReveal';
+
 const phases = [
   {
     n: '1',
     t: 'Inscrição online',
-    d: 'Você preenche seus dados, escolhe o plano e envia os documentos básicos. Poucos minutos, sem deslocamento.',
-    chips: ['Dados pessoais', 'Escolha do plano'],
+    d: 'Você preenche seus dados, escolhe o plano e envia os documentos básicos em poucos minutos, sem deslocamento.',
+    meta: 'Dados pessoais · Escolha do plano',
   },
   {
     n: '2',
     t: 'Análise do perfil',
-    d: 'Conferimos CNH, conta ativa em app de transporte e verificação de antecedentes. A etapa que garante uma frota segura.',
-    chips: ['CNH com EAR', 'Conta Uber/99/InDrive', 'Antecedentes'],
+    d: 'Conferimos CNH com EAR, conta ativa em aplicativo de transporte e verificação de antecedentes para manter a frota segura.',
+    meta: 'CNH com EAR · Conta Uber/99/InDrive · Antecedentes',
   },
   {
     n: '3',
     t: 'Aprovação e contrato',
-    d: 'Aprovado, você assina o contrato de locação digitalmente e acerta a caução de garantia. Transparente, sem letra miúda.',
-    chips: ['Assinatura digital', 'Caução / garantia'],
+    d: 'Aprovado, você assina o contrato digitalmente e acerta a caução de garantia com regras claras e sem letra miúda.',
+    meta: 'Assinatura digital · Caução de garantia',
   },
   {
     n: '4',
     t: 'Retirada do AION UT',
-    d: 'Vistoria do carro junto com você, treino rápido de recarga, e o carro é seu — zero, segurado e revisado.',
-    chips: ['Vistoria', 'Treino de recarga'],
+    d: 'Fazemos a vistoria do carro junto com você, passamos um treino rápido de recarga e você já sai rodando.',
+    meta: 'Vistoria completa · Treino de recarga',
   },
   {
     n: '5',
     t: 'Rodando com suporte',
-    d: 'A partir daí você fatura no app. Manutenção, revisão e seguro por nossa conta, com assistência 24h.',
-    chips: ['Assistência 24h', 'Manutenção inclusa'],
+    d: 'Você foca em faturar no aplicativo enquanto manutenção, revisões, seguro e assistência 24h ficam por nossa conta.',
+    meta: 'Assistência 24h · Manutenção inclusa',
   },
 ];
 
 const DriverPhases = () => (
-  <section id="como" className="py-20 sm:py-24 bg-[#05070B]">
-    <div className="max-w-[1300px] mx-auto px-6">
-      <div className="text-[11.5px] tracking-[2.4px] uppercase text-[#388BFF] font-bold">Como funciona</div>
-      <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-white mt-2.5">Da inscrição ao volante, em 5 fases</h2>
-      <p className="text-zinc-300 text-[16.5px] mt-3 max-w-xl">
-        O processo de seleção do motorista é simples, mas tem critérios — pra proteger você e a frota.
-      </p>
-      <div className="mt-8">
+  <section id="como" className="py-20 sm:py-24">
+    <div className="pc-shell">
+      <ScrollReveal>
+        <h2 className="text-3xl sm:text-4xl font-bold text-white">Da inscrição ao volante, em 5 fases</h2>
+        <p className="text-[#94A3B8] text-[15.5px] mt-3 max-w-[56ch]">
+          O processo de seleção do motorista é simples, mas tem critérios pensados para proteger você e a frota.
+        </p>
+      </ScrollReveal>
+
+      <div className="rv-phases-grid mt-10">
         {phases.map((p, i) => (
-          <div key={i} className="grid grid-cols-[54px_1fr] gap-5 py-6 border-b border-white/[0.07] last:border-0">
-            <div className="w-[54px] h-[54px] rounded-[18px] bg-gradient-to-br from-[#388BFF]/[0.18] to-[#388BFF]/[0.04] border border-[#388BFF]/30 flex items-center justify-center text-xl font-black text-[#388BFF]">
-              {p.n}
-            </div>
-            <div>
-              <div className="text-[18px] font-extrabold text-white">{p.t}</div>
-              <div className="text-zinc-300 text-sm mt-1.5 max-w-2xl">{p.d}</div>
-              <div className="flex gap-2 flex-wrap mt-2.5">
-                {p.chips.map((c) => (
-                  <span key={c} className="text-[11.5px] text-zinc-400 bg-white/[0.03] border border-white/[0.07] rounded-lg px-2.5 py-1">
-                    {c}
-                  </span>
-                ))}
+          <ScrollReveal key={p.n} delayMs={i * 70}>
+            <div className="flex gap-4 py-6 border-b border-[#94B8FF]/12">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#2389FF]/24 to-[#00D4FF]/10 border border-[#38BDF8]/35 flex items-center justify-center text-lg font-bold text-[#38BDF8] shrink-0 rv-tabular">
+                {p.n}
+              </div>
+              <div>
+                <h3 className="text-[18px] font-bold text-white">{p.t}</h3>
+                <p className="text-[#B8C9E0] text-[14px] leading-relaxed mt-1.5">{p.d}</p>
+                <p className="text-[12px] font-medium text-[#7DD3FC] mt-2.5">{p.meta}</p>
               </div>
             </div>
-          </div>
+          </ScrollReveal>
         ))}
       </div>
     </div>
   </section>
 );
+
 export default DriverPhases;

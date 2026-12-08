@@ -17,8 +17,31 @@ import { useCenarios, useCriarCenario, useAtualizarCenario } from '../hooks/useS
 import { useSimulacaoResultado } from '../hooks/useSimulacaoResultado';
 import { useMomentoDeCompra } from '../hooks/useMomentoDeCompra';
 import { calcularMargemDeSeguranca, calcularRunway } from '../intelligence/margemDeSeguranca';
-import { calcularComparacaoAmortizarVsComprar, calcularVeiculosDisponiveisAgora, resumirAmortizacaoExtra } from '../intelligence/simulacaoEmpresarial';
+import {
+  calcularComparacaoAmortizarVsComprar,
+  calcularVeiculosDisponiveisAgora,
+  PRESET_LOCADORA_PR_2026,
+  resumirAmortizacaoExtra,
+  type OpcoesAvancadasSimulacao,
+} from '../intelligence/simulacaoEmpresarial';
 import type { CenarioSimulacaoInput } from '../types';
+
+const OPCOES_STORAGE_KEY = 'rv_estrategia_opcoes_v1';
+
+function lerOpcoesLocais(): OpcoesAvancadasSimulacao {
+  if (typeof window === 'undefined') return { regimeTributario: 'faturamento', custoAtivacaoPorVeiculo: 0 };
+  try {
+    const raw = window.localStorage.getItem(OPCOES_STORAGE_KEY);
+    if (!raw) return { regimeTributario: 'faturamento', custoAtivacaoPorVeiculo: 0 };
+    const parsed = JSON.parse(raw) as Partial<OpcoesAvancadasSimulacao>;
+    return {
+      regimeTributario: parsed.regimeTributario === 'lucro_real' ? 'lucro_real' : 'faturamento',
+      custoAtivacaoPorVeiculo: typeof parsed.custoAtivacaoPorVeiculo === 'number' && parsed.custoAtivacaoPorVeiculo >= 0 ? parsed.custoAtivacaoPorVeiculo : 0,
+    };
+  } catch {
+    return { regimeTributario: 'faturamento', custoAtivacaoPorVeiculo: 0 };
+  }
+}
 
 const CENARIO_PADRAO: CenarioSimulacaoInput = {
   nome: 'Cenário principal',
@@ -73,6 +96,7 @@ export function SimulacaoEmpresarial() {
   const atualizar = useAtualizarCenario();
 
   const [input, setInput] = useState<CenarioSimulacaoInput>(CENARIO_PADRAO);
+  const [opcoesAvancadas, setOpcoesAvancadas] = useState<OpcoesAvancadasSimulacao>(() => lerOpcoesLocais());
   const [inicializado, setInicializado] = useState(false);
   const [status, setStatus] = useState<'idle' | 'salvando' | 'salvo'>('idle');
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -111,12 +135,31 @@ export function SimulacaoEmpresarial() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [input, inicializado]);
 
-  const resultado = useSimulacaoResultado(inicializado ? input : null);
-  const momentoDeCompra = useMomentoDeCompra(inicializado ? input : null);
-  const mesAtual = resultado?.meses[0];
+  const resultado = useSimulacaoResultado(inicializado ? input : null, opcoesAvancadas);
+  const momentoDeCompra = useMomentoDeCompra(inicializado ? input : null, opcoesAvancadas);
+  // Mês 0 é marco de aquisição; KPIs operacionais (Margem de Segurança, Visão Executiva, Dinheiro do Bolso)
+  // refletem o 1º mês operacional (meses[1]), com fallback para meses[0] se prazo=0.
+  const mesAtual = resultado?.meses[1] ?? resultado?.meses[0];
 
   function atualizarCampo(patch: Partial<CenarioSimulacaoInput>) {
     setInput((prev) => ({ ...prev, ...patch }));
+  }
+
+  function atualizarOpcoesAvancadas(patch: Partial<OpcoesAvancadasSimulacao>) {
+    setOpcoesAvancadas((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        window.localStorage.setItem(OPCOES_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignora erro de quota/privacidade em localStorage
+      }
+      return next;
+    });
+  }
+
+  function aplicarPresetPr2026() {
+    setInput((prev) => ({ ...prev, ...PRESET_LOCADORA_PR_2026 }));
+    atualizarOpcoesAvancadas({ regimeTributario: 'faturamento', custoAtivacaoPorVeiculo: 3000 });
   }
 
   if (!inicializado || carregandoCenarios) {
@@ -156,9 +199,12 @@ export function SimulacaoEmpresarial() {
       <PainelDePremissas
         valor={input}
         onChange={atualizarCampo}
+        opcoesAvancadas={opcoesAvancadas}
+        onChangeOpcoesAvancadas={atualizarOpcoesAvancadas}
+        onAplicarPresetPr2026={aplicarPresetPr2026}
         resumoAmortizacao={resultado ? resumirAmortizacaoExtra(resultado.meses, input) : undefined}
-        comparacaoAmortizar={calcularComparacaoAmortizarVsComprar(input)}
-        veiculosDisponiveisAgora={calcularVeiculosDisponiveisAgora(input)}
+        comparacaoAmortizar={calcularComparacaoAmortizarVsComprar(input, opcoesAvancadas)}
+        veiculosDisponiveisAgora={calcularVeiculosDisponiveisAgora(input, opcoesAvancadas)}
       />
 
       <div className="min-w-0 space-y-4">

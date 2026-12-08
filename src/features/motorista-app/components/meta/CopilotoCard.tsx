@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ChevronDown, ChevronUp, Gauge, Settings2, Zap } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ChevronDown, ChevronUp, Gauge, Settings2, Sparkles, Zap } from 'lucide-react';
 import { Secao, Pill } from '../ui';
 import {
   avaliarCorrida,
@@ -7,20 +7,16 @@ import {
   formatBRL,
   formatHoras,
   horasParaValor,
-  type AvaliacaoCorrida,
   type ClassificacaoCorrida,
   type ConfigCopiloto,
   type MetaHojeCockpit,
 } from '../../lib/metas';
 import type { CorridaRow } from '../../api/corridasPessoais';
 
-// COPILOTO DO MOTORISTA (Fase 16, Fases A/B/D/N) — avaliação de corrida individual.
-// avaliarCorrida() roda no cliente (é pura, zero rede) assim que os 3 campos mínimos existem;
-// SALVAR é uma ação separada e explícita — nada é gravado só por ter sido avaliado.
+// COPILOTO DO MOTORISTA (Fase 16, Fases A/B/D/N) — avaliação instantânea de corrida individual.
+// avaliarCorrida() roda no cliente (é pura, zero rede) em tempo real enquanto o motorista digita;
+// SALVAR continua sendo uma ação separada e explícita — nada é gravado só por ter sido avaliado.
 // "O sistema informa. O motorista decide." — nunca um botão "Aceitar"/"Recusar".
-// O card contextual "Seu Copiloto" (Módulos D/E, meta conectada + insights) fica em
-// CopilotoInteligenteCard.tsx — este componente continua só responsável por avaliar/registrar/
-// listar corrida, pra não sobrecarregar um componente com responsabilidades diferentes.
 
 const TOM_CLASSIFICACAO: Record<ClassificacaoCorrida, 'verde' | 'ambar' | 'vermelho'> = {
   BOM: 'verde',
@@ -28,6 +24,57 @@ const TOM_CLASSIFICACAO: Record<ClassificacaoCorrida, 'verde' | 'ambar' | 'verme
   RUIM: 'vermelho',
 };
 const EMOJI_CLASSIFICACAO: Record<ClassificacaoCorrida, string> = { BOM: '🟢', ATENCAO: '🟡', RUIM: '🔴' };
+
+const BORDA_SEMAFORO: Record<ClassificacaoCorrida, string> = {
+  BOM: 'border-emerald-300 bg-emerald-50/70',
+  ATENCAO: 'border-amber-300 bg-amber-50/70',
+  RUIM: 'border-red-300 bg-red-50/70',
+};
+
+const APPS_RAPIDOS = ['Uber', '99', 'inDrive', 'Particular'] as const;
+
+// Custo energético de referência do AION UT em recarga mista PR (16,5 kWh/100km × R$ 1,30/kWh)
+const ENERGIA_MISTA_POR_KM = 0.2145;
+
+type PresetCopiloto = {
+  id: string;
+  nome: string;
+  subtitulo: string;
+  limiar_rpkm_bom: number;
+  limiar_rpkm_ruim: number;
+  limiar_rph_bom: number;
+  limiar_rph_ruim: number;
+};
+
+const PRESETS_MARINGA_PR: PresetCopiloto[] = [
+  {
+    id: 'comfort',
+    nome: 'Comfort / Seletivo',
+    subtitulo: '≥ R$ 2,20/km · ≥ R$ 48/h',
+    limiar_rpkm_bom: 2.2,
+    limiar_rpkm_ruim: 1.5,
+    limiar_rph_bom: 48,
+    limiar_rph_ruim: 32,
+  },
+  {
+    id: 'equilibrado',
+    nome: 'Equilibrado PR',
+    subtitulo: '≥ R$ 1,80/km · ≥ R$ 40/h',
+    limiar_rpkm_bom: 1.8,
+    limiar_rpkm_ruim: 1.25,
+    limiar_rph_bom: 40,
+    limiar_rph_ruim: 28,
+  },
+  {
+    id: 'giro',
+    nome: 'Giro Rápido',
+    subtitulo: '≥ R$ 1,50/km · ≥ R$ 35/h',
+    limiar_rpkm_bom: 1.5,
+    limiar_rpkm_ruim: 1.1,
+    limiar_rph_bom: 35,
+    limiar_rph_ruim: 25,
+  },
+];
 
 export function CopilotoCard({
   corridasHoje,
@@ -69,7 +116,6 @@ export function CopilotoCard({
   salvandoConfig: boolean;
 }) {
   const [f, setF] = useState({ valor: '', km: '', min: '', app: '' });
-  const [avaliacao, setAvaliacao] = useState<AvaliacaoCorrida | null>(null);
   const [mostrarConfig, setMostrarConfig] = useState(false);
   const [ultimoImpacto, setUltimoImpacto] = useState<{ valor: number; restanteEstimado: number | null; horasEstimadas: number | null } | null>(null);
   const [cf, setCf] = useState({
@@ -81,32 +127,70 @@ export function CopilotoCard({
     pesoRph: String(configCopiloto.pesoRph),
   });
 
+  useEffect(() => {
+    setCf({
+      limiarRpkmBom: configCopiloto.limiarRpkmBom != null ? String(configCopiloto.limiarRpkmBom) : '',
+      limiarRpkmRuim: configCopiloto.limiarRpkmRuim != null ? String(configCopiloto.limiarRpkmRuim) : '',
+      limiarRphBom: configCopiloto.limiarRphBom != null ? String(configCopiloto.limiarRphBom) : '',
+      limiarRphRuim: configCopiloto.limiarRphRuim != null ? String(configCopiloto.limiarRphRuim) : '',
+      pesoRpkm: String(configCopiloto.pesoRpkm),
+      pesoRph: String(configCopiloto.pesoRph),
+    });
+  }, [
+    configCopiloto.limiarRpkmBom,
+    configCopiloto.limiarRpkmRuim,
+    configCopiloto.limiarRphBom,
+    configCopiloto.limiarRphRuim,
+    configCopiloto.pesoRpkm,
+    configCopiloto.pesoRph,
+  ]);
+
   const num = (s: string) => {
     const n = Number(s.replace(',', '.'));
     return Number.isFinite(n) && s.trim() !== '' ? n : null;
   };
   const valor = num(f.valor);
+  const kmNum = num(f.km);
+  const minNum = num(f.min);
 
-  const avaliar = () => {
-    if (valor == null) return;
-    const r = avaliarCorrida({ valor, kmEstimado: num(f.km), duracaoEstimadaMin: num(f.min) }, configCopiloto);
-    setAvaliacao(r);
+  // Avaliação instantânea ao digitar (zero cliques extras na rua)
+  const avaliacao = useMemo(() => {
+    if (valor == null || valor <= 0) return null;
+    if (kmNum == null && minNum == null) return null;
+    return avaliarCorrida({ valor, kmEstimado: kmNum, duracaoEstimadaMin: minNum }, configCopiloto);
+  }, [valor, kmNum, minNum, configCopiloto]);
+
+  const energiaEstimada = kmNum != null && kmNum > 0 ? kmNum * ENERGIA_MISTA_POR_KM : null;
+
+  const aplicarPreset = (p: PresetCopiloto) => {
+    setCf({
+      limiarRpkmBom: String(p.limiar_rpkm_bom),
+      limiarRpkmRuim: String(p.limiar_rpkm_ruim),
+      limiarRphBom: String(p.limiar_rph_bom),
+      limiarRphRuim: String(p.limiar_rph_ruim),
+      pesoRpkm: '1',
+      pesoRph: '1',
+    });
+    onSalvarConfig({
+      limiar_rpkm_bom: p.limiar_rpkm_bom,
+      limiar_rpkm_ruim: p.limiar_rpkm_ruim,
+      limiar_rph_bom: p.limiar_rph_bom,
+      limiar_rph_ruim: p.limiar_rph_ruim,
+      peso_rpkm: 1,
+      peso_rph: 1,
+      ativo: true,
+    });
   };
 
   const registrar = () => {
-    if (valor == null) return;
+    if (valor == null || valor <= 0) return;
     onRegistrar({
       valor,
-      km_estimado: num(f.km),
-      duracao_estimada_min: num(f.min),
+      km_estimado: kmNum,
+      duracao_estimada_min: minNum,
       app: f.app.trim() || null,
       classificacao: avaliacao?.configurado ? avaliacao.classificacao : null,
     });
-    // Módulo D — impacto matemático desta corrida sobre a meta de hoje: sempre "a diferença
-    // corresponde a aproximadamente X horas pela média registrada", nunca uma ordem sobre quanto
-    // tempo o motorista teria que dirigir — cálculo, não conselho. restanteAntes usa o
-    // faltanteHoje ANTES deste registro (hojeCockpit ainda não reflete a corrida recém-registrada
-    // nesta mesma renderização).
     const restanteAntes = hojeCockpit.faltanteHoje;
     const restanteEstimado = restanteAntes != null ? Math.max(0, restanteAntes - valor) : null;
     setUltimoImpacto({
@@ -114,8 +198,7 @@ export function CopilotoCard({
       restanteEstimado,
       horasEstimadas: restanteEstimado != null && restanteEstimado > 0 ? horasParaValor(restanteEstimado, mediaHistoricaRph) : null,
     });
-    setF({ valor: '', km: '', min: '', app: '' });
-    setAvaliacao(null);
+    setF({ valor: '', km: '', min: '', app: f.app });
   };
 
   const salvarConfig = () => {
@@ -126,25 +209,24 @@ export function CopilotoCard({
       limiar_rph_ruim: num(cf.limiarRphRuim),
       peso_rpkm: num(cf.pesoRpkm) != null && (num(cf.pesoRpkm) as number) > 0 ? (num(cf.pesoRpkm) as number) : 1,
       peso_rph: num(cf.pesoRph) != null && (num(cf.pesoRph) as number) > 0 ? (num(cf.pesoRph) as number) : 1,
-      ativo: copilotoAtivo,
+      ativo: copilotoAtivo || true,
     });
   };
 
   return (
-    <Secao titulo="Copiloto" acao={<Pill tom="neutro">Beta</Pill>}>
+    <Secao titulo="Semáforo de corrida · Copiloto" acao={<Pill tom="azul">Ao vivo</Pill>}>
       <p className="text-[11px] text-neutral-500">
-        Avalie uma corrida antes de decidir. O sistema mostra os números — a decisão de aceitar ou não é sempre sua.
+        Digite valor e km ou minutos para ver R$/km e R$/h na hora. O sistema informa — a decisão é sempre sua.
       </p>
 
-      {/* Módulo D — impacto matemático da última corrida registrada sobre a meta de hoje.
-          Cálculo, nunca conselho: nunca uma ordem sobre quanto tempo dirigir. */}
+      {/* Módulo D — impacto matemático da última corrida registrada sobre a meta de hoje */}
       {ultimoImpacto && (
-        <div className="mt-2 space-y-0.5 rounded-xl border border-emerald-100 bg-emerald-50/60 p-3 dark:border-emerald-900/40 dark:bg-emerald-950/20">
-          <p className="text-[12px] font-medium text-neutral-800 dark:text-neutral-100">
+        <div className="mt-2 space-y-0.5 rounded-xl border border-brand-200 bg-brand-50/70 p-3">
+          <p className="text-[12px] font-medium text-neutral-800">
             Esta corrida adicionou {formatBRL(ultimoImpacto.valor)} ao seu realizado registrado.
           </p>
           {ultimoImpacto.restanteEstimado != null && (
-            <p className="text-[11px] text-neutral-600 dark:text-neutral-300">
+            <p className="text-[11px] text-neutral-600">
               {ultimoImpacto.restanteEstimado > 0
                 ? `Após este registro, faltam ${formatBRL(ultimoImpacto.restanteEstimado)}.`
                 : 'Após este registro, a meta de hoje está coberta pelo realizado registrado.'}
@@ -158,67 +240,227 @@ export function CopilotoCard({
         </div>
       )}
 
+      {/* Presets 1-toque quando ainda não configurou limiares */}
       {!copilotoConfigurado && (
-        <p className="mt-2 rounded-xl bg-neutral-50 px-3 py-2 text-[11px] text-neutral-500 dark:bg-white/5">
-          Você ainda não configurou limiares de R$/km ou R$/h. Sem eles, o Copiloto só mostra os números da corrida — não classifica.
-        </p>
+        <div className="mt-2.5 rounded-xl border border-brand-200 bg-brand-50/60 p-3">
+          <p className="flex items-center gap-1 text-[11px] font-semibold text-brand-800">
+            <Sparkles className="h-3.5 w-3.5 text-brand-600" aria-hidden />
+            Ative o semáforo em 1 toque (referência Maringá/PR):
+          </p>
+          <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+            {PRESETS_MARINGA_PR.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                disabled={salvandoConfig}
+                onClick={() => aplicarPreset(p)}
+                className="rounded-xl border border-brand-200 bg-white px-2.5 py-2 text-left transition-colors hover:border-brand-500 hover:bg-brand-50 disabled:opacity-50"
+              >
+                <p className="text-[12px] font-semibold text-neutral-900">{p.nome}</p>
+                <p className="text-[10px] text-neutral-500">{p.subtitulo}</p>
+              </button>
+            ))}
+          </div>
+        </div>
       )}
 
-      {/* Módulo H — Configurações do Copiloto (inline, mesmo padrão de motorista_meta_config) */}
+      {/* Inputs de entrada rápida */}
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <input
+          className="h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm font-medium focus:border-brand-600 focus:outline-none"
+          placeholder="Valor (R$)"
+          inputMode="decimal"
+          value={f.valor}
+          onChange={(e) => setF((v) => ({ ...v, valor: e.target.value }))}
+        />
+        <input
+          className="h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm font-medium focus:border-brand-600 focus:outline-none"
+          placeholder="Km"
+          inputMode="decimal"
+          value={f.km}
+          onChange={(e) => setF((v) => ({ ...v, km: e.target.value }))}
+        />
+        <input
+          className="h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm font-medium focus:border-brand-600 focus:outline-none"
+          placeholder="Min"
+          inputMode="numeric"
+          value={f.min}
+          onChange={(e) => setF((v) => ({ ...v, min: e.target.value }))}
+        />
+      </div>
+
+      {/* Chips rápidos de app */}
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        {APPS_RAPIDOS.map((appNome) => {
+          const ativo = f.app.toLowerCase() === appNome.toLowerCase();
+          return (
+            <button
+              key={appNome}
+              type="button"
+              aria-pressed={ativo}
+              onClick={() => setF((v) => ({ ...v, app: ativo ? '' : appNome }))}
+              className={`rounded-full border px-3 py-1 text-[12px] font-medium transition-colors ${
+                ativo
+                  ? 'border-brand-600 bg-brand-600 text-white'
+                  : 'border-neutral-200 bg-white text-neutral-600 hover:border-brand-300'
+              }`}
+            >
+              {appNome}
+            </button>
+          );
+        })}
+        <input
+          className="h-7 min-w-[96px] flex-1 rounded-full border border-neutral-200 bg-white px-2.5 text-[12px] placeholder:text-neutral-400 focus:border-brand-600 focus:outline-none"
+          placeholder="Outro app..."
+          value={APPS_RAPIDOS.some((a) => a.toLowerCase() === f.app.toLowerCase()) ? '' : f.app}
+          onChange={(e) => setF((v) => ({ ...v, app: e.target.value }))}
+        />
+      </div>
+
+      {/* Resultado ao vivo (semáforo instantâneo) */}
+      {avaliacao && (
+        <div
+          className={`mt-3 space-y-2.5 rounded-2xl border p-3.5 ${
+            avaliacao.configurado ? BORDA_SEMAFORO[avaliacao.classificacao] : 'border-brand-200 bg-brand-50/40'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="text-lg" aria-hidden>
+                {avaliacao.configurado ? EMOJI_CLASSIFICACAO[avaliacao.classificacao] : '⚡'}
+              </span>
+              {avaliacao.configurado ? (
+                <Pill tom={TOM_CLASSIFICACAO[avaliacao.classificacao]}>
+                  {CLASSIFICACAO_CORRIDA_LABEL[avaliacao.classificacao]}
+                </Pill>
+              ) : (
+                <Pill tom="azul">Leitura rápida</Pill>
+              )}
+            </div>
+            {energiaEstimada != null && (
+              <span className="text-[11px] font-medium text-neutral-600">
+                Energia ≈ {formatBRL(energiaEstimada)}
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-xl bg-white/90 p-2.5 text-center shadow-xs">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">Ganho por km</p>
+              <p className="mt-0.5 text-xl font-extrabold tabular-nums text-neutral-900">
+                {avaliacao.rpKm != null ? `${formatBRL(avaliacao.rpKm)}/km` : '—'}
+              </p>
+            </div>
+            <div className="rounded-xl bg-white/90 p-2.5 text-center shadow-xs">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">Ganho por hora</p>
+              <p className="mt-0.5 text-xl font-extrabold tabular-nums text-neutral-900">
+                {avaliacao.rpHora != null ? `${formatBRL(avaliacao.rpHora)}/h` : '—'}
+              </p>
+            </div>
+          </div>
+
+          <p className="text-[12px] text-neutral-700">{avaliacao.observacao}</p>
+          <div className="space-y-0.5 border-t border-black/5 pt-2">
+            {avaliacao.criterios.map((c) => (
+              <p key={c.rotulo} className="text-[11px] text-neutral-600">
+                <span className="font-semibold text-neutral-800">{c.rotulo}:</span> {c.detalhe}
+              </p>
+            ))}
+            {energiaEstimada != null && (
+              <p className="text-[10px] text-neutral-500">
+                Energia estimada (AION UT · recarga mista R$ 1,30/kWh): {formatBRL(energiaEstimada)}.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Botão explícito de registro (funciona sempre que houver valor > 0) */}
       <button
         type="button"
-        className="mt-2 flex w-full items-center justify-between rounded-xl border border-neutral-200 px-3 py-2 text-[12px] font-medium text-neutral-600 dark:border-white/10 dark:text-neutral-300"
+        disabled={salvando || valor == null || valor <= 0}
+        className="mt-3 w-full rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-50"
+        onClick={registrar}
+      >
+        {salvando ? 'Registrando…' : 'Registrar esta corrida'}
+      </button>
+      <p className="mt-1 text-[9px] text-neutral-400">
+        Registrar guarda a corrida no seu histórico — não é uma resposta ao aplicativo.
+      </p>
+
+      {/* Módulo H — Configurações do Copiloto (presets + ajuste manual) */}
+      <button
+        type="button"
+        className="mt-3 flex w-full items-center justify-between rounded-xl border border-neutral-200 px-3 py-2 text-[12px] font-medium text-neutral-600 hover:border-brand-300"
         onClick={() => setMostrarConfig((v) => !v)}
       >
         <span className="flex items-center gap-1.5">
-          <Settings2 className="h-3.5 w-3.5" aria-hidden />
-          Configurações do Copiloto
+          <Settings2 className="h-3.5 w-3.5 text-brand-600" aria-hidden />
+          Configurações e presets do Copiloto
         </span>
         {mostrarConfig ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
       </button>
       {mostrarConfig && (
-        <div className="mt-2 space-y-2 rounded-xl border border-neutral-100 p-3 dark:border-white/10">
+        <div className="mt-2 space-y-2.5 rounded-xl border border-neutral-200 bg-neutral-50/70 p-3">
+          <div>
+            <p className="text-[11px] font-semibold text-neutral-700">Presets rápidos (Maringá/PR):</p>
+            <div className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+              {PRESETS_MARINGA_PR.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  disabled={salvandoConfig}
+                  onClick={() => aplicarPreset(p)}
+                  className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-left transition-colors hover:border-brand-500 hover:bg-brand-50 disabled:opacity-50"
+                >
+                  <p className="text-[11px] font-semibold text-neutral-900">{p.nome}</p>
+                  <p className="text-[10px] text-neutral-500">{p.subtitulo}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+
           <p className="text-[11px] text-neutral-500">
-            Limiar vazio = critério não configurado (nunca vira zero). Peso não pode ser zero — para desligar um critério, deixe o limiar vazio.
+            Ou ajuste seus próprios limiares (vazio = critério desligado):
           </p>
           <div className="grid grid-cols-2 gap-2">
             <input
-              className="h-10 rounded-lg border border-neutral-200 bg-transparent px-2.5 text-[13px] dark:border-white/10"
+              className="h-10 rounded-lg border border-neutral-200 bg-white px-2.5 text-[13px]"
               placeholder="R$/km bom (≥)"
               inputMode="decimal"
               value={cf.limiarRpkmBom}
               onChange={(e) => setCf((v) => ({ ...v, limiarRpkmBom: e.target.value }))}
             />
             <input
-              className="h-10 rounded-lg border border-neutral-200 bg-transparent px-2.5 text-[13px] dark:border-white/10"
+              className="h-10 rounded-lg border border-neutral-200 bg-white px-2.5 text-[13px]"
               placeholder="R$/km ruim (≤)"
               inputMode="decimal"
               value={cf.limiarRpkmRuim}
               onChange={(e) => setCf((v) => ({ ...v, limiarRpkmRuim: e.target.value }))}
             />
             <input
-              className="h-10 rounded-lg border border-neutral-200 bg-transparent px-2.5 text-[13px] dark:border-white/10"
+              className="h-10 rounded-lg border border-neutral-200 bg-white px-2.5 text-[13px]"
               placeholder="R$/h bom (≥)"
               inputMode="decimal"
               value={cf.limiarRphBom}
               onChange={(e) => setCf((v) => ({ ...v, limiarRphBom: e.target.value }))}
             />
             <input
-              className="h-10 rounded-lg border border-neutral-200 bg-transparent px-2.5 text-[13px] dark:border-white/10"
+              className="h-10 rounded-lg border border-neutral-200 bg-white px-2.5 text-[13px]"
               placeholder="R$/h ruim (≤)"
               inputMode="decimal"
               value={cf.limiarRphRuim}
               onChange={(e) => setCf((v) => ({ ...v, limiarRphRuim: e.target.value }))}
             />
             <input
-              className="h-10 rounded-lg border border-neutral-200 bg-transparent px-2.5 text-[13px] dark:border-white/10"
+              className="h-10 rounded-lg border border-neutral-200 bg-white px-2.5 text-[13px]"
               placeholder="Peso R$/km"
               inputMode="decimal"
               value={cf.pesoRpkm}
               onChange={(e) => setCf((v) => ({ ...v, pesoRpkm: e.target.value }))}
             />
             <input
-              className="h-10 rounded-lg border border-neutral-200 bg-transparent px-2.5 text-[13px] dark:border-white/10"
+              className="h-10 rounded-lg border border-neutral-200 bg-white px-2.5 text-[13px]"
               placeholder="Peso R$/h"
               inputMode="decimal"
               value={cf.pesoRph}
@@ -228,7 +470,7 @@ export function CopilotoCard({
           <button
             type="button"
             disabled={salvandoConfig}
-            className="w-full rounded-xl bg-neutral-900 py-2 text-[13px] font-semibold text-white disabled:opacity-50 dark:bg-white dark:text-neutral-900"
+            className="w-full rounded-xl bg-neutral-900 py-2 text-[13px] font-semibold text-white disabled:opacity-50"
             onClick={salvarConfig}
           >
             Salvar configurações
@@ -236,87 +478,21 @@ export function CopilotoCard({
         </div>
       )}
 
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        <input
-          autoFocus
-          className="h-11 rounded-xl border border-neutral-200 bg-transparent px-3 text-sm dark:border-white/10"
-          placeholder="Valor (R$)"
-          inputMode="decimal"
-          value={f.valor}
-          onChange={(e) => { setF((v) => ({ ...v, valor: e.target.value })); setAvaliacao(null); }}
-        />
-        <input
-          className="h-11 rounded-xl border border-neutral-200 bg-transparent px-3 text-sm dark:border-white/10"
-          placeholder="Km (opcional)"
-          inputMode="decimal"
-          value={f.km}
-          onChange={(e) => { setF((v) => ({ ...v, km: e.target.value })); setAvaliacao(null); }}
-        />
-        <input
-          className="h-11 rounded-xl border border-neutral-200 bg-transparent px-3 text-sm dark:border-white/10"
-          placeholder="Min (opcional)"
-          inputMode="numeric"
-          value={f.min}
-          onChange={(e) => { setF((v) => ({ ...v, min: e.target.value })); setAvaliacao(null); }}
-        />
-      </div>
-      <input
-        className="mt-2 h-11 w-full rounded-xl border border-neutral-200 bg-transparent px-3 text-sm dark:border-white/10"
-        placeholder="App (opcional — Uber, 99, inDrive...)"
-        value={f.app}
-        onChange={(e) => setF((v) => ({ ...v, app: e.target.value }))}
-      />
-
-      <button
-        type="button"
-        disabled={valor == null}
-        className="mt-2 w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-semibold text-white disabled:opacity-50 dark:bg-white dark:text-neutral-900"
-        onClick={avaliar}
-      >
-        Avaliar corrida
-      </button>
-
-      {avaliacao && (
-        <div className="mt-2 space-y-2 rounded-xl border border-neutral-200 p-3 dark:border-white/10">
-          <div className="flex items-center gap-2">
-            <span className="text-lg" aria-hidden>{EMOJI_CLASSIFICACAO[avaliacao.classificacao]}</span>
-            <Pill tom={TOM_CLASSIFICACAO[avaliacao.classificacao]}>{CLASSIFICACAO_CORRIDA_LABEL[avaliacao.classificacao]}</Pill>
-          </div>
-          <p className="text-[12px] text-neutral-600 dark:text-neutral-300">{avaliacao.observacao}</p>
-          <div className="space-y-1 border-t border-neutral-100 pt-2 dark:border-white/10">
-            {avaliacao.criterios.map((c) => (
-              <p key={c.rotulo} className="text-[11px] text-neutral-500">
-                <span className="font-medium text-neutral-700 dark:text-neutral-200">{c.rotulo}:</span> {c.detalhe}
-              </p>
-            ))}
-          </div>
-          <button
-            type="button"
-            disabled={salvando}
-            className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-            onClick={registrar}
-          >
-            Registrar esta corrida
-          </button>
-          <p className="text-[9px] text-neutral-400">Registrar guarda a corrida no seu histórico — não é uma resposta ao aplicativo.</p>
-        </div>
-      )}
-
       {qtdCorridasHoje > 0 && (
-        <div className="mt-3 border-t border-neutral-100 pt-2 dark:border-white/10">
+        <div className="mt-3 border-t border-neutral-100 pt-2">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">Hoje</p>
-          <p className="mt-1 text-[12px] text-neutral-600 dark:text-neutral-300">
+          <p className="mt-1 text-[12px] text-neutral-600">
             {qtdCorridasHoje} corrida{qtdCorridasHoje > 1 ? 's' : ''} registrada{qtdCorridasHoje > 1 ? 's' : ''} · soma {formatBRL(somaValorCorridasHoje)}
           </p>
           {divergenciaCorridasValor && (
             <p className="mt-1 flex items-center gap-1 text-[11px] text-amber-600">
-              <Gauge className="h-3.5 w-3.5" aria-hidden />
+              <Gauge className="h-3.5 w-3.5 shrink-0" aria-hidden />
               DADOS DIFERENTES: seu ganho do dia registrado é {formatBRL(divergenciaCorridasValor.registradoNoDia)}, mas a soma das corridas é {formatBRL(divergenciaCorridasValor.somaDasCorridas)}. Nenhum dos dois foi alterado automaticamente.
             </p>
           )}
           {divergenciaCorridasQtd && (
             <p className="mt-1 flex items-center gap-1 text-[11px] text-amber-600">
-              <Zap className="h-3.5 w-3.5" aria-hidden />
+              <Zap className="h-3.5 w-3.5 shrink-0" aria-hidden />
               DADOS DIFERENTES: contagem manual do dia diz {divergenciaCorridasQtd.registradoNoDia} corridas; você registrou {divergenciaCorridasQtd.qtdCorridasIndividuais} individualmente.
             </p>
           )}

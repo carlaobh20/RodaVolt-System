@@ -72,7 +72,7 @@ export function AnexarChamadoPage() {
               accept="image/*,application/pdf"
               capture="environment"
               onChange={onFile}
-              className="mt-1 block w-full text-sm text-neutral-600 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-600 file:px-3 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-emerald-700 dark:text-neutral-300"
+              className="mt-1 block w-full text-sm text-neutral-600 file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-3 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-brand-700 dark:text-neutral-300"
             />
           </div>
           {file && <p className="truncate text-xs text-neutral-500">{file.name}</p>}

@@ -6,8 +6,9 @@ import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { cn } from '@/shared/lib/utils';
 import { supabase } from '@/shared/lib/supabase';
+import { isDevDemoSessionActive, tryDevDemoSignIn } from '@/shared/lib/devDemoAuth';
 import { useAuth } from '@/app/providers/AuthProvider';
-import rodavoltLogo from '../assets/rodavolt-logo.svg';
+import rodavoltLogoOfficial from '@/features/landing/assets/rodavolt-logo-official.png';
 import rodavoltLogoPreto from '../assets/rodavolt-logo-preto.svg';
 import motoristaPhoto from '../assets/motorista-login.jpg';
 
@@ -47,13 +48,17 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
 
   if (!loading && session) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={isDevDemoSessionActive() ? '/motorista' : '/'} replace />;
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
+    if (tryDevDemoSignIn(email, password)) {
+      setSubmitting(false);
+      return;
+    }
     const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
     setSubmitting(false);
     if (signInError) {
@@ -79,7 +84,13 @@ export function LoginPage() {
         <div className="absolute inset-0 bg-gradient-to-t from-[#05070B]/85 via-[#05070B]/10 to-[#05070B]/40 lg:bg-gradient-to-t lg:from-[#05070B]/90 lg:via-[#05070B]/5 lg:to-[#05070B]/50" />
 
         <div className="relative flex h-full flex-col justify-between p-5 sm:p-7 lg:p-12">
-          <img src={rodavoltLogo} alt="Rodavolt" className="h-6 w-auto sm:h-7 lg:h-8" />
+          <img
+            src={rodavoltLogoOfficial}
+            alt="RodaVolt"
+            width={1151}
+            height={353}
+            className="self-start h-9 w-auto object-contain sm:h-10 lg:h-11"
+          />
 
           <div className="hidden max-w-md lg:block">
             <h2 className="text-3xl font-black leading-tight text-white xl:text-4xl">

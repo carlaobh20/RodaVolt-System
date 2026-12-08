@@ -4,18 +4,28 @@ export interface CarroCombustao {
   modelo: string;
   ano: number;
   valor: number;
-  consumoGasolina: number; // km/l cidade com gasolina
-  consumoEtanol: number; // km/l cidade com etanol
-  custoRevisao10k: number; // Custo da revisão a cada 10.000 km
+  consumoGasolina: number; // km/l cidade (Inmetro/PBE)
+  consumoEtanol: number; // km/l cidade (Inmetro/PBE)
+  custoRevisao10k: number; // Custo médio da revisão a cada 10.000 km
   custoPneuUnidade: number; // Custo unitário do pneu
-  vidaUtilPneuKm: number; // Vida útil do pneu em km
-  seguroMensal: number;
-  ipvaMensal: number;
+  vidaUtilPneuKm: number; // Vida útil do pneu em uso intensivo (app)
+  seguroMensal: number; // Estimativa mensal de seguro comercial/EAR (app)
+  ipvaMensal: number; // IPVA Paraná 2026 (1,9% FIPE / 12)
   categoria: 'UberX' | 'Comfort';
 }
 
 export type TipoCombustivel = 'gasolina' | 'etanol';
 export type PeriodoVisualizacao = 'semanal' | 'mensal' | 'anual';
+export type PerfilRecarga = 'casa' | 'misto' | 'eletroposto';
+export type ModoCompraProprio = 'financiado' | 'avista';
+
+export interface PerfilRecargaConfig {
+  id: PerfilRecarga;
+  label: string;
+  curto: string;
+  custoKwh: number;
+  descricao: string;
+}
 
 export interface Plano {
   id: number;
@@ -23,331 +33,355 @@ export interface Plano {
   meses: number;
   preco: number;
   desconto: number;
+  recargasGratisMes: number;
   destaque?: string;
   beneficios: string[];
 }
 
-// === DADOS REAIS - FIPE MAIO 2026 + INMETRO PBE 2026 ===
-//
-// Valores: Tabela FIPE Maio/2026 (verificada em mobiauto, carzin, napista, tabelafipebrasil)
-// Consumo: Inmetro/PBE Veicular 2026 + dados oficiais das montadoras
-// Revisões: Valores médios de concessionárias autorizadas
-// Pneus: Valores médios de pneus populares (Pirelli, Continental, Goodyear)
-// Vida útil pneu: Estimativa conservadora para uso intensivo (motorista de app)
-// IPVA: Calculado a 4% do valor FIPE (alíquota SP) / 12 meses
-// Seguro: Estimativa para perfil motorista de app (pode variar por região)
-//
-// Última atualização: 03 de Maio de 2026
+// === PARÂMETROS REAIS — MARINGÁ / PARANÁ 2026 ===
+export const SEMANAS_POR_MES = 52 / 12;
+export const IPVA_ALIQUOTA_PR = 0.019; // Alíquota geral IPVA Paraná 2026 (1,9%)
+export const LICENCIAMENTO_ANUAL_PR = 95; // Licenciamento anual PR aproximado
+export const FATOR_CONSUMO_APP = 0.88; // Uso real em app (AC ligado + trânsito urbano ≈ -12% vs Inmetro)
 
+export const AION_UT_CONSUMO_KWH_KM = 0.165; // 16,5 kWh/100km na tomada (AION UT Elite 60 kWh + perdas recarga + AC)
+export const AION_UT_RECARGA_PADRAO_KWH = 42; // 15%→85% (70% de 60 kWh) para valorizar recargas grátis dos planos
+export const AION_UT_VALOR_REFERENCIA = 139900;
+
+export const FRANQUIA_COMBUSTAO_KM_MES = 5000; // Franquia padrão de locadoras a combustão (Zarp/Movida)
+export const EXCEDENTE_COMBUSTAO_RS_KM = 0.5; // Taxa média por km excedente acima de 5.000 km/mês
+
+export const PRECO_GASOLINA_PADRAO = 6.45; // Média ANP Maringá / PR 2026
+export const PRECO_ETANOL_PADRAO = 4.29; // Média ANP Maringá / PR 2026
+
+export const TAXA_CDI_LIQUIDA_MENSAL = 0.009; // ~0,9% a.m. líquido pós-IR
+export const FINANCIAMENTO_ENTRADA_PCT = 0.2;
+export const FINANCIAMENTO_MESES = 48;
+export const FINANCIAMENTO_JUROS_AM = 0.0185; // ~1,85% a.m. taxa média financiamento auto Brasil
+
+export const perfisRecarga: Record<PerfilRecarga, PerfilRecargaConfig> = {
+  casa: {
+    id: 'casa',
+    label: 'Em casa (Copel PR)',
+    curto: 'Em casa',
+    custoKwh: 0.95,
+    descricao: 'Tarifa residencial Copel com impostos (~R$ 0,95/kWh)',
+  },
+  misto: {
+    id: 'misto',
+    label: 'Misto (70% casa + 30% rua)',
+    curto: 'Misto',
+    custoKwh: 1.3,
+    descricao: 'Combinação realista de recarga doméstica + rápida DC (~R$ 1,30/kWh)',
+  },
+  eletroposto: {
+    id: 'eletroposto',
+    label: 'Eletroposto DC (público)',
+    curto: 'Eletroposto DC',
+    custoKwh: 1.9,
+    descricao: 'Rede pública rápida DC no Paraná (~R$ 1,90/kWh)',
+  },
+};
+
+function ipvaPrMensal(valorFipe: number): number {
+  return Math.round((valorFipe * IPVA_ALIQUOTA_PR) / 12);
+}
+
+function seguroAppMensal(valorFipe: number, categoria: 'UberX' | 'Comfort'): number {
+  const taxaAnual = categoria === 'Comfort' ? 0.058 : 0.06;
+  return Math.max(310, Math.round((valorFipe * taxaAnual) / 12));
+}
+
+// === DADOS DE REFERÊNCIA — FIPE 2026 + INMETRO PBE + IPVA PR 1,9% + SEGURO EAR ===
 export const carrosCombustao: CarroCombustao[] = [
-  // ============================================================
-  // === UBER X - Hatches e compactos (0km - FIPE Mai/26) ===
-  // ============================================================
+  // === UBER X ===
+  { id: 1, marca: 'Chevrolet', modelo: 'Onix 1.0 Turbo', ano: 2026, valor: 99776, consumoGasolina: 13.2, consumoEtanol: 9.2, custoRevisao10k: 540, custoPneuUnidade: 400, vidaUtilPneuKm: 40000, seguroMensal: seguroAppMensal(99776, 'UberX'), ipvaMensal: ipvaPrMensal(99776), categoria: 'UberX' },
+  { id: 2, marca: 'Hyundai', modelo: 'HB20 1.0 Turbo', ano: 2026, valor: 110005, consumoGasolina: 12.8, consumoEtanol: 8.9, custoRevisao10k: 600, custoPneuUnidade: 420, vidaUtilPneuKm: 40000, seguroMensal: seguroAppMensal(110005, 'UberX'), ipvaMensal: ipvaPrMensal(110005), categoria: 'UberX' },
+  { id: 3, marca: 'Fiat', modelo: 'Argo 1.0 Drive', ano: 2026, valor: 77212, consumoGasolina: 13.5, consumoEtanol: 9.4, custoRevisao10k: 450, custoPneuUnidade: 360, vidaUtilPneuKm: 40000, seguroMensal: seguroAppMensal(77212, 'UberX'), ipvaMensal: ipvaPrMensal(77212), categoria: 'UberX' },
+  { id: 4, marca: 'Volkswagen', modelo: 'Polo 1.0 TSI', ano: 2026, valor: 103365, consumoGasolina: 12.5, consumoEtanol: 8.7, custoRevisao10k: 640, custoPneuUnidade: 450, vidaUtilPneuKm: 40000, seguroMensal: seguroAppMensal(103365, 'UberX'), ipvaMensal: ipvaPrMensal(103365), categoria: 'UberX' },
+  { id: 5, marca: 'Renault', modelo: 'Sandero 1.0', ano: 2026, valor: 85000, consumoGasolina: 12.9, consumoEtanol: 9.0, custoRevisao10k: 420, custoPneuUnidade: 350, vidaUtilPneuKm: 40000, seguroMensal: seguroAppMensal(85000, 'UberX'), ipvaMensal: ipvaPrMensal(85000), categoria: 'UberX' },
+  { id: 6, marca: 'Peugeot', modelo: '208 1.0', ano: 2026, valor: 100582, consumoGasolina: 13.0, consumoEtanol: 9.1, custoRevisao10k: 560, custoPneuUnidade: 420, vidaUtilPneuKm: 40000, seguroMensal: seguroAppMensal(100582, 'UberX'), ipvaMensal: ipvaPrMensal(100582), categoria: 'UberX' },
+  { id: 15, marca: 'Hyundai', modelo: 'HB20 Sense 1.0', ano: 2026, valor: 81722, consumoGasolina: 13.3, consumoEtanol: 9.4, custoRevisao10k: 520, custoPneuUnidade: 380, vidaUtilPneuKm: 40000, seguroMensal: seguroAppMensal(81722, 'UberX'), ipvaMensal: ipvaPrMensal(81722), categoria: 'UberX' },
+  { id: 16, marca: 'Volkswagen', modelo: 'Polo Track 1.0 MPI', ano: 2026, valor: 81080, consumoGasolina: 13.5, consumoEtanol: 9.4, custoRevisao10k: 560, custoPneuUnidade: 410, vidaUtilPneuKm: 40000, seguroMensal: seguroAppMensal(81080, 'UberX'), ipvaMensal: ipvaPrMensal(81080), categoria: 'UberX' },
+  { id: 17, marca: 'Fiat', modelo: 'Mobi Like 1.0', ano: 2026, valor: 79060, consumoGasolina: 14.0, consumoEtanol: 9.7, custoRevisao10k: 390, custoPneuUnidade: 330, vidaUtilPneuKm: 40000, seguroMensal: seguroAppMensal(79060, 'UberX'), ipvaMensal: ipvaPrMensal(79060), categoria: 'UberX' },
+  { id: 18, marca: 'Renault', modelo: 'Kwid Zen 1.0', ano: 2026, valor: 62249, consumoGasolina: 13.7, consumoEtanol: 9.5, custoRevisao10k: 390, custoPneuUnidade: 320, vidaUtilPneuKm: 40000, seguroMensal: seguroAppMensal(62249, 'UberX'), ipvaMensal: ipvaPrMensal(62249), categoria: 'UberX' },
 
-  // Chevrolet Onix Turbo: top vendas, "sinônimo de Uber"
-  { id: 1, marca: "Chevrolet", modelo: "Onix 1.0 Turbo", ano: 2026, valor: 99776, consumoGasolina: 13.2, consumoEtanol: 9.2, custoRevisao10k: 450, custoPneuUnidade: 380, vidaUtilPneuKm: 40000, seguroMensal: 320, ipvaMensal: 333, categoria: 'UberX' },
+  // === UBER COMFORT ===
+  { id: 7, marca: 'Toyota', modelo: 'Corolla GLi 2.0', ano: 2026, valor: 152896, consumoGasolina: 11.8, consumoEtanol: 8.2, custoRevisao10k: 890, custoPneuUnidade: 580, vidaUtilPneuKm: 45000, seguroMensal: seguroAppMensal(152896, 'Comfort'), ipvaMensal: ipvaPrMensal(152896), categoria: 'Comfort' },
+  { id: 8, marca: 'Honda', modelo: 'Civic 2.0', ano: 2026, valor: 165000, consumoGasolina: 11.2, consumoEtanol: 7.8, custoRevisao10k: 940, custoPneuUnidade: 640, vidaUtilPneuKm: 45000, seguroMensal: seguroAppMensal(165000, 'Comfort'), ipvaMensal: ipvaPrMensal(165000), categoria: 'Comfort' },
+  { id: 9, marca: 'Chevrolet', modelo: 'Cruze Turbo', ano: 2026, valor: 145000, consumoGasolina: 10.8, consumoEtanol: 7.5, custoRevisao10k: 780, custoPneuUnidade: 500, vidaUtilPneuKm: 45000, seguroMensal: seguroAppMensal(145000, 'Comfort'), ipvaMensal: ipvaPrMensal(145000), categoria: 'Comfort' },
+  { id: 10, marca: 'Volkswagen', modelo: 'Virtus TSI', ano: 2026, valor: 125000, consumoGasolina: 12.0, consumoEtanol: 8.4, custoRevisao10k: 650, custoPneuUnidade: 460, vidaUtilPneuKm: 42000, seguroMensal: seguroAppMensal(125000, 'Comfort'), ipvaMensal: ipvaPrMensal(125000), categoria: 'Comfort' },
+  { id: 11, marca: 'Toyota', modelo: 'Yaris Sedan 1.5', ano: 2026, valor: 110000, consumoGasolina: 12.4, consumoEtanol: 8.6, custoRevisao10k: 700, custoPneuUnidade: 440, vidaUtilPneuKm: 42000, seguroMensal: seguroAppMensal(110000, 'Comfort'), ipvaMensal: ipvaPrMensal(110000), categoria: 'Comfort' },
+  { id: 12, marca: 'Fiat', modelo: 'Cronos 1.3', ano: 2026, valor: 98990, consumoGasolina: 12.6, consumoEtanol: 8.8, custoRevisao10k: 490, custoPneuUnidade: 380, vidaUtilPneuKm: 40000, seguroMensal: seguroAppMensal(98990, 'Comfort'), ipvaMensal: ipvaPrMensal(98990), categoria: 'Comfort' },
+  { id: 13, marca: 'Nissan', modelo: 'Versa 1.6', ano: 2026, valor: 122000, consumoGasolina: 11.5, consumoEtanol: 8.0, custoRevisao10k: 660, custoPneuUnidade: 420, vidaUtilPneuKm: 42000, seguroMensal: seguroAppMensal(122000, 'Comfort'), ipvaMensal: ipvaPrMensal(122000), categoria: 'Comfort' },
+  { id: 14, marca: 'Caoa Chery', modelo: 'Arrizo 6 Pro', ano: 2026, valor: 128000, consumoGasolina: 11.0, consumoEtanol: 7.7, custoRevisao10k: 620, custoPneuUnidade: 490, vidaUtilPneuKm: 42000, seguroMensal: seguroAppMensal(128000, 'Comfort'), ipvaMensal: ipvaPrMensal(128000), categoria: 'Comfort' },
+  { id: 19, marca: 'Hyundai', modelo: 'HB20S Sense 1.0', ano: 2026, valor: 95000, consumoGasolina: 12.8, consumoEtanol: 8.9, custoRevisao10k: 580, custoPneuUnidade: 400, vidaUtilPneuKm: 40000, seguroMensal: seguroAppMensal(95000, 'Comfort'), ipvaMensal: ipvaPrMensal(95000), categoria: 'Comfort' },
+  { id: 20, marca: 'Chevrolet', modelo: 'Onix Plus 1.0', ano: 2026, valor: 89143, consumoGasolina: 13.9, consumoEtanol: 9.7, custoRevisao10k: 540, custoPneuUnidade: 390, vidaUtilPneuKm: 40000, seguroMensal: seguroAppMensal(89143, 'Comfort'), ipvaMensal: ipvaPrMensal(89143), categoria: 'Comfort' },
 
-  // Hyundai HB20 Turbo: 8º mais vendido 2026
-  { id: 2, marca: "Hyundai", modelo: "HB20 1.0 Turbo", ano: 2026, valor: 110005, consumoGasolina: 12.8, consumoEtanol: 8.9, custoRevisao10k: 520, custoPneuUnidade: 400, vidaUtilPneuKm: 40000, seguroMensal: 340, ipvaMensal: 367, categoria: 'UberX' },
-
-  // Fiat Argo: 4º mais vendido Q1 2026 (FIPE caiu bastante)
-  { id: 3, marca: "Fiat", modelo: "Argo 1.0 Drive", ano: 2026, valor: 77212, consumoGasolina: 13.5, consumoEtanol: 9.4, custoRevisao10k: 380, custoPneuUnidade: 350, vidaUtilPneuKm: 40000, seguroMensal: 280, ipvaMensal: 257, categoria: 'UberX' },
-
-  // VW Polo TSI: top vendas
-  { id: 4, marca: "Volkswagen", modelo: "Polo 1.0 TSI", ano: 2026, valor: 103365, consumoGasolina: 12.5, consumoEtanol: 8.7, custoRevisao10k: 580, custoPneuUnidade: 450, vidaUtilPneuKm: 40000, seguroMensal: 360, ipvaMensal: 345, categoria: 'UberX' },
-
-  // Renault Sandero: clássico do app
-  { id: 5, marca: "Renault", modelo: "Sandero 1.0", ano: 2026, valor: 85000, consumoGasolina: 12.9, consumoEtanol: 9.0, custoRevisao10k: 350, custoPneuUnidade: 340, vidaUtilPneuKm: 40000, seguroMensal: 270, ipvaMensal: 283, categoria: 'UberX' },
-
-  // Peugeot 208: design e equipamento
-  { id: 6, marca: "Peugeot", modelo: "208 1.0", ano: 2026, valor: 100582, consumoGasolina: 13.0, consumoEtanol: 9.1, custoRevisao10k: 480, custoPneuUnidade: 420, vidaUtilPneuKm: 40000, seguroMensal: 310, ipvaMensal: 335, categoria: 'UberX' },
-
-  // === NOVOS UBER X (FIPE Mai/2026) ===
-
-  // Hyundai HB20 Sense (versão de entrada, sem turbo)
-  { id: 15, marca: "Hyundai", modelo: "HB20 Sense 1.0", ano: 2026, valor: 81722, consumoGasolina: 13.3, consumoEtanol: 9.4, custoRevisao10k: 480, custoPneuUnidade: 380, vidaUtilPneuKm: 40000, seguroMensal: 310, ipvaMensal: 272, categoria: 'UberX' },
-
-  // VW Polo Track: substituiu o Gol, 2º mais vendido Q1 2026
-  { id: 16, marca: "Volkswagen", modelo: "Polo Track 1.0 MPI", ano: 2026, valor: 81080, consumoGasolina: 13.5, consumoEtanol: 9.4, custoRevisao10k: 520, custoPneuUnidade: 410, vidaUtilPneuKm: 40000, seguroMensal: 330, ipvaMensal: 270, categoria: 'UberX' },
-
-  // Fiat Mobi: carro mais barato do Brasil 2026 (Like)
-  { id: 17, marca: "Fiat", modelo: "Mobi Like 1.0", ano: 2026, valor: 79060, consumoGasolina: 14.0, consumoEtanol: 9.7, custoRevisao10k: 320, custoPneuUnidade: 320, vidaUtilPneuKm: 40000, seguroMensal: 250, ipvaMensal: 264, categoria: 'UberX' },
-
-  // Renault Kwid: o mais barato (Zen)
-  { id: 18, marca: "Renault", modelo: "Kwid Zen 1.0", ano: 2026, valor: 62249, consumoGasolina: 13.7, consumoEtanol: 9.5, custoRevisao10k: 320, custoPneuUnidade: 310, vidaUtilPneuKm: 40000, seguroMensal: 240, ipvaMensal: 208, categoria: 'UberX' },
-
-  // ============================================================
-  // === UBER COMFORT - Sedãs médios (0km - FIPE Mai/26) ===
-  // ============================================================
-
-  // Toyota Corolla GLi 2.0
-  { id: 7, marca: "Toyota", modelo: "Corolla GLi 2.0", ano: 2026, valor: 152896, consumoGasolina: 11.8, consumoEtanol: 8.2, custoRevisao10k: 750, custoPneuUnidade: 550, vidaUtilPneuKm: 45000, seguroMensal: 480, ipvaMensal: 510, categoria: 'Comfort' },
-
-  // Honda Civic 2.0 (não-híbrido)
-  { id: 8, marca: "Honda", modelo: "Civic 2.0", ano: 2026, valor: 165000, consumoGasolina: 11.2, consumoEtanol: 7.8, custoRevisao10k: 820, custoPneuUnidade: 620, vidaUtilPneuKm: 45000, seguroMensal: 520, ipvaMensal: 550, categoria: 'Comfort' },
-
-  // Chevrolet Cruze Turbo
-  { id: 9, marca: "Chevrolet", modelo: "Cruze Turbo", ano: 2026, valor: 145000, consumoGasolina: 10.8, consumoEtanol: 7.5, custoRevisao10k: 680, custoPneuUnidade: 480, vidaUtilPneuKm: 45000, seguroMensal: 420, ipvaMensal: 483, categoria: 'Comfort' },
-
-  // VW Virtus TSI
-  { id: 10, marca: "Volkswagen", modelo: "Virtus TSI", ano: 2026, valor: 125000, consumoGasolina: 12.0, consumoEtanol: 8.4, custoRevisao10k: 550, custoPneuUnidade: 440, vidaUtilPneuKm: 42000, seguroMensal: 380, ipvaMensal: 417, categoria: 'Comfort' },
-
-  // Toyota Yaris Sedan
-  { id: 11, marca: "Toyota", modelo: "Yaris Sedan 1.5", ano: 2026, valor: 110000, consumoGasolina: 12.4, consumoEtanol: 8.6, custoRevisao10k: 620, custoPneuUnidade: 420, vidaUtilPneuKm: 42000, seguroMensal: 340, ipvaMensal: 367, categoria: 'Comfort' },
-
-  // Fiat Cronos
-  { id: 12, marca: "Fiat", modelo: "Cronos 1.3", ano: 2026, valor: 98990, consumoGasolina: 12.6, consumoEtanol: 8.8, custoRevisao10k: 400, custoPneuUnidade: 360, vidaUtilPneuKm: 40000, seguroMensal: 300, ipvaMensal: 330, categoria: 'Comfort' },
-
-  // Nissan Versa 1.6
-  { id: 13, marca: "Nissan", modelo: "Versa 1.6", ano: 2026, valor: 122000, consumoGasolina: 11.5, consumoEtanol: 8.0, custoRevisao10k: 580, custoPneuUnidade: 400, vidaUtilPneuKm: 42000, seguroMensal: 360, ipvaMensal: 407, categoria: 'Comfort' },
-
-  // Caoa Chery Arrizo 6 Pro
-  { id: 14, marca: "Caoa Chery", modelo: "Arrizo 6 Pro", ano: 2026, valor: 128000, consumoGasolina: 11.0, consumoEtanol: 7.7, custoRevisao10k: 500, custoPneuUnidade: 480, vidaUtilPneuKm: 42000, seguroMensal: 370, ipvaMensal: 427, categoria: 'Comfort' },
-
-  // === NOVOS COMFORT (FIPE Mai/2026) ===
-
-  // Hyundai HB20S Sense (sedan da família HB20)
-  { id: 19, marca: "Hyundai", modelo: "HB20S Sense 1.0", ano: 2026, valor: 95000, consumoGasolina: 12.8, consumoEtanol: 8.9, custoRevisao10k: 520, custoPneuUnidade: 400, vidaUtilPneuKm: 40000, seguroMensal: 340, ipvaMensal: 317, categoria: 'Comfort' },
-
-  // Chevrolet Onix Plus: o sedã mais econômico segundo Inmetro
-  { id: 20, marca: "Chevrolet", modelo: "Onix Plus 1.0", ano: 2026, valor: 89143, consumoGasolina: 13.9, consumoEtanol: 9.7, custoRevisao10k: 470, custoPneuUnidade: 390, vidaUtilPneuKm: 40000, seguroMensal: 330, ipvaMensal: 297, categoria: 'Comfort' },
-
-  // ============================================================
-  // === USADOS / SEMINOVOS clássicos do Uber (FIPE Mai/26) ===
-  // ============================================================
-
-  // Toyota Etios: lendário pela durabilidade Toyota (descontinuado em 2021)
-  { id: 21, marca: "Toyota", modelo: "Etios Sedan 1.5 (2020)", ano: 2020, valor: 64000, consumoGasolina: 12.5, consumoEtanol: 8.7, custoRevisao10k: 420, custoPneuUnidade: 360, vidaUtilPneuKm: 45000, seguroMensal: 280, ipvaMensal: 213, categoria: 'Comfort' },
-
-  // VW Voyage 1.6: clássico das frotas (descontinuado em 2022)
-  { id: 22, marca: "Volkswagen", modelo: "Voyage 1.6 (2020)", ano: 2020, valor: 53000, consumoGasolina: 11.5, consumoEtanol: 8.0, custoRevisao10k: 380, custoPneuUnidade: 340, vidaUtilPneuKm: 40000, seguroMensal: 260, ipvaMensal: 177, categoria: 'Comfort' },
-
-  // Renault Logan 1.6: espaço interno gigante (descontinuado em 2022)
-  { id: 23, marca: "Renault", modelo: "Logan 1.6 (2020)", ano: 2020, valor: 50000, consumoGasolina: 11.8, consumoEtanol: 8.2, custoRevisao10k: 350, custoPneuUnidade: 330, vidaUtilPneuKm: 40000, seguroMensal: 250, ipvaMensal: 167, categoria: 'Comfort' },
+  // === USADOS / SEMINOVOS ===
+  { id: 21, marca: 'Toyota', modelo: 'Etios Sedan 1.5 (2020)', ano: 2020, valor: 64000, consumoGasolina: 12.5, consumoEtanol: 8.7, custoRevisao10k: 490, custoPneuUnidade: 370, vidaUtilPneuKm: 45000, seguroMensal: seguroAppMensal(64000, 'Comfort'), ipvaMensal: ipvaPrMensal(64000), categoria: 'Comfort' },
+  { id: 22, marca: 'Volkswagen', modelo: 'Voyage 1.6 (2020)', ano: 2020, valor: 53000, consumoGasolina: 11.5, consumoEtanol: 8.0, custoRevisao10k: 450, custoPneuUnidade: 350, vidaUtilPneuKm: 40000, seguroMensal: seguroAppMensal(53000, 'UberX'), ipvaMensal: ipvaPrMensal(53000), categoria: 'UberX' },
+  { id: 23, marca: 'Renault', modelo: 'Logan 1.6 (2020)', ano: 2020, valor: 50000, consumoGasolina: 11.8, consumoEtanol: 8.2, custoRevisao10k: 430, custoPneuUnidade: 340, vidaUtilPneuKm: 40000, seguroMensal: seguroAppMensal(50000, 'UberX'), ipvaMensal: ipvaPrMensal(50000), categoria: 'UberX' },
 ];
 
 export const planos: Plano[] = [
   {
     id: 1,
-    nome: "Zero KM",
+    nome: 'Zero KM',
     meses: 18,
     preco: 1700,
     desconto: 0,
-    destaque: "MAIS PREMIUM",
+    recargasGratisMes: 0,
+    destaque: 'MAIS PREMIUM',
     beneficios: [
-      "Carro 0 KM de fábrica",
-      "Fidelidade de 1,5 anos",
-      "Garantia total do fabricante",
-      "Assistência 24h incluída",
-      "Seguro completo incluído",
-      "Manutenção preventiva grátis"
-    ]
+      'Carro 0 KM de fábrica',
+      'Fidelidade de 18 meses',
+      'Garantia total do fabricante',
+      'Assistência 24h incluída',
+      'Seguro completo incluído',
+      'Manutenção preventiva grátis',
+    ],
   },
   {
     id: 2,
-    nome: "3 Meses",
+    nome: '3 Meses',
     meses: 3,
     preco: 1500,
     desconto: 12,
+    recargasGratisMes: 0,
     beneficios: [
-      "Carro seminovo revisado",
-      "Garantia RodaVolt",
-      "Assistência 24h incluída",
-      "Seguro completo incluído",
-      "Manutenção incluída",
-      "Sem entrada"
-    ]
+      'Carro seminovo revisado',
+      'Garantia RodaVolt',
+      'Assistência 24h incluída',
+      'Seguro completo incluído',
+      'Manutenção incluída',
+      'Sem entrada',
+    ],
   },
   {
     id: 3,
-    nome: "6 Meses",
+    nome: '6 Meses',
     meses: 6,
     preco: 1400,
     desconto: 18,
-    destaque: "MELHOR CUSTO-BENEFÍCIO",
+    recargasGratisMes: 1,
+    destaque: 'MELHOR CUSTO-BENEFÍCIO',
     beneficios: [
-      "Carro seminovo revisado",
-      "Garantia RodaVolt",
-      "Assistência 24h incluída",
-      "Seguro completo incluído",
-      "Manutenção incluída",
-      "Bônus: 1 recarga grátis/mês"
-    ]
+      'Carro seminovo revisado',
+      'Garantia RodaVolt',
+      'Assistência 24h incluída',
+      'Seguro completo incluído',
+      'Manutenção incluída',
+      'Bônus: 1 recarga grátis/mês',
+    ],
   },
   {
     id: 4,
-    nome: "12 Meses",
+    nome: '12 Meses',
     meses: 12,
     preco: 1300,
     desconto: 24,
-    destaque: "MÁXIMA ECONOMIA",
+    recargasGratisMes: 2,
+    destaque: 'MÁXIMA ECONOMIA',
     beneficios: [
-      "Carro seminovo revisado",
-      "Garantia RodaVolt",
-      "Assistência 24h incluída",
-      "Seguro completo incluído",
-      "Manutenção incluída",
-      "Bônus: 2 recargas grátis/mês"
-    ]
-  }
+      'Carro seminovo revisado',
+      'Garantia RodaVolt',
+      'Assistência 24h incluída',
+      'Seguro completo incluído',
+      'Manutenção incluída',
+      'Bônus: 2 recargas grátis/mês',
+    ],
+  },
 ];
 
 export const modelos = [
   {
     id: 1,
-    nome: "AION UT",
-    imagem: "/aion-ut.png",
+    nome: 'AION UT',
+    imagem: '/aion-ut.png',
     autonomia: 310,
-    tempoCarregamento: "30→80% em 24 min (carga rápida DC)",
-    potencia: "204 cv",
-    precoBase: 1590,
-    disponivel: true
-  }
+    tempoCarregamento: '30→80% em 24 min (carga rápida DC)',
+    potencia: '204 cv',
+    precoBase: 1300,
+    disponivel: true,
+  },
 ];
 
-// Taxa de rendimento mensal do capital investido
-const TAXA_RENDIMENTO_MENSAL = 0.01; // 1% ao mês (CDI aproximado)
-
-// Aluguel mensal de carros a combustão (valores de mercado - locadoras)
-// Valores estimados para aluguel mensal sem motorista, uso app
-export const aluguelCombustaoSemanal: Record<string, number> = {
-  'UberX': 800, // ~R$800/semana para hatches populares
-  'Comfort': 1000, // ~R$1000/semana para sedãs médios
+// Aluguel semanal de referência para carros a combustão (franquia 5.000 km/mês — Zarp/Movida 2026)
+export const aluguelCombustaoSemanal: Record<CarroCombustao['categoria'], number> = {
+  UberX: 790,
+  Comfort: 1050,
 };
+
+/** Depreciação anual realista para uso em app: 12%/ano até 1.500 km/mês, escalando até 28%/ano em 8.000 km/mês. */
+export function calcularDepreciacaoAnualPct(kmMensal: number): number {
+  const extraKm = Math.max(0, kmMensal - 1500);
+  const taxa = 0.12 + (extraKm / 6500) * 0.16;
+  return Math.min(0.28, Math.max(0.12, taxa));
+}
+
+export interface OpcoesCalculoEconomia {
+  perfilRecarga?: PerfilRecarga;
+  modoProprio?: ModoCompraProprio;
+  custoKwhCustom?: number;
+}
 
 export const calcularEconomia = (
   carro: CarroCombustao,
   kmMensal: number,
   precoCombustivel: number,
   planoSelecionado: Plano,
-  tipoCombustivel: TipoCombustivel = 'gasolina'
+  tipoCombustivel: TipoCombustivel = 'gasolina',
+  opcoes: OpcoesCalculoEconomia = {}
 ) => {
-  // Consumo baseado no tipo de combustível
-  const consumo = tipoCombustivel === 'gasolina' ? carro.consumoGasolina : carro.consumoEtanol;
-  
-  // === CUSTOS CARRO A COMBUSTÃO PRÓPRIO ===
-  
-  // 1. Combustível
-  const litrosMensal = kmMensal / consumo;
+  const perfilRecarga: PerfilRecarga = opcoes.perfilRecarga ?? 'misto';
+  const modoProprio: ModoCompraProprio = opcoes.modoProprio ?? 'financiado';
+
+  const consumoInmetro = tipoCombustivel === 'gasolina' ? carro.consumoGasolina : carro.consumoEtanol;
+  const consumoReal = Math.round(consumoInmetro * FATOR_CONSUMO_APP * 10) / 10;
+
+  // === 1. CARRO PRÓPRIO A COMBUSTÃO ===
+  const litrosMensal = kmMensal / consumoReal;
   const gastoCombustivel = litrosMensal * precoCombustivel;
-  
-  // 2. Depreciação mensal (média 15% ao ano)
-  const depreciacaoMensal = (carro.valor * 0.15) / 12;
-  
-  // 3. Revisões (custo proporcional à km rodada - revisão a cada 10k km)
-  const revisoesPorMes = kmMensal / 10000;
-  const custoRevisaoMensal = carro.custoRevisao10k * revisoesPorMes;
-  
-  // 4. Pneus (4 pneus, custo proporcional à km rodada)
-  const pneusPorMes = (kmMensal / carro.vidaUtilPneuKm) * 4;
-  const custoPneusMensal = pneusPorMes * carro.custoPneuUnidade;
-  
-  // 5. Manutenção geral (óleo, pastilhas, filtros, etc.) - estimativa R$ 0.05/km
-  const manutencaoGeralMensal = kmMensal * 0.05;
-  
-  // Total carro próprio (mensal)
-  const totalCarroProprio = gastoCombustivel + depreciacaoMensal + custoRevisaoMensal + 
-                            custoPneusMensal + manutencaoGeralMensal + 
-                            carro.seguroMensal + carro.ipvaMensal;
-  
-  // === CUSTOS CARRO A COMBUSTÃO ALUGADO ===
-  
-  // 1. Aluguel semanal convertido para mensal
-  const aluguelCombustaoMensal = aluguelCombustaoSemanal[carro.categoria] * 4.33;
-  
-  // 2. Combustível (mesmo gasto)
-  const gastoCombustivelAlugado = gastoCombustivel;
-  
-  // 3. Custo de oportunidade (mesmo que elétrico - capital livre)
-  const rendimentoCapitalAlugadoCombustao = carro.valor * TAXA_RENDIMENTO_MENSAL;
-  
-  // Total alugado combustão (mensal) - aluguel + combustível - rendimento capital
-  const totalAlugadoCombustao = aluguelCombustaoMensal + gastoCombustivelAlugado - rendimentoCapitalAlugadoCombustao;
-  
-  // === CUSTOS CARRO ELÉTRICO ALUGADO ===
-  
-  // 1. Aluguel (convertendo semanal para mensal: preco * 4.33 semanas)
-  const aluguelMensal = planoSelecionado.preco * 4.33;
-  
-  // 2. Energia elétrica
-  // Consumo: 13 kWh/100km = 0.13 kWh/km
-  // Custo kWh: R$ 0.82
-  // Custo por km: 0.13 * 0.82 = R$ 0.1066/km
-  const custoKwh = 0.82;
-  const consumoKwhPorKm = 0.18; // ~18 kWh/100km (AION UT real: 60kWh/310km Inmetro)
-  const gastoEletricidade = kmMensal * consumoKwhPorKm * custoKwh;
-  
-  // 3. Custo de oportunidade: valor do carro a combustão rendendo 1%/mês
-  // O motorista do elétrico não precisa imobilizar capital em um carro
-  const rendimentoCapital = carro.valor * TAXA_RENDIMENTO_MENSAL;
-  
-  // Total aluguel elétrico (mensal) - descontando o rendimento do capital
-  const totalAluguel = aluguelMensal + gastoEletricidade - rendimentoCapital;
-  
-  // Economia vs próprio combustão
+
+  const taxaDepreciacaoAnual = calcularDepreciacaoAnualPct(kmMensal);
+  const depreciacaoMensal = (carro.valor * taxaDepreciacaoAnual) / 12;
+
+  const custoRevisaoMensal = carro.custoRevisao10k * (kmMensal / 10000);
+  const custoPneusMensal = (kmMensal / carro.vidaUtilPneuKm) * 4 * carro.custoPneuUnidade;
+  const manutencaoGeralMensal = kmMensal * 0.1; // Uso severo: freios, suspensão, embreagem/fluido, bateria 12V, alinhamento
+  const ipvaELicenciamentoMensal = carro.ipvaMensal + LICENCIAMENTO_ANUAL_PR / 12;
+
+  // Custo financeiro/capital na coluna do carro próprio (sem descontar "dinheiro imaginário" das colunas alugadas):
+  // - Financiado: juros médios mensais de financiamento 48x (80% financiado a 1,85% a.m.) + custo de oportunidade da entrada (20%).
+  //   Não soma amortização do principal porque a depreciação já mede o consumo do ativo.
+  // - Quitado à vista: custo de oportunidade líquido pós-IR (0,9% a.m. CDI) do capital imobilizado.
+  let custoCapitalMensal: number;
+  if (modoProprio === 'financiado') {
+    const entrada = carro.valor * FINANCIAMENTO_ENTRADA_PCT;
+    const financiado = carro.valor - entrada;
+    const i = FINANCIAMENTO_JUROS_AM;
+    const n = FINANCIAMENTO_MESES;
+    const parcela = (financiado * i) / (1 - Math.pow(1 + i, -n));
+    const jurosMedioMensal = (parcela * n - financiado) / n;
+    custoCapitalMensal = jurosMedioMensal + entrada * TAXA_CDI_LIQUIDA_MENSAL;
+  } else {
+    custoCapitalMensal = carro.valor * TAXA_CDI_LIQUIDA_MENSAL;
+  }
+
+  const totalCarroProprio =
+    gastoCombustivel +
+    depreciacaoMensal +
+    custoRevisaoMensal +
+    custoPneusMensal +
+    manutencaoGeralMensal +
+    carro.seguroMensal +
+    ipvaELicenciamentoMensal +
+    custoCapitalMensal;
+
+  // === 2. CARRO ALUGADO A COMBUSTÃO (100% desembolso real) ===
+  const aluguelCombustaoBase = aluguelCombustaoSemanal[carro.categoria] * SEMANAS_POR_MES;
+  const excedenteKmMensal = Math.max(0, kmMensal - FRANQUIA_COMBUSTAO_KM_MES) * EXCEDENTE_COMBUSTAO_RS_KM;
+  const aluguelCombustaoMensal = aluguelCombustaoBase + excedenteKmMensal;
+  const totalAlugadoCombustao = aluguelCombustaoMensal + gastoCombustivel;
+
+  // === 3. ELÉTRICO RODAVOLT (100% desembolso real, já aplicando recargas grátis do plano) ===
+  const custoKwhUsado = opcoes.custoKwhCustom ?? perfisRecarga[perfilRecarga].custoKwh;
+  const aluguelMensal = planoSelecionado.preco * SEMANAS_POR_MES;
+  const energiaBruta = kmMensal * AION_UT_CONSUMO_KWH_KM * custoKwhUsado;
+  const descontoRecargasGratis = planoSelecionado.recargasGratisMes * AION_UT_RECARGA_PADRAO_KWH * custoKwhUsado;
+  const gastoEletricidade = Math.max(0, energiaBruta - descontoRecargasGratis);
+  const totalAluguel = aluguelMensal + gastoEletricidade;
+
+  // Diferenças reais
   const economiaMensalVsProprio = totalCarroProprio - totalAluguel;
   const economiaAnualVsProprio = economiaMensalVsProprio * 12;
-  const economiaSemanalVsProprio = economiaMensalVsProprio / 4.33;
-  
-  // Economia vs alugado combustão
+  const economiaSemanalVsProprio = economiaMensalVsProprio / SEMANAS_POR_MES;
+
   const economiaMensalVsAlugado = totalAlugadoCombustao - totalAluguel;
   const economiaAnualVsAlugado = economiaMensalVsAlugado * 12;
-  const economiaSemanalVsAlugado = economiaMensalVsAlugado / 4.33;
-  
+  const economiaSemanalVsAlugado = economiaMensalVsAlugado / SEMANAS_POR_MES;
+
   return {
     combustao: {
       combustivel: gastoCombustivel,
       depreciacao: depreciacaoMensal,
+      taxaDepreciacaoAnualPct: Math.round(taxaDepreciacaoAnual * 100),
       revisao: custoRevisaoMensal,
       pneus: custoPneusMensal,
       manutencaoGeral: manutencaoGeralMensal,
       seguro: carro.seguroMensal,
-      ipva: carro.ipvaMensal,
+      ipva: ipvaELicenciamentoMensal,
+      custoCapital: custoCapitalMensal,
       total: totalCarroProprio,
-      consumoUsado: consumo
+      consumoInmetro,
+      consumoUsado: consumoReal,
     },
     combustaoAlugado: {
+      aluguelBase: aluguelCombustaoBase,
+      excedenteKm: excedenteKmMensal,
       aluguel: aluguelCombustaoMensal,
-      combustivel: gastoCombustivelAlugado,
-      rendimentoCapital: rendimentoCapitalAlugadoCombustao,
-      depreciacao: 0,
-      revisao: 0,
-      pneus: 0,
-      manutencaoGeral: 0,
-      seguro: 0,
-      ipva: 0,
-      total: totalAlugadoCombustao
+      combustivel: gastoCombustivel,
+      total: totalAlugadoCombustao,
     },
     eletrico: {
       aluguel: aluguelMensal,
+      energiaBruta,
+      descontoRecargasGratis,
       energia: gastoEletricidade,
-      rendimentoCapital: rendimentoCapital,
-      depreciacao: 0,
-      manutencao: 0,
-      seguro: 0,
-      ipva: 0,
-      total: totalAluguel
+      custoKwhUsado,
+      total: totalAluguel,
     },
-    // Economia padrão (vs próprio)
     economiaMensal: economiaMensalVsProprio,
     economiaSemanal: economiaSemanalVsProprio,
     economiaAnual: economiaAnualVsProprio,
-    percentualEconomia: ((economiaMensalVsProprio / totalCarroProprio) * 100).toFixed(0),
-    // Economia vs alugado combustão
+    percentualEconomia: totalCarroProprio > 0 ? ((economiaMensalVsProprio / totalCarroProprio) * 100).toFixed(0) : '0',
     economiaMensalVsAlugado,
     economiaSemanalVsAlugado,
     economiaAnualVsAlugado,
-    percentualEconomiaVsAlugado: totalAlugadoCombustao > 0 ? ((economiaMensalVsAlugado / totalAlugadoCombustao) * 100).toFixed(0) : '0',
-    // Preço do aluguel combustão para exibição
-    aluguelCombustaoSemanal: aluguelCombustaoSemanal[carro.categoria]
+    percentualEconomiaVsAlugado:
+      totalAlugadoCombustao > 0 ? ((economiaMensalVsAlugado / totalAlugadoCombustao) * 100).toFixed(0) : '0',
+    aluguelCombustaoSemanal: aluguelCombustaoSemanal[carro.categoria],
   };
 };
+
+/** Mesma engine energética da Landing para a Calculadora Rápida — 100% coerente com o Comparador. */
+export function calcularComparativoRapidoEnergia(
+  gastoCombustivelMensal: number,
+  perfilRecarga: PerfilRecarga = 'misto',
+  tipoCombustivel: TipoCombustivel = 'gasolina'
+) {
+  // Referência urbana real de app com AC ligado (11,0 km/L gasolina | 7,7 km/L etanol)
+  const consumoUrbanoRef = tipoCombustivel === 'gasolina' ? 11.0 : 7.7;
+  const precoRef = tipoCombustivel === 'gasolina' ? PRECO_GASOLINA_PADRAO : PRECO_ETANOL_PADRAO;
+  const custoKmCombustao = precoRef / consumoUrbanoRef;
+
+  const custoKwh = perfisRecarga[perfilRecarga].custoKwh;
+  const custoKmEletrico = AION_UT_CONSUMO_KWH_KM * custoKwh;
+
+  const kmEstimadoMes = Math.round(gastoCombustivelMensal / custoKmCombustao);
+  const ratio = custoKmEletrico / custoKmCombustao;
+  const gastoEletrico = Math.round(gastoCombustivelMensal * ratio);
+  const economia = Math.max(0, gastoCombustivelMensal - gastoEletrico);
+  const percentual = gastoCombustivelMensal > 0 ? Math.round((economia / gastoCombustivelMensal) * 100) : 0;
+
+  return {
+    kmEstimadoMes,
+    custoKmCombustao,
+    custoKmEletrico,
+    custoKwh,
+    gastoEletrico,
+    economia,
+    percentual,
+    ratio,
+  };
+}
 
 export const formatarMoeda = (valor: number): string => {
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
     currency: 'BRL',
     minimumFractionDigits: 0,
-    maximumFractionDigits: 0
+    maximumFractionDigits: 0,
   }).format(valor);
 };

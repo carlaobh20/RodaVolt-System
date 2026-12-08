@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { Paperclip } from 'lucide-react';
 import { formatDataSimples } from '@/shared/lib/format';
 import { toast } from '@/shared/components/ui/toast';
 import { Button } from '@/shared/components/ui/button';
@@ -42,9 +44,18 @@ function ItemChamado({ chamado, onCancelar, cancelando }: { chamado: MeuChamado;
         <span className="text-xs text-neutral-500">· {formatDataSimples(chamado.criado_em)}</span>
       </div>
       {!encerrado && (
-        <Button variant="ghost" size="sm" className="mt-1 px-0 text-red-600 hover:text-red-700" disabled={cancelando} onClick={() => onCancelar(chamado.id)}>
-          Cancelar
-        </Button>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <Link
+            to={`/motorista/suporte/${chamado.id}/anexar`}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-100 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300"
+          >
+            <Paperclip className="h-3.5 w-3.5" aria-hidden />
+            Anexar foto/PDF
+          </Link>
+          <Button variant="ghost" size="sm" className="h-8 px-1 text-red-600 hover:text-red-700" disabled={cancelando} onClick={() => onCancelar(chamado.id)}>
+            Cancelar
+          </Button>
+        </div>
       )}
     </div>
   );
@@ -125,7 +136,7 @@ export function SuportePage() {
               onChange={(e) => setDescricao(e.target.value)}
               rows={4}
               placeholder="Conte o que aconteceu com detalhes"
-              className="flex w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm shadow-sm transition-colors placeholder:text-neutral-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+              className="flex w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm shadow-sm transition-colors placeholder:text-neutral-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
             />
           </div>
           <Button type="submit" disabled={abrir.isPending} className="w-full">

@@ -31,13 +31,13 @@ function ItemNotificacao({ n, onAbrir }: { n: Notificacao; onAbrir: (n: Notifica
       onClick={() => onAbrir(n)}
       className={cn(
         'flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition-colors',
-        n.lida ? 'hover:bg-neutral-50 dark:hover:bg-white/5' : 'bg-emerald-50/60 hover:bg-emerald-50 dark:bg-emerald-500/[0.06] dark:hover:bg-emerald-500/10',
+        n.lida ? 'hover:bg-neutral-50 dark:hover:bg-white/5' : 'bg-brand-50/70 hover:bg-brand-50 dark:bg-brand-500/[0.06] dark:hover:bg-brand-500/10',
       )}
     >
       <span
         className={cn(
           'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
-          n.lida ? 'bg-neutral-100 text-neutral-500 dark:bg-white/10 dark:text-neutral-400' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400',
+          n.lida ? 'bg-neutral-100 text-neutral-500 dark:bg-white/10 dark:text-neutral-400' : 'bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-400',
         )}
       >
         <Icone className="h-4 w-4" />
@@ -47,7 +47,7 @@ function ItemNotificacao({ n, onAbrir }: { n: Notificacao; onAbrir: (n: Notifica
           <p className={cn('truncate text-sm', n.lida ? 'font-medium text-neutral-700 dark:text-neutral-300' : 'font-semibold text-neutral-900 dark:text-neutral-100')}>
             {n.titulo}
           </p>
-          {!n.lida && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-label="Não lida" />}
+          {!n.lida && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand-600" aria-label="Não lida" />}
         </div>
         {n.mensagem && <p className="mt-0.5 line-clamp-2 text-sm text-neutral-500">{n.mensagem}</p>}
         <p className="mt-1 text-xs text-neutral-400">{formatDataRelativa(n.criado_em)}</p>

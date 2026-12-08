@@ -266,16 +266,40 @@ export type Simulacao = {
   custoTotal?: number;
   diasTrabalho?: number;
   rendaHora?: number;
+  lucroDesejadoMensal?: number;
+  custoVariavelHora?: number | null;
 };
 
 export function simular(base: { custoTotal: number; diasTrabalho: number; rendaHora: number }, ajustes: Simulacao) {
+  const lucroDesejadoMensal = Math.max(0, seguro(ajustes.lucroDesejadoMensal ?? 0));
+  const custoVariavelHora =
+    ajustes.custoVariavelHora != null && Number.isFinite(ajustes.custoVariavelHora) && ajustes.custoVariavelHora > 0
+      ? arred(ajustes.custoVariavelHora)
+      : null;
+
   const atual = calcularMeta(base.custoTotal, base.diasTrabalho, base.rendaHora);
+  const custoSimuladoComLucro = seguro(ajustes.custoTotal ?? base.custoTotal) + lucroDesejadoMensal;
+  const rendaSimulada = seguro(ajustes.rendaHora ?? base.rendaHora);
   const simulado = calcularMeta(
-    ajustes.custoTotal ?? base.custoTotal,
+    custoSimuladoComLucro,
     ajustes.diasTrabalho ?? base.diasTrabalho,
-    ajustes.rendaHora ?? base.rendaHora,
+    rendaSimulada,
   );
-  return { atual, simulado, diferencaDiaria: arred(simulado.metaDiaria - atual.metaDiaria) };
+
+  const rendaLiquidaHora =
+    custoVariavelHora != null ? Math.max(0, arred(rendaSimulada - custoVariavelHora)) : rendaSimulada;
+  const horasLiquidasPorDia =
+    rendaLiquidaHora > 0 ? Math.round((simulado.metaDiaria / rendaLiquidaHora) * 100) / 100 : null;
+
+  return {
+    atual,
+    simulado,
+    diferencaDiaria: arred(simulado.metaDiaria - atual.metaDiaria),
+    lucroDesejadoMensal,
+    custoVariavelHora,
+    rendaLiquidaHora,
+    horasLiquidasPorDia,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -672,13 +696,29 @@ export function opcoesRecuperacao(i: {
 
 export type Cenario = { rotulo: string; impacto: string };
 
-export function cenariosPredefinidos(base: { custoTotal: number; diasTrabalho: number; rendaHora: number }): Cenario[] {
+export function cenariosPredefinidos(
+  base: { custoTotal: number; diasTrabalho: number; rendaHora: number },
+  custoVariavelHora: number | null = null,
+): Cenario[] {
   const atual = calcularMeta(base.custoTotal, base.diasTrabalho, base.rendaHora);
+  const varHora =
+    custoVariavelHora != null && Number.isFinite(custoVariavelHora) && custoVariavelHora > 0 ? arred(custoVariavelHora) : null;
+  const sufixoLiquido = (horas: number) => {
+    if (varHora == null) return '';
+    const liqDia = arred(Math.max(0, horas * (atual.rendaHora - varHora)));
+    return ` (~${formatBRL(liqDia)}/dia líquido após energia de ${formatBRL(varHora)}/h)`;
+  };
   const out: Cenario[] = [];
   if (atual.horasPorDia != null && atual.rendaHora > 0) {
     const ganhoDia = arred(1 * atual.rendaHora);
-    out.push({ rotulo: '+1h por dia', impacto: `≈ +${formatBRL(ganhoDia)}/dia (+${formatBRL(arred(ganhoDia * atual.diasTrabalho))}/mês) na premissa de ${formatBRL(atual.rendaHora)}/h.` });
-    out.push({ rotulo: '+2h por dia', impacto: `≈ +${formatBRL(arred(2 * atual.rendaHora))}/dia (+${formatBRL(arred(2 * atual.rendaHora * atual.diasTrabalho))}/mês) na mesma premissa.` });
+    out.push({
+      rotulo: '+1h por dia',
+      impacto: `≈ +${formatBRL(ganhoDia)}/dia bruto (+${formatBRL(arred(ganhoDia * atual.diasTrabalho))}/mês)${sufixoLiquido(1)}.`,
+    });
+    out.push({
+      rotulo: '+2h por dia',
+      impacto: `≈ +${formatBRL(arred(2 * atual.rendaHora))}/dia bruto (+${formatBRL(arred(2 * atual.rendaHora * atual.diasTrabalho))}/mês)${sufixoLiquido(2)}.`,
+    });
     const r5 = calcularMeta(base.custoTotal, base.diasTrabalho, base.rendaHora + 5);
     if (r5.horasPorDia != null) {
       out.push({ rotulo: `+R$ 5/h (${formatBRL(base.rendaHora + 5)}/h)`, impacto: `Horas necessárias caem de ${formatHoras(atual.horasPorDia)} para ${formatHoras(r5.horasPorDia)}/dia.` });
@@ -862,11 +902,12 @@ export function janelaOperacional(
   const horasTotal = comHoras.length > 0 ? Math.round(comHoras.reduce((s, g) => s + (g.horas as number), 0) * 10) / 10 : null;
   const rsHoraInfo = mediaRealPorHora(doPeriodo);
   const custoEstimado = arred(seguro(custoDiaPlanejado) * doPeriodo.length);
-  // Fase 12.2 — km/corridas/recargas da janela (nada preenchido quando ausente)
-  const comKm = doPeriodo
-    .map((g) => calcularKmRodados(g.km_inicio ?? null, g.km_fim ?? null))
-    .filter((km): km is number => km != null);
-  const kmTotal = comKm.length > 0 ? Math.round(comKm.reduce((s, km) => s + km, 0) * 10) / 10 : null;
+  // Fase 12.2 — km/corridas/recargas da janela (numerador/denominador casados — nunca inflar R$/km)
+  const diasComKm = doPeriodo
+    .map((g) => ({ g, km: calcularKmRodados(g.km_inicio ?? null, g.km_fim ?? null) }))
+    .filter((item): item is { g: GanhoJanela; km: number } => item.km != null);
+  const kmTotal = diasComKm.length > 0 ? Math.round(diasComKm.reduce((s, item) => s + item.km, 0) * 10) / 10 : null;
+  const ganhoComKm = arred(diasComKm.reduce((s, item) => s + seguro(item.g.valor), 0));
   const corridasDias = doPeriodo.filter((g) => g.corridas != null && Number.isFinite(g.corridas) && (g.corridas as number) > 0);
   const corridasTotal = corridasDias.length > 0 ? corridasDias.reduce((s, g) => s + Math.floor(g.corridas as number), 0) : null;
   const recargasJanela = recargas.filter((r) => {
@@ -886,8 +927,8 @@ export function janelaOperacional(
     custoEstimado,
     cobertura: doPeriodo.length > 0 ? arred(ganhoTotal - custoEstimado) : null,
     kmTotal,
-    kmPorDia: kmTotal != null && comKm.length > 0 ? Math.round((kmTotal / comKm.length) * 10) / 10 : null,
-    rpkm: calcularRpKm(ganhoTotal, kmTotal),
+    kmPorDia: kmTotal != null && diasComKm.length > 0 ? Math.round((kmTotal / diasComKm.length) * 10) / 10 : null,
+    rpkm: calcularRpKm(ganhoComKm, kmTotal),
     corridasTotal,
     rpCorrida: corridasTotal != null
       ? calcularRpCorrida(arred(corridasDias.reduce((s, g) => s + seguro(g.valor), 0)), corridasTotal)
@@ -1517,18 +1558,27 @@ export function inconsistenciasOperacionais(i: {
 export function cenariosOperacionais(
   base: { custoTotal: number; diasTrabalho: number; rendaHora: number },
   historicoHora: number | null,
+  custoVariavelHora: number | null = null,
 ): Cenario[] {
-  const out = [...cenariosPredefinidos(base)]; // REUSO — nunca duplicar os 5 da Fase 9
+  const out = [...cenariosPredefinidos(base, custoVariavelHora)]; // REUSO — nunca duplicar os 5 da Fase 9
   const atual = calcularMeta(base.custoTotal, base.diasTrabalho, base.rendaHora);
+  const varHora =
+    custoVariavelHora != null && Number.isFinite(custoVariavelHora) && custoVariavelHora > 0 ? arred(custoVariavelHora) : null;
   if (atual.rendaHora > 0) {
-    out.push({ rotulo: '+3h por dia', impacto: `≈ +${formatBRL(arred(3 * atual.rendaHora))}/dia (+${formatBRL(arred(3 * atual.rendaHora * atual.diasTrabalho))}/mês) na premissa de ${formatBRL(atual.rendaHora)}/h.` });
+    const liq3 = varHora != null ? ` (~${formatBRL(arred(Math.max(0, 3 * (atual.rendaHora - varHora))))}/dia líquido)` : '';
+    out.push({
+      rotulo: '+3h por dia',
+      impacto: `≈ +${formatBRL(arred(3 * atual.rendaHora))}/dia bruto (+${formatBRL(arred(3 * atual.rendaHora * atual.diasTrabalho))}/mês)${liq3}.`,
+    });
   }
   const d1 = calcularMeta(base.custoTotal, base.diasTrabalho + 1, base.rendaHora);
   out.push({ rotulo: '+1 dia trabalhado', impacto: `Meta diária cai de ${formatBRL(atual.metaDiaria)} para ${formatBRL(d1.metaDiaria)} (${d1.diasTrabalho} dias).` });
   if (historicoHora != null && Number.isFinite(historicoHora) && historicoHora > 0) {
+    const liqHist =
+      varHora != null ? ` (~${formatBRL(arred(Math.max(0, 2 * (historicoHora - varHora))))} líquido após energia)` : '';
     out.push({
       rotulo: `+2h na SUA média registrada (${formatBRL(historicoHora)}/h)`,
-      impacto: `Com sua média registrada, +2 horas representariam matematicamente ${formatBRL(arred(2 * historicoHora))} adicionais no dia — simulação, não é promessa.`,
+      impacto: `Com sua média registrada, +2 horas representariam ${formatBRL(arred(2 * historicoHora))} brutos${liqHist} — simulação, não é promessa.`,
     });
   }
   return out;
@@ -1981,14 +2031,16 @@ export function historicoPorPeriodo(
 
   const comKm = doPeriodo.filter((c) => c.kmEstimado != null && c.kmEstimado > 0);
   const kmEstimadoTotal = comKm.length > 0 ? Math.round(comKm.reduce((s, c) => s + (c.kmEstimado as number), 0) * 10) / 10 : null;
-  const rpKm = calcularRpKm(valorTotal, kmEstimadoTotal); // REUSO — nunca valorTotal/km inline
+  const valorComKm = arred(comKm.reduce((s, c) => s + seguro(c.valor), 0));
+  const rpKm = calcularRpKm(valorComKm, kmEstimadoTotal); // REUSO — numerador/denominador casados
 
   const comDuracao = doPeriodo.filter((c) => c.duracaoEstimadaMin != null && c.duracaoEstimadaMin > 0);
   const duracaoTotalMin =
     comDuracao.length > 0 ? Math.round(comDuracao.reduce((s, c) => s + (c.duracaoEstimadaMin as number), 0)) : null;
   const duracaoMediaMin = duracaoTotalMin != null && comDuracao.length > 0 ? Math.round(duracaoTotalMin / comDuracao.length) : null;
   const horasEstimadasTotal = duracaoTotalMin != null ? Math.round((duracaoTotalMin / 60) * 100) / 100 : null;
-  const rpHora = calcularRph(valorTotal, horasEstimadasTotal); // REUSO
+  const valorComDuracao = arred(comDuracao.reduce((s, c) => s + seguro(c.valor), 0));
+  const rpHora = calcularRph(valorComDuracao, horasEstimadasTotal); // REUSO — numerador/denominador casados
 
   const diasComRegistro = new Set(doPeriodo.map((c) => c.data)).size;
   const mediaCorridasPorDiaComRegistro = diasComRegistro > 0 ? arred(qtdCorridas / diasComRegistro) : null;
@@ -2118,11 +2170,13 @@ export function inteligenciaPorHorario(corridas: CorridaHistorico[]): ResumoFaix
     const valorMedioPorCorrida = arred(valorTotal / doGrupo.length);
     const comKm = doGrupo.filter((c) => c.kmEstimado != null && c.kmEstimado > 0);
     const kmTotal = comKm.length > 0 ? Math.round(comKm.reduce((s, c) => s + (c.kmEstimado as number), 0) * 10) / 10 : null;
-    const rpKm = calcularRpKm(valorTotal, kmTotal);
+    const valorComKm = arred(comKm.reduce((s, c) => s + seguro(c.valor), 0));
+    const rpKm = calcularRpKm(valorComKm, kmTotal);
     const comDur = doGrupo.filter((c) => c.duracaoEstimadaMin != null && c.duracaoEstimadaMin > 0);
     const horasTotal =
       comDur.length > 0 ? Math.round((comDur.reduce((s, c) => s + (c.duracaoEstimadaMin as number), 0) / 60) * 100) / 100 : null;
-    const rpHora = calcularRph(valorTotal, horasTotal);
+    const valorComDur = arred(comDur.reduce((s, c) => s + seguro(c.valor), 0));
+    const rpHora = calcularRph(valorComDur, horasTotal);
     out.push({
       inicio: faixa.inicio,
       fim: faixa.fim,
@@ -2171,12 +2225,14 @@ export function inteligenciaPorDiaSemana(corridas: CorridaHistorico[]): ResumoDi
     const valorMedioPorCorrida = lista.length > 0 ? arred(valorTotal / lista.length) : null;
     const comKm = lista.filter((c) => c.kmEstimado != null && c.kmEstimado > 0);
     const kmTotal = comKm.length > 0 ? Math.round(comKm.reduce((s, c) => s + (c.kmEstimado as number), 0) * 10) / 10 : null;
-    const rpKm = calcularRpKm(valorTotal, kmTotal);
+    const valorComKm = arred(comKm.reduce((s, c) => s + seguro(c.valor), 0));
+    const rpKm = calcularRpKm(valorComKm, kmTotal);
     const comDur = lista.filter((c) => c.duracaoEstimadaMin != null && c.duracaoEstimadaMin > 0);
     const duracaoTotalMin = comDur.length > 0 ? Math.round(comDur.reduce((s, c) => s + (c.duracaoEstimadaMin as number), 0)) : null;
     const duracaoMediaMin = duracaoTotalMin != null ? Math.round(duracaoTotalMin / comDur.length) : null;
     const horasTotal = duracaoTotalMin != null ? Math.round((duracaoTotalMin / 60) * 100) / 100 : null;
-    const rpHora = calcularRph(valorTotal, horasTotal);
+    const valorComDur = arred(comDur.reduce((s, c) => s + seguro(c.valor), 0));
+    const rpHora = calcularRph(valorComDur, horasTotal);
     out.push({
       diaSemana: ds,
       label: DIA_SEMANA_LABEL[ds],

@@ -1,10 +1,11 @@
 import driverAppPhoto from '../assets/rodavolt-app-na-mao.png';
 import { ArrowRight, BrainCircuit, Target, Wallet } from 'lucide-react';
+import ScrollReveal from './ScrollReveal';
+
 const DriverAppSection = () => (
   <section id="app-motorista" className="pc-app-section">
     <div className="pc-shell pc-app-grid">
-      <div>
-        <p className="pc-eyebrow">TECNOLOGIA QUE RODA COM VOCÊ</p>
+      <ScrollReveal>
         <h2>
           Seu carro é elétrico.
           <br />
@@ -18,39 +19,43 @@ const DriverAppSection = () => (
           <div>
             <Target />
             <span>
-              <strong>Planeje sua meta</strong>Organize o que precisa fazer no dia.
+              <strong>Planeje sua meta</strong>Organize quanto precisa faturar no turno com clareza.
             </span>
           </div>
           <div>
             <Wallet />
             <span>
-              <strong>Acompanhe sua rotina</strong>Ganhos, gastos e recargas no mesmo contexto.
+              <strong>Acompanhe sua rotina</strong>Ganhos, gastos e recargas reunidos no mesmo painel.
             </span>
           </div>
           <div>
             <BrainCircuit />
             <span>
-              <strong>Conte com o Copiloto</strong>Insights a partir dos seus registros.
+              <strong>Conte com o Copiloto</strong>Insights práticos gerados a partir dos seus registros.
             </span>
           </div>
         </div>
         <a href="/login" className="pc-primary-link">
-          Acessar portal do motorista <ArrowRight size={18} />
+          Acessar portal do motorista <ArrowRight size={17} />
         </a>
-      </div>
-      <div className="pc-app-visual">
-        <img
-          className="pc-app-photo"
-          src={driverAppPhoto}
-          alt="Mão segurando um celular com a interface ilustrativa do App Motorista RodaVolt, com Minha meta, Ganhos e gastos, Recargas e Seu Copiloto."
-          width={1122}
-          height={1402}
-          loading="lazy"
-          decoding="async"
-        />
-        <p className="pc-illustration-caption">Visão ilustrativa dos recursos · sem dados de operação</p>
-      </div>
+      </ScrollReveal>
+
+      <ScrollReveal delayMs={120}>
+        <div className="pc-app-visual">
+          <img
+            className="pc-app-photo"
+            src={driverAppPhoto}
+            alt="Mão segurando um celular com a interface ilustrativa do App Motorista RodaVolt"
+            width={1122}
+            height={1402}
+            loading="lazy"
+            decoding="async"
+          />
+          <p className="pc-illustration-caption">Visão ilustrativa dos recursos sem dados reais de operação</p>
+        </div>
+      </ScrollReveal>
     </div>
   </section>
 );
+
 export default DriverAppSection;

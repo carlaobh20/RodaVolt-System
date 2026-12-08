@@ -5,7 +5,7 @@ import { useMinhasNotificacoes } from '../hooks/useMotoristaApp';
 // Sino de notificações do header do app do motorista: leva pra central e mostra a contagem de
 // não-lidas num badge. Sem badge quando não há nada pendente. Pequeno, pra caber no header.
 
-export function SinoNotificacoes() {
+export function SinoNotificacoes({ dark = false }: { dark?: boolean }) {
   const { data } = useMinhasNotificacoes();
   const naoLidas = (data ?? []).filter((n) => !n.lida).length;
 
@@ -13,7 +13,11 @@ export function SinoNotificacoes() {
     <Link
       to="/motorista/notificacoes"
       aria-label={naoLidas > 0 ? `Notificações (${naoLidas} não lidas)` : 'Notificações'}
-      className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-neutral-600 transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-white/10"
+      className={
+        dark
+          ? 'relative inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-200 transition-colors hover:bg-white/10'
+          : 'relative inline-flex h-9 w-9 items-center justify-center rounded-full text-neutral-600 transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-white/10'
+      }
     >
       <Bell className="h-5 w-5" />
       {naoLidas > 0 && (

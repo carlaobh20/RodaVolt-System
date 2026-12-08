@@ -19,7 +19,7 @@ export function TresNumerosCard({ meta, real, projecoes }: {
           <p className="text-lg font-extrabold text-neutral-900 dark:text-white">{formatBRL(meta)}</p>
           <p className="text-[9px] text-neutral-400">a cobrir no mês</p>
         </div>
-        <div className="rounded-2xl bg-emerald-600 p-3 text-white">
+        <div className="rounded-2xl bg-brand-600 p-3 text-white">
           <p className="text-[10px] uppercase tracking-wide opacity-80">Real</p>
           <p className="text-lg font-extrabold">{formatBRL(real)}</p>
           <p className="text-[9px] opacity-75">DADO REGISTRADO</p>

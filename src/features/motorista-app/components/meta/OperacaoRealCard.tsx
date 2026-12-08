@@ -177,7 +177,7 @@ export function OperacaoRealCard({
           <div className="mt-3">
             <div className="flex gap-1.5" role="tablist" aria-label="Período">
               {([7, 14, 30, 90] as const).map((n) => (
-                <button key={n} type="button" role="tab" aria-selected={janela === n} onClick={() => setJanela(n)} className={`flex-1 rounded-full border py-1.5 text-[12px] font-medium ${janela === n ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'border-neutral-200 text-neutral-500 dark:border-white/10'}`}>
+                <button key={n} type="button" role="tab" aria-selected={janela === n} onClick={() => setJanela(n)} className={`flex-1 rounded-full border py-1.5 text-[12px] font-medium ${janela === n ? 'border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-400' : 'border-neutral-200 text-neutral-500 dark:border-white/10'}`}>
                   {n} dias
                 </button>
               ))}
@@ -292,7 +292,7 @@ export function OperacaoRealCard({
                   <div key={g.data} className="flex items-center gap-2 text-[11px]">
                     <span className="w-10 shrink-0 text-neutral-500">{formatHoras(g.horas as number)}</span>
                     <div className="h-3 flex-1 overflow-hidden rounded-full bg-neutral-100 dark:bg-white/10">
-                      <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.round((g.valor / maxGanho) * 100)}%` }} />
+                      <div className="h-full rounded-full bg-brand-600" style={{ width: `${Math.round((g.valor / maxGanho) * 100)}%` }} />
                     </div>
                     <span className="w-16 shrink-0 text-right font-medium text-neutral-700 dark:text-neutral-200">{formatBRL(g.valor)}</span>
                   </div>
