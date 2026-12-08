@@ -1,4 +1,6 @@
 import { supabase } from '@/shared/lib/supabase';
+import { isDevDemoSessionActive } from '@/shared/lib/devDemoAuth';
+import { devDemoListMeusContratos } from '@/shared/lib/devDemoStore';
 import type { ContratoPeriodicidade, ContratoStatus } from '@/features/contracts/types';
 import type { VeiculoCategoria, VeiculoStatus } from '@/features/frota/types';
 
@@ -80,6 +82,7 @@ const COLUNAS_MEU_CONTRATO = [
 ].join(', ');
 
 export async function listMeusContratos(): Promise<MeuContrato[]> {
+  if (isDevDemoSessionActive()) return devDemoListMeusContratos();
   const { data, error } = await supabase
     .from('contratos')
     .select(COLUNAS_MEU_CONTRATO)

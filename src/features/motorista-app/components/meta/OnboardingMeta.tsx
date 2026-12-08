@@ -90,13 +90,13 @@ export function OnboardingMeta({
         <div className="mt-2 space-y-3">
           <label className="block text-sm">
             <span className="text-neutral-500">Quantos dias você pretende trabalhar por mês? <strong className="text-neutral-800 dark:text-neutral-100">{dias}</strong></span>
-            <input type="range" min={10} max={31} value={dias} onChange={(e) => setDias(Number(e.target.value))} className="mt-1 w-full accent-emerald-600" />
+            <input type="range" min={10} max={31} value={dias} onChange={(e) => setDias(Number(e.target.value))} className="mt-1 w-full accent-brand-600" />
           </label>
           <div>
             <p className="text-sm text-neutral-500">Quanto você faz por hora, em média? (premissa — dá pra ajustar depois)</p>
             <div className="mt-1 flex flex-wrap gap-1.5">
               {[30, 35, 40, 45, 50].map((r) => (
-                <button key={r} type="button" onClick={() => setRenda(r)} className={`rounded-full border px-3 py-1.5 text-sm font-medium ${renda === r ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'border-neutral-300 text-neutral-500 dark:border-white/20'}`}>
+                <button key={r} type="button" onClick={() => setRenda(r)} className={`rounded-full border px-3 py-1.5 text-sm font-medium ${renda === r ? 'border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-400' : 'border-neutral-300 text-neutral-500 dark:border-white/20'}`}>
                   R$ {r}
                 </button>
               ))}
@@ -105,7 +105,7 @@ export function OnboardingMeta({
           </div>
 
           {/* MOMENTO WOW (Módulo 30) */}
-          <div className="rounded-2xl bg-emerald-600 p-4 text-center text-white">
+          <div className="rounded-2xl bg-gradient-to-br from-[#071426] via-[#0C254A] to-[#1558B0] p-4 text-center text-white">
             <p className="text-[11px] uppercase tracking-wide opacity-80">Seu custo de vida</p>
             <p className="text-3xl font-extrabold">{formatBRL(meta.metaMensal)}<span className="text-sm font-normal">/mês</span></p>
             {meta.horasPorDia != null && (
@@ -137,11 +137,11 @@ export function OnboardingMeta({
     <Secao>
       <p className="text-[11px] text-neutral-400">Pergunta {indice + 1} de {totalPassos}</p>
       {aluguelCarroMensal > 0 && indice === 0 && (
-        <p className="mt-1 rounded-xl bg-emerald-50 px-3 py-2 text-[11px] text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
+        <p className="mt-1 rounded-xl bg-brand-50 px-3 py-2 text-[11px] text-brand-700 dark:bg-brand-500/10 dark:text-brand-400">
           Já importei do seu contrato RodaVolt: aluguel do carro = {formatBRL(aluguelCarroMensal)}/mês. Você não precisa cadastrar isso.
         </p>
       )}
-      {ultimoImpacto && <p className="mt-1 text-[11px] font-medium text-emerald-600">{ultimoImpacto}</p>}
+      {ultimoImpacto && <p className="mt-1 text-[11px] font-medium text-brand-600">{ultimoImpacto}</p>}
       <p className="mt-2 text-base font-semibold text-neutral-900 dark:text-white">{passo.pergunta}</p>
       <div className="mt-2 space-y-2">
         <input
@@ -160,7 +160,7 @@ export function OnboardingMeta({
         <button type="button" className="flex-1 rounded-xl border border-neutral-200 py-2.5 text-sm text-neutral-500 dark:border-white/10" onClick={() => responder(true)}>
           Não tenho / pular
         </button>
-        <button type="button" disabled={salvando} className="flex-1 rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white disabled:opacity-50" onClick={() => responder(false)}>
+        <button type="button" disabled={salvando} className="flex-1 rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50" onClick={() => responder(false)}>
           Próxima
         </button>
       </div>

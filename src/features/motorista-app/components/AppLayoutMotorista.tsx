@@ -1,7 +1,8 @@
 import { Suspense } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Home, Car, Target, Wallet, ShoppingBag, Menu } from 'lucide-react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Home, Gauge, Target, Wallet, ShoppingBag, Menu } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
+import rodavoltLogoOfficial from '@/features/landing/assets/rodavolt-logo-official.png';
 import { CarrinhoProvider, useCarrinho } from '../lib/carrinho';
 import { SkeletonPortal } from './ui';
 import { SinoNotificacoes } from './SinoNotificacoes';
@@ -13,7 +14,7 @@ import { SinoNotificacoes } from './SinoNotificacoes';
 
 const ITENS = [
   { to: '/motorista', label: 'Início', icon: Home, end: true },
-  { to: '/motorista/carro', label: 'Meu carro', icon: Car, end: false },
+  { to: '/motorista/centro-controle', label: 'Copiloto', icon: Gauge, end: false },
   { to: '/motorista/meta', label: 'Meta', icon: Target, end: false },
   { to: '/motorista/pagamentos', label: 'Pagamentos', icon: Wallet, end: false },
   { to: '/motorista/lojinha', label: 'Lojinha', icon: ShoppingBag, end: false },
@@ -39,10 +40,18 @@ function TabBar() {
               to={item.to}
               end={item.end}
               className={cn(
-                'relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition-colors',
-                ativo ? 'text-brand-600 dark:text-brand-400' : 'text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300',
+                'relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] transition-colors',
+                ativo
+                  ? 'font-semibold text-brand-600 dark:text-brand-400'
+                  : 'font-medium text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300',
               )}
             >
+              {ativo && (
+                <span
+                  aria-hidden
+                  className="absolute inset-x-3 top-0 h-0.5 rounded-b-full bg-brand-600 dark:bg-brand-400"
+                />
+              )}
               <Icon className="h-5 w-5" />
               {item.label}
               {mostrarBadge && (
@@ -63,13 +72,21 @@ export function AppLayoutMotorista() {
     <CarrinhoProvider>
       <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950">
         <header
-          className="sticky top-0 z-10 border-b border-neutral-200 bg-white/90 backdrop-blur dark:border-white/10 dark:bg-neutral-950/90"
+          className="sticky top-0 z-10 border-b border-white/10 bg-[#060B14]/95 backdrop-blur"
           style={{ paddingTop: 'env(safe-area-inset-top)' }}
         >
-          <div className="mx-auto flex h-12 max-w-md items-center px-4">
-            <span className="text-sm font-semibold text-brand-600 dark:text-brand-400">RodaVolt</span>
+          <div className="mx-auto flex h-13 max-w-md items-center px-4">
+            <Link to="/motorista" className="inline-flex items-center" aria-label="RodaVolt — Início">
+              <img
+                src={rodavoltLogoOfficial}
+                alt="RodaVolt"
+                width={1151}
+                height={353}
+                className="h-7 w-auto object-contain"
+              />
+            </Link>
             <div className="ml-auto">
-              <SinoNotificacoes />
+              <SinoNotificacoes dark />
             </div>
           </div>
         </header>

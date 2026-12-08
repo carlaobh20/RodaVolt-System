@@ -1,4 +1,23 @@
 import { supabase } from '@/shared/lib/supabase';
+import { isDevDemoSessionActive } from '@/shared/lib/devDemoAuth';
+import {
+  devDemoArquivarObjetivo,
+  devDemoAtualizarDespesa,
+  devDemoCriarDespesa,
+  devDemoCriarRecarga,
+  devDemoGetConfig,
+  devDemoGravarSnapshotDoMes,
+  devDemoLancarGanho,
+  devDemoListDespesas,
+  devDemoListGanhosPeriodo,
+  devDemoListObjetivos,
+  devDemoListRecargasPeriodo,
+  devDemoListSnapshots,
+  devDemoRemoverDespesa,
+  devDemoRemoverRecarga,
+  devDemoSalvarConfig,
+  devDemoSalvarObjetivo,
+} from '@/shared/lib/devDemoStore';
 import { lerTolerante } from '@/shared/lib/schemaGuard';
 import type { DespesaMeta, GrupoDespesa, PeriodicidadeDespesa } from '../lib/metas';
 
@@ -17,6 +36,7 @@ const COLS_SNAPSHOT = 'id, mes, total, por_grupo';
 export type DespesaRow = DespesaMeta & { vencimento_dia: number | null };
 
 export async function listDespesas(): Promise<DespesaRow[]> {
+  if (isDevDemoSessionActive()) return devDemoListDespesas();
   return lerTolerante('minha-meta', async () => {
     const { data, error } = await supabase.from('motorista_despesas').select(COLS_DESPESA).order('criado_em', { ascending: true });
     if (error) throw error;
@@ -34,6 +54,7 @@ export async function criarDespesa(motoristaId: string, d: {
   vencimento_dia?: number | null;
   obrigatoria?: boolean;
 }): Promise<DespesaRow> {
+  if (isDevDemoSessionActive()) return devDemoCriarDespesa(d);
   const { data, error } = await supabase
     .from('motorista_despesas')
     .insert({ motorista_id: motoristaId, ...d })
@@ -44,11 +65,13 @@ export async function criarDespesa(motoristaId: string, d: {
 }
 
 export async function atualizarDespesa(id: string, patch: Partial<Pick<DespesaRow, 'nome' | 'categoria' | 'valor' | 'periodicidade' | 'vencimento_dia' | 'obrigatoria' | 'ativa' | 'dependente'>>): Promise<void> {
+  if (isDevDemoSessionActive()) return devDemoAtualizarDespesa(id, patch);
   const { error } = await supabase.from('motorista_despesas').update(patch).eq('id', id);
   if (error) throw error;
 }
 
 export async function removerDespesa(id: string): Promise<void> {
+  if (isDevDemoSessionActive()) return devDemoRemoverDespesa(id);
   const { error } = await supabase.from('motorista_despesas').delete().eq('id', id);
   if (error) throw error;
 }
@@ -65,6 +88,7 @@ export type MetaConfig = {
 };
 
 export async function getConfig(): Promise<MetaConfig | null> {
+  if (isDevDemoSessionActive()) return devDemoGetConfig();
   return lerTolerante('minha-meta', async () => {
     const { data, error } = await supabase.from('motorista_meta_config').select(COLS_CONFIG).maybeSingle();
     if (error) throw error;
@@ -73,6 +97,7 @@ export async function getConfig(): Promise<MetaConfig | null> {
 }
 
 export async function salvarConfig(motoristaId: string, patch: Partial<Omit<MetaConfig, 'motorista_id'>>): Promise<void> {
+  if (isDevDemoSessionActive()) return devDemoSalvarConfig(patch);
   const { error } = await supabase
     .from('motorista_meta_config')
     .upsert({ motorista_id: motoristaId, ...patch }, { onConflict: 'motorista_id' });
@@ -92,6 +117,7 @@ export type ObjetivoRow = {
 };
 
 export async function listObjetivos(): Promise<ObjetivoRow[]> {
+  if (isDevDemoSessionActive()) return devDemoListObjetivos();
   return lerTolerante('minha-meta', async () => {
     const { data, error } = await supabase.from('motorista_objetivos').select(COLS_OBJETIVO).eq('ativo', true).order('criado_em');
     if (error) throw error;
@@ -100,6 +126,7 @@ export async function listObjetivos(): Promise<ObjetivoRow[]> {
 }
 
 export async function salvarObjetivo(motoristaId: string, o: { id?: string; nome: string; categoria: string; valor_meta: number; valor_atual: number; prazo: string | null }): Promise<void> {
+  if (isDevDemoSessionActive()) return devDemoSalvarObjetivo(o);
   if (o.id) {
     const { error } = await supabase.from('motorista_objetivos').update({ nome: o.nome, categoria: o.categoria, valor_meta: o.valor_meta, valor_atual: o.valor_atual, prazo: o.prazo }).eq('id', o.id);
     if (error) throw error;
@@ -110,6 +137,7 @@ export async function salvarObjetivo(motoristaId: string, o: { id?: string; nome
 }
 
 export async function arquivarObjetivo(id: string): Promise<void> {
+  if (isDevDemoSessionActive()) return devDemoArquivarObjetivo(id);
   const { error } = await supabase.from('motorista_objetivos').update({ ativo: false }).eq('id', id);
   if (error) throw error;
 }
@@ -131,6 +159,7 @@ export type GanhoRow = {
 
 /** Consulta ÚNICA por período (Fase 10) — as janelas 7/14/30 e o mês reusam esta função. */
 export async function listGanhosPeriodo(inicioIso: string, fimIso: string): Promise<GanhoRow[]> {
+  if (isDevDemoSessionActive()) return devDemoListGanhosPeriodo(inicioIso, fimIso);
   return lerTolerante('minha-meta', async () => {
     const { data, error } = await supabase
       .from('motorista_ganhos')
@@ -158,6 +187,7 @@ export async function lancarGanho(motoristaId: string, g: {
   corridas?: number | null;
   apps?: string[] | null;
 }): Promise<void> {
+  if (isDevDemoSessionActive()) return devDemoLancarGanho(g);
   const { error } = await supabase
     .from('motorista_ganhos')
     .upsert({ motorista_id: motoristaId, ...g }, { onConflict: 'motorista_id,data' });
@@ -177,6 +207,7 @@ export type RecargaRow = {
 };
 
 export async function listRecargasPeriodo(inicioIso: string, fimIso: string): Promise<RecargaRow[]> {
+  if (isDevDemoSessionActive()) return devDemoListRecargasPeriodo(inicioIso, fimIso);
   return lerTolerante('minha-meta', async () => {
     const { data, error } = await supabase
       .from('motorista_recargas')
@@ -197,11 +228,13 @@ export async function criarRecarga(motoristaId: string, r: {
   pct_final?: number | null;
   local?: string | null;
 }): Promise<void> {
+  if (isDevDemoSessionActive()) return devDemoCriarRecarga(r);
   const { error } = await supabase.from('motorista_recargas').insert({ motorista_id: motoristaId, ...r });
   if (error) throw error;
 }
 
 export async function removerRecarga(id: string): Promise<void> {
+  if (isDevDemoSessionActive()) return devDemoRemoverRecarga(id);
   const { error } = await supabase.from('motorista_recargas').delete().eq('id', id);
   if (error) throw error;
 }
@@ -211,6 +244,7 @@ export async function removerRecarga(id: string): Promise<void> {
 export type SnapshotRow = { id: string; mes: string; total: number; por_grupo: Record<string, number> };
 
 export async function listSnapshots(): Promise<SnapshotRow[]> {
+  if (isDevDemoSessionActive()) return devDemoListSnapshots();
   return lerTolerante('minha-meta', async () => {
     const { data, error } = await supabase.from('motorista_custos_snapshots').select(COLS_SNAPSHOT).order('mes', { ascending: false }).limit(12);
     if (error) throw error;
@@ -220,6 +254,7 @@ export async function listSnapshots(): Promise<SnapshotRow[]> {
 
 /** Upsert do mês corrente — chamado quando a tela abre com dados (ação do usuário; sem cron). */
 export async function gravarSnapshotDoMes(motoristaId: string, mesIso: string, total: number, porGrupo: Record<string, number>): Promise<void> {
+  if (isDevDemoSessionActive()) return devDemoGravarSnapshotDoMes(mesIso, total, porGrupo);
   const { error } = await supabase
     .from('motorista_custos_snapshots')
     .upsert({ motorista_id: motoristaId, mes: mesIso, total, por_grupo: porGrupo }, { onConflict: 'motorista_id,mes' });

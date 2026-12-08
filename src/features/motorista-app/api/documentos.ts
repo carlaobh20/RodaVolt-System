@@ -1,4 +1,6 @@
 import { supabase } from '@/shared/lib/supabase';
+import { isDevDemoSessionActive } from '@/shared/lib/devDemoAuth';
+import { devDemoAssinarUrlDocumento, devDemoListMeusDocumentos } from '@/shared/lib/devDemoStore';
 
 // Documentos do motorista — arquivos do próprio motorista/contrato/veículo (RLS migration 0040;
 // o Storage já foi restringido por vínculo na 0039). Leitura via signed URL de curta duração.
@@ -16,6 +18,7 @@ export type MeuDocumento = {
 };
 
 export async function listMeusDocumentos(): Promise<MeuDocumento[]> {
+  if (isDevDemoSessionActive()) return devDemoListMeusDocumentos();
   const { data, error } = await supabase
     .from('arquivos')
     .select('id, entidade_tipo, categoria, nome_arquivo, caminho_storage, data_validade, criado_em, status_revisao, motivo_rejeicao')
@@ -28,6 +31,7 @@ export async function listMeusDocumentos(): Promise<MeuDocumento[]> {
 // ArquivosPanel administrativo). A RLS do Storage (0039) só devolve a URL se o arquivo for
 // do contexto do motorista.
 export async function assinarUrlDocumento(caminhoStorage: string): Promise<string | null> {
+  if (isDevDemoSessionActive()) return devDemoAssinarUrlDocumento(caminhoStorage);
   const barra = caminhoStorage.indexOf('/');
   if (barra < 0) return null;
   const bucket = caminhoStorage.slice(0, barra);

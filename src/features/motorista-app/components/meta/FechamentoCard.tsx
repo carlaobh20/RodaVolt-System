@@ -34,7 +34,7 @@ export function FechamentoCard({
                 <p className="text-[9px] uppercase tracking-wide text-neutral-400">Meta</p>
                 <p className="text-[13px] font-bold text-neutral-900 dark:text-white">{formatBRL(metaMensal)}</p>
               </div>
-              <div className="rounded-xl bg-emerald-600 p-2 text-white">
+              <div className="rounded-xl bg-brand-600 p-2 text-white">
                 <p className="text-[9px] uppercase tracking-wide opacity-80">Realizado</p>
                 <p className="text-[13px] font-bold">{formatBRL(realizadoMes)}</p>
               </div>

@@ -52,7 +52,7 @@ export function CalendarioMeta({
             aria-label={`Dia ${d.dia}: ${STATUS_DIA_LABEL[d.status]}${d.realizado != null ? `, realizado ${formatBRL(d.realizado)}` : ''}`}
             className={cn(
               'flex flex-col items-center rounded-lg py-1.5 text-[11px]',
-              d.dia === hoje && 'ring-1 ring-emerald-500',
+              d.dia === hoje && 'ring-1 ring-brand-500',
               d.status === 'atingida' && 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400',
               d.status === 'acima' && 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-400',
               d.status === 'abaixo' && 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400',
@@ -88,7 +88,7 @@ export function CalendarioMeta({
           </div>
           <div className="flex justify-end gap-2">
             <button type="button" className="rounded-xl px-3 py-2 text-sm text-neutral-500" onClick={() => setDiaAberto(null)}>Fechar</button>
-            <button type="button" disabled={salvando} className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" onClick={salvar}>
+            <button type="button" disabled={salvando} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50" onClick={salvar}>
               Salvar dia
             </button>
           </div>

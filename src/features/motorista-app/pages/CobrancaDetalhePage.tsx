@@ -93,7 +93,7 @@ export function CobrancaDetalhePage() {
         </div>
       )}
 
-      <Link to="/motorista/pagamentos" className="block text-center text-sm font-medium text-emerald-600 hover:underline">
+      <Link to="/motorista/pagamentos" className="block text-center text-sm font-semibold text-brand-600 hover:underline">
         Ver todas as cobranças
       </Link>
     </div>

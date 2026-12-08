@@ -1,4 +1,6 @@
 import { supabase } from '@/shared/lib/supabase';
+import { isDevDemoSessionActive } from '@/shared/lib/devDemoAuth';
+import { devDemoListItensDaVistoria, devDemoListMinhasVistorias } from '@/shared/lib/devDemoStore';
 
 // Vistorias do motorista — LEITURA das próprias (RLS migration 0040). O motorista consulta a
 // vistoria de entrega/devolução do próprio contrato (com fotos, via signed URL). A EXECUÇÃO de
@@ -29,6 +31,7 @@ export type MinhaVistoriaItem = {
 };
 
 export async function listMinhasVistorias(): Promise<MinhaVistoria[]> {
+  if (isDevDemoSessionActive()) return devDemoListMinhasVistorias();
   const { data, error } = await supabase
     .from('checklists')
     .select('id, titulo, tipo, status, odometro_km, carga_pct, observacoes, assinatura_url, contrato_id, concluido_em, criado_em')
@@ -38,6 +41,7 @@ export async function listMinhasVistorias(): Promise<MinhaVistoria[]> {
 }
 
 export async function listItensDaVistoria(checklistId: string): Promise<MinhaVistoriaItem[]> {
+  if (isDevDemoSessionActive()) return devDemoListItensDaVistoria(checklistId);
   const { data, error } = await supabase
     .from('checklist_itens')
     .select('id, descricao, aplicavel, observacao, foto_url')

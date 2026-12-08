@@ -228,7 +228,7 @@ export function NovaVistoriaPage() {
 
         <label className="flex items-start gap-3 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-white/10 dark:bg-white/[0.03]">
           <input type="checkbox" checked={declara} onChange={(e) => setDeclara(e.target.checked)}
-            className="mt-0.5 h-5 w-5 rounded border-neutral-300 text-emerald-600" />
+            className="mt-0.5 h-5 w-5 rounded border-neutral-300 text-brand-600 accent-brand-600" />
           <span className="text-sm text-neutral-700 dark:text-neutral-300">Declaro que as informações estão corretas.</span>
         </label>
 
@@ -259,7 +259,7 @@ export function NovaVistoriaPage() {
           <span>{passo + 1}/{total}</span>
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-white/10">
-          <div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${((passo + 1) / total) * 100}%` }} />
+          <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${((passo + 1) / total) * 100}%` }} />
         </div>
       </div>
 
@@ -313,7 +313,7 @@ function BotaoTipo({ ativo, onClick, children }: { ativo: boolean; onClick: () =
       className={cn(
         'h-12 rounded-xl border text-base font-medium transition-colors',
         ativo
-          ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
+          ? 'border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-400'
           : 'border-neutral-200 text-neutral-700 dark:border-white/10 dark:text-neutral-300',
       )}>
       {children}

@@ -1,4 +1,6 @@
 import { supabase } from '@/shared/lib/supabase';
+import { isDevDemoSessionActive } from '@/shared/lib/devDemoAuth';
+import { devDemoAnexarAoChamado, devDemoEnviarDocumento, devDemoEnviarFotoVistoria } from '@/shared/lib/devDemoStore';
 
 // Uploads do motorista (migration 0041). Storage por vínculo: docs/anexos vão pra
 // motoristas-documentos na PRÓPRIA pasta ({empresa}/{motorista_id}/...); fotos de vistoria vão
@@ -51,6 +53,7 @@ function validar(file: File) {
 // motorista). uuidNome vem de crypto.randomUUID pra evitar colisão e path traversal.
 export async function enviarDocumento(file: File, categoria: string): Promise<void> {
   validar(file);
+  if (isDevDemoSessionActive()) return devDemoEnviarDocumento(file, categoria);
   const { uid, empresaId, motoristaId } = await contexto();
   const blob = await comprimirSePreciso(file);
   const nome = nomeSeguro(file.name);
@@ -78,6 +81,7 @@ export async function enviarDocumento(file: File, categoria: string): Promise<vo
 // Anexa um arquivo a um CHAMADO próprio.
 export async function anexarAoChamado(file: File, chamadoId: string): Promise<void> {
   validar(file);
+  if (isDevDemoSessionActive()) return devDemoAnexarAoChamado(file, chamadoId);
   const { uid, empresaId, motoristaId } = await contexto();
   const blob = await comprimirSePreciso(file);
   const nome = nomeSeguro(file.name);
@@ -105,6 +109,7 @@ export async function anexarAoChamado(file: File, chamadoId: string): Promise<vo
 // caminho_storage pra gravar em checklist_itens.foto_url.
 export async function enviarFotoVistoria(file: File, checklistId: string, itemId: string): Promise<string> {
   validar(file);
+  if (isDevDemoSessionActive()) return devDemoEnviarFotoVistoria(file, checklistId, itemId);
   const { empresaId } = await contexto();
   const blob = await comprimirSePreciso(file);
   const path = `${empresaId}/${checklistId}/itens/${itemId}-${crypto.randomUUID()}.jpg`;

@@ -4,6 +4,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { BarChart3, Car, ClipboardList, Compass, FileSignature, Landmark, PieChart, Radar, Headset, LogOut, Receipt, Scale, Search, Users, UserCog, Wallet, ShoppingBag, Package, PackageOpen } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { supabase } from '@/shared/lib/supabase';
+import { clearDevDemoSession } from '@/shared/lib/devDemoAuth';
 import { useCurrentUsuario } from '@/shared/hooks/useCurrentUsuario';
 import { GlobalSearchPalette } from '@/features/search/components/GlobalSearchPalette';
 
@@ -112,7 +113,10 @@ export function AppLayout() {
           <p className="truncate text-xs text-neutral-500">{usuario?.nome_completo || usuario?.email}</p>
           <button
             type="button"
-            onClick={() => supabase.auth.signOut()}
+            onClick={() => {
+              clearDevDemoSession();
+              void supabase.auth.signOut();
+            }}
             className="mt-2 flex items-center gap-2 text-xs text-neutral-500 hover:text-red-600"
           >
             <LogOut className="h-3.5 w-3.5" />

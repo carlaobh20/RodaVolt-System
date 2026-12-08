@@ -53,7 +53,7 @@ export function VisaoRapidaCard({
   const pctBarra = Math.max(0, Math.min(100, progresso));
 
   return (
-    <Secao className="bg-emerald-600 !border-0 text-white dark:bg-emerald-600">
+    <Secao className="border-[#2389FF]/30 bg-gradient-to-br from-[#071426] via-[#0C254A] to-[#1558B0] text-white shadow-md shadow-[#0C254A]/15">
       <div className="flex items-center justify-between">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-white/80">Meta líquida de hoje</p>
         <Pill tom={TOM_STATUS[status]}>
@@ -85,7 +85,7 @@ export function VisaoRapidaCard({
       </div>
 
       <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white/15" role="img" aria-label={`${pctBarra}% da meta líquida do dia`}>
-        <div className="h-full rounded-full bg-white" style={{ width: `${pctBarra}%` }} />
+        <div className="h-full rounded-full bg-[#00D4FF]" style={{ width: `${pctBarra}%` }} />
       </div>
       <p className="mt-1.5 text-[12.5px] font-medium">{texto}</p>
       {status === 'abaixo' && (

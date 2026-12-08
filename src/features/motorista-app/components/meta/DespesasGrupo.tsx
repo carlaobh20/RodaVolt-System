@@ -79,12 +79,12 @@ export function DespesasGrupo({
       {aberto && (
         <div className="mt-3 space-y-2">
           {itemFixo && (
-            <div className="flex items-center justify-between rounded-xl bg-emerald-50 px-3 py-2 dark:bg-emerald-500/10">
+            <div className="flex items-center justify-between rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-500/10">
               <div>
                 <p className="text-sm font-medium text-neutral-800 dark:text-neutral-100">{itemFixo.nome}</p>
                 <p className="text-[11px] text-neutral-500">{itemFixo.origem}</p>
               </div>
-              <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">{formatBRL(itemFixo.valorMensal)}/mês</span>
+              <span className="text-sm font-semibold text-brand-700 dark:text-brand-400">{formatBRL(itemFixo.valorMensal)}/mês</span>
             </div>
           )}
           {doGrupo.length === 0 && !itemFixo && <p className="py-1 text-sm text-neutral-400">Nada cadastrado ainda.</p>}
@@ -140,13 +140,13 @@ export function DespesasGrupo({
               {conversao && <p className="text-[11px] text-neutral-500">{conversao}</p>}
               <div className="flex justify-end gap-2">
                 <button type="button" className="rounded-xl px-3 py-2 text-sm text-neutral-500" onClick={() => setNovo(false)}>Cancelar</button>
-                <button type="button" disabled={salvando || !Number.isFinite(valorNum) || valorNum <= 0} className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" onClick={salvar}>
+                <button type="button" disabled={salvando || !Number.isFinite(valorNum) || valorNum <= 0} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50" onClick={salvar}>
                   Adicionar
                 </button>
               </div>
             </div>
           ) : (
-            <button type="button" className="flex w-full items-center justify-center gap-1 rounded-xl border border-dashed border-neutral-300 py-2.5 text-sm font-medium text-emerald-600 dark:border-white/20" onClick={() => setNovo(true)}>
+            <button type="button" className="flex w-full items-center justify-center gap-1 rounded-xl border border-dashed border-brand-300 py-2.5 text-sm font-medium text-brand-600 hover:bg-brand-50/50" onClick={() => setNovo(true)}>
               <Plus className="h-4 w-4" aria-hidden /> Adicionar despesa
             </button>
           )}

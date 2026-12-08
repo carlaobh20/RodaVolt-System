@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Target } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Gauge, Target } from 'lucide-react';
 import { Secao, Linha, SkeletonPortal, ErroPortal } from '../components/ui';
 import { DespesasGrupo } from '../components/meta/DespesasGrupo';
 import { CalendarioMeta } from '../components/meta/CalendarioMeta';
@@ -92,7 +93,7 @@ export function MinhaMetaPage() {
       <div className="space-y-4">
         <header>
           <h1 className="flex items-center gap-2 text-xl font-bold text-neutral-900 dark:text-white">
-            <Target className="h-5 w-5 text-emerald-600" aria-hidden /> Minha Meta
+            <Target className="h-5 w-5 text-brand-600" aria-hidden /> Minha Meta
           </h1>
         </header>
         <Secao>
@@ -123,7 +124,7 @@ export function MinhaMetaPage() {
       <div className="space-y-4">
         <header>
           <h1 className="flex items-center gap-2 text-xl font-bold text-neutral-900 dark:text-white">
-            <Target className="h-5 w-5 text-emerald-600" aria-hidden /> Minha Meta
+            <Target className="h-5 w-5 text-brand-600" aria-hidden /> Minha Meta
           </h1>
           <p className="text-sm text-neutral-500">Meu custo de vida — vamos descobrir quanto sua vida custa. Leva 2 minutos.</p>
         </header>
@@ -150,29 +151,38 @@ export function MinhaMetaPage() {
 
   return (
     <div className="space-y-4">
-      <header className="flex items-start justify-between">
+      <header className="flex items-start justify-between gap-2">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-bold text-neutral-900 dark:text-white">
-            <Target className="h-5 w-5 text-emerald-600" aria-hidden /> Minha Meta
+            <Target className="h-5 w-5 text-brand-600" aria-hidden /> Minha Meta
           </h1>
           <p className="text-sm capitalize text-neutral-500">{mesLabel}</p>
         </div>
-        <button type="button" className="rounded-xl border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-600 dark:border-white/10 dark:text-neutral-300" onClick={() => setMostrarConfig(!mostrarConfig)}>
-          Ajustes
-        </button>
+        <div className="flex items-center gap-1.5">
+          <Link
+            to="/motorista/centro-controle"
+            className="inline-flex items-center gap-1 rounded-xl border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-100"
+          >
+            <Gauge className="h-3.5 w-3.5" aria-hidden />
+            Copiloto
+          </Link>
+          <button type="button" className="rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-600 dark:border-white/10 dark:text-neutral-300" onClick={() => setMostrarConfig(!mostrarConfig)}>
+            Ajustes
+          </button>
+        </div>
       </header>
 
       {mostrarConfig && (
         <Secao titulo="Premissas (você controla)">
           <label className="block text-sm">
             <span className="text-neutral-500">Dias de trabalho no mês: <strong className="text-neutral-800 dark:text-neutral-100">{meta.diasTrabalho}</strong></span>
-            <input type="range" min={10} max={31} defaultValue={meta.diasTrabalho} onChange={(e) => m.mConfig.mutate({ dias_trabalho: Number(e.target.value) })} className="mt-1 w-full accent-emerald-600" />
+            <input type="range" min={10} max={31} defaultValue={meta.diasTrabalho} onChange={(e) => m.mConfig.mutate({ dias_trabalho: Number(e.target.value) })} className="mt-1 w-full accent-brand-600" />
           </label>
           <div className="mt-2">
             <p className="text-sm text-neutral-500">Renda média por hora (premissa — não é faturamento real):</p>
             <div className="mt-1 flex flex-wrap gap-1.5">
               {[30, 35, 40, 45, 50].map((r) => (
-                <button key={r} type="button" onClick={() => m.mConfig.mutate({ renda_hora: r })} className={`rounded-full border px-3 py-1.5 text-sm font-medium ${meta.rendaHora === r ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'border-neutral-300 text-neutral-500 dark:border-white/20'}`}>
+                <button key={r} type="button" onClick={() => m.mConfig.mutate({ renda_hora: r })} className={`rounded-full border px-3 py-1.5 text-sm font-medium ${meta.rendaHora === r ? 'border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-400' : 'border-neutral-300 text-neutral-500 dark:border-white/20'}`}>
                   R$ {r}
                 </button>
               ))}
@@ -206,12 +216,12 @@ export function MinhaMetaPage() {
         recargasHoje={d.recargasDeHoje}
         salvandoGanho={m.mGanho.isPending}
         salvandoRecarga={m.mRecargaCriar.isPending}
-        onRegistrarGanho={({ valor, apps }) =>
+        onRegistrarGanho={({ valor, horas, apps }) =>
           m.mGanho.mutate({
             data: hojeIso(),
             valor,
             apps,
-            horas: d.ganhoHoje?.horas ?? null,
+            horas: horas !== undefined ? horas : (d.ganhoHoje?.horas ?? null),
             km_inicio: d.ganhoHoje?.km_inicio ?? null,
             km_fim: d.ganhoHoje?.km_fim ?? null,
             corridas: d.ganhoHoje?.corridas ?? null,
@@ -324,7 +334,7 @@ export function MinhaMetaPage() {
           <Linha label="CONTRATO" value={`${formatBRL(d.divergenciaAluguel.contrato)}/mês`} />
           <Linha label="CADASTRO MANUAL" value={`${formatBRL(d.divergenciaAluguel.manual)}/mês`} />
           <p className="text-[11px] text-neutral-500">O aluguel já entra automaticamente pelo contrato — o seu cadastro manual está duplicando.</p>
-          <button type="button" className="mt-2 w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white" onClick={() => m.mDespesaAtualizar.mutate({ id: d.divergenciaAluguel!.despesaId, patch: { ativa: false } })}>
+          <button type="button" className="mt-2 w-full rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700" onClick={() => m.mDespesaAtualizar.mutate({ id: d.divergenciaAluguel!.despesaId, patch: { ativa: false } })}>
             Usar o dado do contrato (pausar o meu)
           </button>
         </Secao>
@@ -340,7 +350,7 @@ export function MinhaMetaPage() {
           {(
             [
               ['Vida + família', d.totais.vida + d.totais.familia, 'bg-sky-500'],
-              ['Carro', d.totais.carro, 'bg-emerald-500'],
+              ['Carro', d.totais.carro, 'bg-brand-600'],
               ['Trabalho', d.totais.trabalho, 'bg-amber-500'],
             ] as const
           ).map(([rotulo, valor, cor]) => (
@@ -355,7 +365,7 @@ export function MinhaMetaPage() {
             </div>
           ))}
         </div>
-        <button type="button" className="mt-2 w-full rounded-xl border border-dashed border-neutral-300 py-2 text-sm font-medium text-emerald-600 dark:border-white/20" onClick={() => setMostrarDetalhe(!mostrarDetalhe)} aria-expanded={mostrarDetalhe}>
+        <button type="button" className="mt-2 w-full rounded-xl border border-dashed border-brand-300 py-2 text-sm font-medium text-brand-600 hover:bg-brand-50/50" onClick={() => setMostrarDetalhe(!mostrarDetalhe)} aria-expanded={mostrarDetalhe}>
           {mostrarDetalhe ? 'Ocultar detalhamento' : 'Ver detalhamento'}
         </button>
       </Secao>
@@ -451,7 +461,7 @@ export function MinhaMetaPage() {
       />
 
       {/* ===== 10 · OBJETIVOS (Módulo 24 — com impacto diário) ===== */}
-      <Secao titulo="Meu próximo objetivo" acao={<button type="button" className="text-xs font-medium text-emerald-600" onClick={() => setNovoObjetivo(!novoObjetivo)}>{novoObjetivo ? 'Fechar' : '+ Novo'}</button>}>
+      <Secao titulo="Meu próximo objetivo" acao={<button type="button" className="text-xs font-semibold text-brand-600" onClick={() => setNovoObjetivo(!novoObjetivo)}>{novoObjetivo ? 'Fechar' : '+ Novo'}</button>}>
         {objetivos.length === 0 && !novoObjetivo && <p className="text-sm text-neutral-400">Nenhum objetivo ainda — reserva, quitar dívida, carro próprio, viagem…</p>}
         {objetivos.map((o) => {
           const diasDisp = diasDeTrabalhoAte(o.prazo, meta.diasTrabalho, new Date()) ?? meta.diasTrabalho;
@@ -472,7 +482,7 @@ export function MinhaMetaPage() {
                 {o.prazo && ` · prazo ${o.prazo.slice(8, 10)}/${o.prazo.slice(5, 7)}/${o.prazo.slice(0, 4)}`}
               </p>
               {porDia != null && porDia > 0 && (
-                <p className="mt-1 text-[12px] font-medium text-emerald-700 dark:text-emerald-400">
+                <p className="mt-1 text-[12px] font-medium text-brand-700 dark:text-brand-400">
                   Impacto diário estimado: {formatBRL(porDia)} ADICIONAIS por dia para atingir este objetivo.
                 </p>
               )}
@@ -490,7 +500,7 @@ export function MinhaMetaPage() {
             <button
               type="button"
               disabled={m.mObjetivo.isPending}
-              className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+              className="w-full rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
               onClick={() => {
                 const vm = Number(objForm.valor_meta.replace(',', '.'));
                 const va = Number(objForm.valor_atual.replace(',', '.')) || 0;
@@ -553,7 +563,13 @@ export function MinhaMetaPage() {
       )}
 
       {/* ===== 12 · SIMULADOR + CENÁRIOS (Módulos 23/25) ===== */}
-      <SimuladorESe base={{ custoTotal: d.totais.total, diasTrabalho: meta.diasTrabalho, rendaHora: meta.rendaHora }} cenarios={d.cenarios} mediaRegistrada={d.realHora14?.valor ?? null} />
+      <SimuladorESe
+        base={{ custoTotal: d.totais.total, diasTrabalho: meta.diasTrabalho, rendaHora: meta.rendaHora }}
+        cenarios={d.cenarios}
+        mediaRegistrada={d.realHora14?.valor ?? null}
+        faltaMeta={d.faltaMeta}
+        custoVariavelHora={d.custoVariavelHora30}
+      />
         </>
       )}
 

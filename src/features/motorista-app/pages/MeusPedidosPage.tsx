@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { formatMoeda, formatDataSimples } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/components/ui/button';
@@ -45,7 +47,7 @@ function Timeline({ status }: { status: PedidoStatus }) {
               className={cn(
                 'flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold',
                 concluido && 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400',
-                ehAtual && 'bg-sky-600 text-white',
+                ehAtual && 'bg-brand-600 text-white',
                 !concluido && !ehAtual && 'bg-neutral-100 text-neutral-400 dark:bg-white/5',
               )}
             >
@@ -118,7 +120,18 @@ export function MeusPedidosPage() {
   const pedidos = useMeusPedidos();
   const itens = useItensDosMeusPedidos();
 
-  const cabecalho = <h1 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">Meus pedidos</h1>;
+  const cabecalho = (
+    <div className="flex items-center justify-between gap-2">
+      <h1 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">Meus pedidos</h1>
+      <Link
+        to="/motorista/lojinha"
+        className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-brand-600 transition-colors hover:bg-brand-50 dark:border-white/10 dark:bg-white/5 dark:text-brand-400"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+        Voltar à Lojinha
+      </Link>
+    </div>
+  );
 
   if (pedidos.isLoading || itens.isLoading) {
     return (

@@ -1,4 +1,12 @@
 import { supabase } from '@/shared/lib/supabase';
+import { isDevDemoSessionActive } from '@/shared/lib/devDemoAuth';
+import {
+  devDemoGetConfigCopiloto,
+  devDemoListCorridasPeriodo,
+  devDemoRegistrarCorrida,
+  devDemoRemoverCorrida,
+  devDemoSalvarConfigCopiloto,
+} from '@/shared/lib/devDemoStore';
 import { lerTolerante } from '@/shared/lib/schemaGuard';
 
 // COPILOTO DO MOTORISTA — API (migrations 0049/0050, Fase 16). Mesmas regras de finansPessoais.ts
@@ -26,6 +34,7 @@ export type CorridaRow = {
 
 /** Consulta ÚNICA por período — histórico (Fase E) e o card do dia reusam esta função. */
 export async function listCorridasPeriodo(inicioIso: string, fimIso: string): Promise<CorridaRow[]> {
+  if (isDevDemoSessionActive()) return devDemoListCorridasPeriodo(inicioIso, fimIso);
   return lerTolerante('copiloto', async () => {
     const { data, error } = await supabase
       .from('motorista_corridas')
@@ -51,6 +60,7 @@ export async function registrarCorrida(motoristaId: string, c: {
   origem_captura?: string;
   observacao?: string | null;
 }): Promise<void> {
+  if (isDevDemoSessionActive()) return devDemoRegistrarCorrida(c);
   const { error } = await supabase
     .from('motorista_corridas')
     .insert({ motorista_id: motoristaId, origem_captura: 'manual', ...c });
@@ -58,6 +68,7 @@ export async function registrarCorrida(motoristaId: string, c: {
 }
 
 export async function removerCorrida(id: string): Promise<void> {
+  if (isDevDemoSessionActive()) return devDemoRemoverCorrida(id);
   const { error } = await supabase.from('motorista_corridas').delete().eq('id', id);
   if (error) throw error;
 }
@@ -77,6 +88,7 @@ export type ConfigCopilotoRow = {
 };
 
 export async function getConfigCopiloto(): Promise<ConfigCopilotoRow | null> {
+  if (isDevDemoSessionActive()) return devDemoGetConfigCopiloto();
   return lerTolerante('copiloto', async () => {
     const { data, error } = await supabase.from('motorista_config_copiloto').select(COLS_CONFIG_COPILOTO).maybeSingle();
     if (error) throw error;
@@ -85,6 +97,7 @@ export async function getConfigCopiloto(): Promise<ConfigCopilotoRow | null> {
 }
 
 export async function salvarConfigCopiloto(motoristaId: string, patch: Partial<Omit<ConfigCopilotoRow, 'motorista_id'>>): Promise<void> {
+  if (isDevDemoSessionActive()) return devDemoSalvarConfigCopiloto(patch);
   const { error } = await supabase
     .from('motorista_config_copiloto')
     .upsert({ motorista_id: motoristaId, ...patch }, { onConflict: 'motorista_id' });

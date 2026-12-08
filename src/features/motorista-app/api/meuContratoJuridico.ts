@@ -1,4 +1,13 @@
 import { supabase } from '@/shared/lib/supabase';
+import { isDevDemoSessionActive } from '@/shared/lib/devDemoAuth';
+import {
+  devDemoAssinarMeuContrato,
+  devDemoListMeusAditivos,
+  devDemoListMinhasAssinaturas,
+  devDemoListMinhasVersoesContrato,
+  devDemoMarcarVersaoVisualizada,
+  devDemoRecusarMeuContrato,
+} from '@/shared/lib/devDemoStore';
 import { lerTolerante } from '@/shared/lib/schemaGuard';
 import type { ContratoAssinaturaStatus, ContratoVersaoStatus } from '@/features/contracts/juridico/types';
 
@@ -25,6 +34,7 @@ export type MinhaVersaoContrato = {
 const COLUNAS_VERSAO = 'id, contrato_id, numero, rotulo, status, corpo, hash_sha256, congelada_em, criado_em';
 
 export async function listMinhasVersoesContrato() {
+  if (isDevDemoSessionActive()) return devDemoListMinhasVersoesContrato();
   // Schema jurídico (0042+) ainda pode não existir no ambiente — ver schemaGuard.
   return lerTolerante('contrato-juridico', async () => {
     const { data, error } = await supabase
@@ -59,6 +69,7 @@ export type MeuAditivo = {
 /** Aditivos do próprio contrato (RLS da 0042: motorista SELECT nos aditivos do próprio
  * contrato). Só vigentes aparecem no app — rascunho é trabalho interno do staff. */
 export async function listMeusAditivos() {
+  if (isDevDemoSessionActive()) return devDemoListMeusAditivos();
   return lerTolerante('contrato-juridico', async () => {
     const { data, error } = await supabase
       .from('contrato_aditivos')
@@ -71,6 +82,7 @@ export async function listMeusAditivos() {
 }
 
 export async function listMinhasAssinaturas() {
+  if (isDevDemoSessionActive()) return devDemoListMinhasAssinaturas();
   return lerTolerante('contrato-juridico', async () => {
     const { data, error } = await supabase.from('contrato_assinaturas').select(COLUNAS_ASSINATURA);
     if (error) throw error;
@@ -91,6 +103,7 @@ function evidenciaLocal(extra?: Record<string, unknown>) {
 }
 
 export async function marcarVersaoVisualizada(assinaturaId: string) {
+  if (isDevDemoSessionActive()) return devDemoMarcarVersaoVisualizada(assinaturaId);
   const { data, error } = await supabase
     .from('contrato_assinaturas')
     .update({ status: 'visualizado', visualizado_em: new Date().toISOString() })
@@ -102,6 +115,7 @@ export async function marcarVersaoVisualizada(assinaturaId: string) {
 }
 
 export async function assinarMeuContrato(assinaturaId: string, email: string | undefined) {
+  if (isDevDemoSessionActive()) return devDemoAssinarMeuContrato(assinaturaId);
   const { data, error } = await supabase
     .from('contrato_assinaturas')
     .update({
@@ -117,6 +131,7 @@ export async function assinarMeuContrato(assinaturaId: string, email: string | u
 }
 
 export async function recusarMeuContrato(assinaturaId: string, motivo: string) {
+  if (isDevDemoSessionActive()) return devDemoRecusarMeuContrato(assinaturaId, motivo);
   const { data, error } = await supabase
     .from('contrato_assinaturas')
     .update({

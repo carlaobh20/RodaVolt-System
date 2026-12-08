@@ -76,7 +76,7 @@ export function RotinaDoDiaCard({
       {(estado === 'nao_comecou' || estado === 'sem_dados') && (
         <>
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl bg-emerald-600 p-2 text-white">
+            <div className="rounded-xl bg-brand-600 p-2 text-white">
               <p className="text-[9px] uppercase tracking-wide opacity-80">Meta de hoje</p>
               <p className="text-base font-extrabold">{formatBRL(hoje.metaHoje)}</p>
             </div>
@@ -146,7 +146,7 @@ export function RotinaDoDiaCard({
               type="button"
               aria-pressed={aba === id}
               onClick={() => setAba(aba === id ? null : (id as Aba))}
-              className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border text-[11px] font-medium ${aba === id ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'border-neutral-200 text-neutral-600 dark:border-white/10 dark:text-neutral-300'}`}
+              className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border text-[11px] font-medium ${aba === id ? 'border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-400' : 'border-neutral-200 text-neutral-600 dark:border-white/10 dark:text-neutral-300'}`}
             >
               <Ic className="h-4 w-4" aria-hidden />
               {rotulo}
@@ -162,7 +162,7 @@ export function RotinaDoDiaCard({
             <input autoFocus className="h-11 rounded-xl border border-neutral-200 bg-transparent px-3 text-sm dark:border-white/10" placeholder="Ganho do dia (R$)" inputMode="decimal" value={g.valor} onChange={(e) => setG((v) => ({ ...v, valor: e.target.value }))} />
             <input className="h-11 rounded-xl border border-neutral-200 bg-transparent px-3 text-sm dark:border-white/10" placeholder="Horas (opcional)" inputMode="decimal" value={g.horas} onChange={(e) => setG((v) => ({ ...v, horas: e.target.value }))} />
           </div>
-          <button type="button" disabled={salvando || num(g.valor) == null} className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+          <button type="button" disabled={salvando || num(g.valor) == null} className="w-full rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
             onClick={() => { const v = num(g.valor); if (v == null) return; onSalvarGanho({ valor: v, horas: num(g.horas) }); setG({ valor: '', horas: '' }); setAba(null); }}>
             Salvar ganho
           </button>
@@ -177,10 +177,10 @@ export function RotinaDoDiaCard({
             <input className="h-11 rounded-xl border border-neutral-200 bg-transparent px-3 text-sm dark:border-white/10" placeholder="Odômetro final" inputMode="decimal" value={k.fim} onChange={(e) => setK((v) => ({ ...v, fim: e.target.value }))} />
           </div>
           <input className="h-11 w-full rounded-xl border border-neutral-200 bg-transparent px-3 text-sm dark:border-white/10" placeholder="Nº de corridas (opcional)" inputMode="numeric" value={k.corridas} onChange={(e) => setK((v) => ({ ...v, corridas: e.target.value }))} />
-          {kmRodados != null && <p className="text-[12px] font-medium text-emerald-600">KM RODADOS: {kmRodados} km</p>}
+          {kmRodados != null && <p className="text-[12px] font-medium text-brand-600">KM RODADOS: {kmRodados} km</p>}
           {kmParcial && <p className="text-[11px] text-neutral-500">KM INCOMPLETO — com um odômetro só, os km não são calculados.</p>}
           {kmInvalido && <p className="text-[11px] font-medium text-amber-600">O odômetro final não pode ser menor que o inicial.</p>}
-          <button type="button" disabled={salvando || kmInvalido || (kmIni == null && kmFim == null && num(k.corridas) == null)} className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+          <button type="button" disabled={salvando || kmInvalido || (kmIni == null && kmFim == null && num(k.corridas) == null)} className="w-full rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
             onClick={() => { const c = num(k.corridas); onSalvarKm({ km_inicio: kmIni, km_fim: kmFim, corridas: c != null ? Math.floor(c) : null }); setK({ ini: '', fim: '', corridas: '' }); setAba(null); }}>
             Salvar KM
           </button>
@@ -199,7 +199,7 @@ export function RotinaDoDiaCard({
             <input className="h-11 rounded-xl border border-neutral-200 bg-transparent px-3 text-sm dark:border-white/10" placeholder="Bat. final %" inputMode="numeric" value={r.pf} onChange={(e) => setR((v) => ({ ...v, pf: e.target.value }))} />
             <input className="h-11 rounded-xl border border-neutral-200 bg-transparent px-3 text-sm dark:border-white/10" placeholder="Local" value={r.local} onChange={(e) => setR((v) => ({ ...v, local: e.target.value }))} />
           </div>
-          <button type="button" disabled={salvando || num(r.custo) == null} className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+          <button type="button" disabled={salvando || num(r.custo) == null} className="w-full rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
             onClick={() => { const c = num(r.custo); if (c == null) return; const pi = num(r.pi), pf = num(r.pf);
               onSalvarRecarga({ custo: c, kwh: num(r.kwh), pct_inicial: pi != null && pi >= 0 && pi <= 100 ? pi : null, pct_final: pf != null && pf >= 0 && pf <= 100 ? pf : null, local: r.local.trim() || null });
               setR({ custo: '', kwh: '', pi: '', pf: '', local: '' }); setAba(null); }}>

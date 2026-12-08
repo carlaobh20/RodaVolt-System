@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { LogOut } from 'lucide-react';
 import { supabase } from '@/shared/lib/supabase';
+import { clearDevDemoSession, isDevDemoSessionActive } from '@/shared/lib/devDemoAuth';
 import { toast } from '@/shared/components/ui/toast';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -28,6 +29,12 @@ export function PerfilPage() {
       toast.error('As senhas não conferem.');
       return;
     }
+    if (isDevDemoSessionActive()) {
+      toast.success('Modo demonstração local: alteração de senha simulada.');
+      setSenha('');
+      setConfirmar('');
+      return;
+    }
     setSalvando(true);
     const { error } = await supabase.auth.updateUser({ password: senha });
     setSalvando(false);
@@ -41,6 +48,7 @@ export function PerfilPage() {
   }
 
   async function sair() {
+    clearDevDemoSession();
     await supabase.auth.signOut();
   }
 

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileSignature, Lock } from 'lucide-react';
 import { supabase } from '@/shared/lib/supabase';
+import { DEV_DEMO_USUARIO, isDevDemoSessionActive } from '@/shared/lib/devDemoAuth';
 import { markdownParaHtml } from '@/features/contracts/juridico/markdown';
 import { Secao, Pill } from './ui';
 import {
@@ -55,6 +56,9 @@ export function MeuDocumentoContrato() {
   const visualizar = useMutation({ mutationFn: marcarVersaoVisualizada, onSuccess: invalidar });
   const assinar = useMutation({
     mutationFn: async () => {
+      if (isDevDemoSessionActive()) {
+        return assinarMeuContrato(assinatura!.id, DEV_DEMO_USUARIO.email ?? undefined);
+      }
       const { data } = await supabase.auth.getUser();
       return assinarMeuContrato(assinatura!.id, data.user?.email ?? undefined);
     },
@@ -135,7 +139,7 @@ export function MeuDocumentoContrato() {
             type="button"
             disabled={assinar.isPending}
             onClick={() => assinar.mutate()}
-            className="flex-1 rounded-lg bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+            className="flex-1 rounded-lg bg-brand-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
           >
             {assinar.isPending ? 'Registrando…' : 'Li e aceito — assinar'}
           </button>

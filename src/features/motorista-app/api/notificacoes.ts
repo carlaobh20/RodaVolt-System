@@ -1,4 +1,10 @@
 import { supabase } from '@/shared/lib/supabase';
+import { isDevDemoSessionActive } from '@/shared/lib/devDemoAuth';
+import {
+  devDemoListMinhasNotificacoes,
+  devDemoMarcarNotificacaoLida,
+  devDemoMarcarTodasLidas,
+} from '@/shared/lib/devDemoStore';
 
 // Central de notificações in-app do motorista (migration 0041). Geradas por trigger no banco
 // (pedido/chamado/documento/vistoria). O motorista só lê e marca como lida. NÃO é push (sem
@@ -17,6 +23,7 @@ export type Notificacao = {
 };
 
 export async function listMinhasNotificacoes(): Promise<Notificacao[]> {
+  if (isDevDemoSessionActive()) return devDemoListMinhasNotificacoes();
   const { data, error } = await supabase
     .from('notificacoes')
     .select('id, tipo, titulo, mensagem, link, lida, criado_em')
@@ -27,11 +34,13 @@ export async function listMinhasNotificacoes(): Promise<Notificacao[]> {
 }
 
 export async function marcarNotificacaoLida(id: string): Promise<void> {
+  if (isDevDemoSessionActive()) return devDemoMarcarNotificacaoLida(id);
   const { error } = await supabase.from('notificacoes').update({ lida: true, lida_em: new Date().toISOString() }).eq('id', id);
   if (error) throw error;
 }
 
 export async function marcarTodasLidas(): Promise<void> {
+  if (isDevDemoSessionActive()) return devDemoMarcarTodasLidas();
   const { error } = await supabase
     .from('notificacoes')
     .update({ lida: true, lida_em: new Date().toISOString() })

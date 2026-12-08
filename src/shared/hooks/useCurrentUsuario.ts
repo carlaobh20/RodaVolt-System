@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/shared/lib/supabase';
+import { DEV_DEMO_USUARIO, isDevDemoSessionActive } from '@/shared/lib/devDemoAuth';
 import type { Usuario } from '@/shared/types/database';
 
 // Não importa o AuthProvider (camada app/) para não inverter a direção de dependência
@@ -8,6 +9,8 @@ export function useCurrentUsuario() {
   return useQuery({
     queryKey: ['usuarios', 'me'],
     queryFn: async (): Promise<Usuario | null> => {
+      if (isDevDemoSessionActive()) return DEV_DEMO_USUARIO;
+
       const { data: authData, error: authError } = await supabase.auth.getUser();
       if (authError) throw authError;
       if (!authData.user) return null;

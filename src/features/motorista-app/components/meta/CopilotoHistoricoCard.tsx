@@ -42,7 +42,7 @@ export function HistoricoCorridasCard({ historicoPeriodos }: { historicoPeriodos
             role="tab"
             aria-selected={periodo === n}
             onClick={() => setPeriodo(n)}
-            className={`flex-1 rounded-full border py-1.5 text-[12px] font-medium ${periodo === n ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'border-neutral-200 text-neutral-500 dark:border-white/10'}`}
+            className={`flex-1 rounded-full border py-1.5 text-[12px] font-medium ${periodo === n ? 'border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-400' : 'border-neutral-200 text-neutral-500 dark:border-white/10'}`}
           >
             {n}d
           </button>
@@ -119,7 +119,7 @@ export function PadraoHorarioDiaCard({
           role="tab"
           aria-selected={aba === 'horario'}
           onClick={() => setAba('horario')}
-          className={`flex-1 rounded-full border py-1.5 text-[12px] font-medium ${aba === 'horario' ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'border-neutral-200 text-neutral-500 dark:border-white/10'}`}
+          className={`flex-1 rounded-full border py-1.5 text-[12px] font-medium ${aba === 'horario' ? 'border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-400' : 'border-neutral-200 text-neutral-500 dark:border-white/10'}`}
         >
           Por horário
         </button>
@@ -128,7 +128,7 @@ export function PadraoHorarioDiaCard({
           role="tab"
           aria-selected={aba === 'dia_semana'}
           onClick={() => setAba('dia_semana')}
-          className={`flex-1 rounded-full border py-1.5 text-[12px] font-medium ${aba === 'dia_semana' ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'border-neutral-200 text-neutral-500 dark:border-white/10'}`}
+          className={`flex-1 rounded-full border py-1.5 text-[12px] font-medium ${aba === 'dia_semana' ? 'border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-400' : 'border-neutral-200 text-neutral-500 dark:border-white/10'}`}
         >
           Por dia da semana
         </button>

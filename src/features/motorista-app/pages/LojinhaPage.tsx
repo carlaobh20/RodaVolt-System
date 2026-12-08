@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ShoppingBag, Plus } from 'lucide-react';
+import { ShoppingBag, Plus, Package } from 'lucide-react';
 import { formatMoeda } from '@/shared/lib/format';
 import { Button } from '@/shared/components/ui/button';
 import { Secao, Pill, SkeletonPortal, ErroPortal, VazioPortal } from '../components/ui';
@@ -62,19 +62,29 @@ export function LojinhaPage() {
   const { quantidadeTotal, valorTotal } = useCarrinho();
 
   const cabecalho = (
-    <div className="flex items-center justify-between">
+    <div className="flex items-center justify-between gap-2">
       <h1 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">Lojinha</h1>
-      <Link
-        to="/motorista/lojinha/carrinho"
-        className="relative inline-flex items-center gap-1 text-sm font-medium text-sky-700 dark:text-sky-400"
-      >
-        <ShoppingBag className="h-5 w-5" />
-        {quantidadeTotal > 0 && (
-          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sky-600 px-1 text-xs font-semibold text-white">
-            {quantidadeTotal}
-          </span>
-        )}
-      </Link>
+      <div className="flex items-center gap-2">
+        <Link
+          to="/motorista/lojinha/pedidos"
+          className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-100 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300"
+        >
+          <Package className="h-3.5 w-3.5" aria-hidden />
+          Meus pedidos
+        </Link>
+        <Link
+          to="/motorista/lojinha/carrinho"
+          aria-label="Abrir carrinho"
+          className="relative inline-flex h-9 items-center gap-1 rounded-full px-2 text-sm font-medium text-brand-600 hover:bg-brand-50 dark:text-brand-400"
+        >
+          <ShoppingBag className="h-5 w-5" />
+          {quantidadeTotal > 0 && (
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-600 px-1 text-xs font-semibold text-white">
+              {quantidadeTotal}
+            </span>
+          )}
+        </Link>
+      </div>
     </div>
   );
 

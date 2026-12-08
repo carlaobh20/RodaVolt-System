@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { Secao, Linha, Pill, SkeletonPortal, ErroPortal } from '../ui';
 import { ChecklistHojeCard } from './ChecklistHojeCard';
 import { RotinaDoDiaCard } from './RotinaDoDiaCard';
@@ -111,7 +113,15 @@ export function CentroControlePage() {
     <div ref={topoRef} className="mx-auto max-w-lg space-y-4 pb-24">
       {/* ===== CABEÇALHO DO CENTRO DE CONTROLE ===== */}
       <header className="px-1 pt-2">
-        <p className="text-[10px] uppercase tracking-wide text-neutral-400">Centro de controle · {mesLabel}</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[10px] uppercase tracking-wide text-neutral-400">Copiloto & controle · {mesLabel}</p>
+          <Link
+            to="/motorista/meta"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700"
+          >
+            Minha Meta <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </Link>
+        </div>
         <h1 className="text-xl font-extrabold text-neutral-900 dark:text-white">Como está minha operação hoje?</h1>
         <div className="mt-1 flex items-center gap-2">
           <Pill tom={statusMes === 'projecao_disponivel' || statusMes === 'dados_consistentes' ? 'verde' : statusMes === 'em_andamento' ? 'azul' : 'neutro'}>
@@ -121,7 +131,35 @@ export function CentroControlePage() {
         </div>
       </header>
 
-      {/* ===== 1. HERO — ESTADO DE HOJE ===== */}
+      {/* ===== 1. COPILOTO AO VIVO (primeira dobra: semáforo de corrida + resumo conectado à meta) ===== */}
+      {!d.copilotoIndisponivel && (
+        <>
+          <CopilotoCard
+            corridasHoje={d.corridasHoje}
+            qtdCorridasHoje={d.qtdCorridasHoje}
+            somaValorCorridasHoje={d.somaValorCorridasHoje}
+            divergenciaCorridasValor={d.divergenciaCorridasValor}
+            divergenciaCorridasQtd={d.divergenciaCorridasQtd}
+            configCopiloto={d.configCopiloto}
+            copilotoConfigurado={d.copilotoConfigurado}
+            copilotoAtivo={d.copilotoAtivo}
+            hojeCockpit={d.hojeCockpit}
+            mediaHistoricaRph={d.realHora14?.valor ?? null}
+            salvando={mCorridaRegistrar.isPending}
+            onRegistrar={(c) => mCorridaRegistrar.mutate({ data: hojeIso, ...c })}
+            onSalvarConfig={(patch) => mConfigCopiloto.mutate(patch)}
+            salvandoConfig={mConfigCopiloto.isPending}
+          />
+          <CopilotoInteligenteCard
+            hojeCockpit={d.hojeCockpit}
+            qtdCorridasHoje={d.qtdCorridasHoje}
+            somaValorCorridasHoje={d.somaValorCorridasHoje}
+          />
+          <AssistenteContextualCard insights={d.assistenteInsights} />
+        </>
+      )}
+
+      {/* ===== 2. HERO — ESTADO DE HOJE ===== */}
       <HeroHoje
         hoje={d.hojeCockpit}
         mesLabel={mesLabel}
@@ -130,7 +168,7 @@ export function CentroControlePage() {
         salvando={mGanho.isPending}
       />
 
-      {/* ===== 1.5 ROTINA DO DIA (Fase 14): estado + registro rápido + encerramento ===== */}
+      {/* ===== 2.5 ROTINA DO DIA (Fase 14): estado + registro rápido + encerramento ===== */}
       <RotinaDoDiaCard
         estado={d.estadoHoje}
         hoje={d.hojeCockpit}
@@ -157,35 +195,9 @@ export function CentroControlePage() {
       {/* ===== FASE 20 — Módulo 18: card pequeno de localização operacional (não é dashboard) ===== */}
       <LocalizacaoOperacionalCard contratoId={d.contratoAtivo?.id ?? null} />
 
-      {/* ===== 4. SEU COPILOTO (Fase 17, Módulo D) + Assistente Contextual (Fase 18, Módulo K,
-          substitui o antigo Módulo E) + ferramenta de avaliar/registrar corrida (Fase 16) +
-          5. Histórico de corridas / 6-7. Inteligência por horário e dia da semana /
-          8. Qualidade da base ===== */}
+      {/* ===== Fase 17 — Módulos A/B/C/G: histórico, padrões e qualidade da base ===== */}
       {!d.copilotoIndisponivel && (
         <>
-          <CopilotoInteligenteCard
-            hojeCockpit={d.hojeCockpit}
-            qtdCorridasHoje={d.qtdCorridasHoje}
-            somaValorCorridasHoje={d.somaValorCorridasHoje}
-          />
-          <AssistenteContextualCard insights={d.assistenteInsights} />
-          <CopilotoCard
-            corridasHoje={d.corridasHoje}
-            qtdCorridasHoje={d.qtdCorridasHoje}
-            somaValorCorridasHoje={d.somaValorCorridasHoje}
-            divergenciaCorridasValor={d.divergenciaCorridasValor}
-            divergenciaCorridasQtd={d.divergenciaCorridasQtd}
-            configCopiloto={d.configCopiloto}
-            copilotoConfigurado={d.copilotoConfigurado}
-            copilotoAtivo={d.copilotoAtivo}
-            hojeCockpit={d.hojeCockpit}
-            mediaHistoricaRph={d.realHora14?.valor ?? null}
-            salvando={mCorridaRegistrar.isPending}
-            onRegistrar={(c) => mCorridaRegistrar.mutate({ data: hojeIso, ...c })}
-            onSalvarConfig={(patch) => mConfigCopiloto.mutate(patch)}
-            salvandoConfig={mConfigCopiloto.isPending}
-          />
-          {/* ===== Fase 17 — Módulos A/B/C/G: histórico, padrões e qualidade da base ===== */}
           <HistoricoCorridasCard historicoPeriodos={d.historicoPeriodos} />
           <PadraoHorarioDiaCard porHorarioCorridas={d.porHorarioCorridas} porDiaSemanaCorridas={d.porDiaSemanaCorridas} />
           <QualidadeBaseCopilotoCard qualidadeBaseCorridas={d.qualidadeBaseCorridas} />
@@ -360,6 +372,7 @@ export function CentroControlePage() {
         cenarios={d.cenarios}
         mediaRegistrada={d.realHora14?.valor ?? null}
         faltaMeta={d.faltaMeta}
+        custoVariavelHora={d.custoVariavelHora30}
       />
 
       <p className="pb-2 text-center text-[10px] text-neutral-400">

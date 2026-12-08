@@ -1,5 +1,6 @@
 import { Button } from '@/shared/components/ui/button';
 import { supabase } from '@/shared/lib/supabase';
+import { clearDevDemoSession } from '@/shared/lib/devDemoAuth';
 
 // Fase 1 do App do Motorista (fix R5 da auditoria): tela terminal de acesso negado, usada
 // pelos guards quando NÃO é possível confirmar a autorização do usuário (erro ao carregar o
@@ -15,7 +16,14 @@ export function TelaAcessoNegado({ mensagem }: { mensagem: string }) {
         <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
           Tentar de novo
         </Button>
-        <Button variant="outline" size="sm" onClick={() => void supabase.auth.signOut()}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            clearDevDemoSession();
+            void supabase.auth.signOut();
+          }}
+        >
           Sair da conta
         </Button>
       </div>

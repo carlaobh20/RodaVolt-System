@@ -79,7 +79,7 @@ export function HeroHoje({
   };
 
   return (
-    <section className="rounded-2xl bg-emerald-600 p-4 text-white">
+    <section className="rounded-2xl border border-[#2389FF]/30 bg-gradient-to-br from-[#071426] via-[#0C254A] to-[#1558B0] p-4 text-white shadow-md shadow-[#0C254A]/15">
       <div className="flex items-start justify-between">
         <p className="text-[11px] uppercase tracking-wide opacity-80">Meta de hoje · {mesLabel}</p>
         {/* STATUS DO DIA (Módulo 2): ícone + texto + percentual */}
@@ -156,7 +156,7 @@ export function HeroHoje({
                 <input className="h-10 w-full rounded-xl border-0 bg-white/90 px-3 text-sm text-neutral-900 placeholder:text-neutral-500" placeholder="Nº de corridas (opcional)" inputMode="numeric" value={corridas} onChange={(e) => setCorridas(e.target.value)} />
                 <div className="flex flex-wrap gap-1.5">
                   {APPS_DIARIO.map((a) => (
-                    <button key={a} type="button" aria-pressed={apps.includes(a)} className={`rounded-full px-3 py-1.5 text-[12px] font-medium ${apps.includes(a) ? 'bg-white text-emerald-700' : 'bg-white/20'}`} onClick={() => setApps((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]))}>
+                    <button key={a} type="button" aria-pressed={apps.includes(a)} className={`rounded-full px-3 py-1.5 text-[12px] font-medium ${apps.includes(a) ? 'bg-white text-brand-700' : 'bg-white/20'}`} onClick={() => setApps((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]))}>
                       {APP_LABEL[a]}
                     </button>
                   ))}
@@ -169,7 +169,7 @@ export function HeroHoje({
             )}
             <div className="flex gap-2">
               <button type="button" className="flex-1 rounded-xl bg-white/20 py-2 text-sm" onClick={() => { setEncerrando(false); setDetalhes(false); }}>Cancelar</button>
-              <button type="button" disabled={salvando || kmInvalido} className="flex-1 rounded-xl bg-white py-2 text-sm font-semibold text-emerald-700 disabled:opacity-50" onClick={salvar}>
+              <button type="button" disabled={salvando || kmInvalido} className="flex-1 rounded-xl bg-white py-2 text-sm font-semibold text-brand-700 disabled:opacity-50" onClick={salvar}>
                 Encerrar dia
               </button>
             </div>
