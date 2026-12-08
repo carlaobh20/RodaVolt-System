@@ -106,25 +106,49 @@ export function calcularExpansao(
   let caixaOperacionalAcumulado = 0;
   let mesEmQueProximoVeiculoCabe: number | null = null;
 
+  const DEPRECIACAO_PADRAO_AM = 0.012; // 1,2% a.m. (~13,5% a.a.) realista para veículos de frota
+
   for (let mes = 0; mes <= cenario.horizonte_meses; mes++) {
+    // Mês 0 é estritamente a aquisição inicial (sem receita, parcela nem despesa operacional no dia da compra).
+    if (mes === 0) {
+      const saldoInicial = valorFinanciadoPorVeiculo * veiculosAdicionados;
+      const valorFrota0 = veiculosAdicionados * cenario.preco_veiculo;
+      const equity0 = valorFrota0 - saldoInicial;
+      meses.push({
+        mes: 0,
+        veiculosNovos: veiculosAdicionados,
+        compradosNoMes: veiculosAdicionados,
+        caixaDisponivelParaAquisicao: caixaRestanteInicial,
+        receitaIncremental: 0,
+        despesaIncremental: 0,
+        parcelasIncrementais: 0,
+        caixaOperacionalAcumulado: 0,
+        saldoDevedorIncremental: saldoInicial,
+        valorFrotaIncremental: valorFrota0,
+        equityIncremental: equity0,
+        patrimonioTotalIncremental: equity0,
+        dscr: null,
+        statusDscr: null,
+      });
+      continue;
+    }
+
     // Veículos comprados no mês 0; tabela é 1-indexada pela 1ª parcela (mês seguinte à compra).
-    const linha = mes >= 1 && mes <= tabela.length ? tabela[mes - 1] : null;
+    const linha = mes <= tabela.length ? tabela[mes - 1] : null;
 
     const receitaIncremental = veiculosAdicionados * aluguelMensalPorVeiculo * ocupacao;
+    const tributosMensais = receitaIncremental * (Math.max(0, cenario.aliquota_tributos_pct) / 100);
     const despesaOperacionalIncremental =
       veiculosAdicionados *
         (cenario.seguro_mensal_por_veiculo +
           ipvaMensalPorVeiculo +
           cenario.rastreador_mensal_por_veiculo +
           cenario.manutencao_por_km * cenario.km_mensal_por_veiculo) +
-      cenario.contador_mensal;
+      cenario.contador_mensal +
+      tributosMensais;
 
     const parcelasIncrementais = linha ? linha.parcela * veiculosAdicionados : 0;
-    const saldoDevedorIncremental = linha
-      ? linha.saldoDevedor * veiculosAdicionados
-      : mes === 0
-        ? valorFinanciadoPorVeiculo * veiculosAdicionados
-        : 0;
+    const saldoDevedorIncremental = linha ? linha.saldoDevedor * veiculosAdicionados : 0;
 
     const noi = receitaIncremental - despesaOperacionalIncremental;
     const dscr = parcelasIncrementais > 0 ? noi / parcelasIncrementais : null;
@@ -137,10 +161,8 @@ export function calcularExpansao(
             ? 'atencao'
             : 'insuficiente';
 
-    // Fase 1: sem curva de depreciação para a frota nova — o valor incremental fica no preço de
-    // aquisição (o simulador hipotético do Épico 3 já modela depreciação para cenários
-    // hipotéticos; replicar essa curva aqui sem ter sido pedida seria inventar uma premissa nova).
-    const valorFrotaIncremental = veiculosAdicionados * cenario.preco_veiculo;
+    // Depreciação realista composta de frota (1,2% a.m.) para não inflar equity ao longo do horizonte.
+    const valorFrotaIncremental = veiculosAdicionados * cenario.preco_veiculo * Math.pow(1 - DEPRECIACAO_PADRAO_AM, mes);
     const equityIncremental = valorFrotaIncremental - saldoDevedorIncremental;
 
     // [Fase 1.1] Fluxo de caixa livre do mês (o que sobra depois de pagar a parcela) — negativo

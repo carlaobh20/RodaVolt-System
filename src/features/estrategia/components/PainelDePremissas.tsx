@@ -6,7 +6,12 @@ import { formatMoeda } from '@/shared/lib/format';
 import { formatarMoedaInput, digitosParaReais } from '@/shared/lib/moedaInput';
 import { AmortizacaoCard } from './AmortizacaoCard';
 import { FormaAquisicaoCard } from './FormaAquisicaoCard';
-import type { ComparacaoAmortizarVsComprar, ResumoAmortizacaoExtra } from '../intelligence/simulacaoEmpresarial';
+import type {
+  ComparacaoAmortizarVsComprar,
+  OpcoesAvancadasSimulacao,
+  RegimeTributario,
+  ResumoAmortizacaoExtra,
+} from '../intelligence/simulacaoEmpresarial';
 import type { CenarioSimulacaoInput } from '../types';
 
 type CampoNumerico = Exclude<keyof CenarioSimulacaoInput, 'nome' | 'reinvestir_lucro' | 'amortizacao_estrategia' | 'amortizacao_valor_manual'>;
@@ -146,22 +151,24 @@ const GRUPOS: Grupo[] = [
 export function PainelDePremissas({
   valor,
   onChange,
+  opcoesAvancadas,
+  onChangeOpcoesAvancadas,
+  onAplicarPresetPr2026,
   resumoAmortizacao,
   comparacaoAmortizar,
   veiculosDisponiveisAgora,
 }: {
   valor: CenarioSimulacaoInput;
   onChange: (patch: Partial<CenarioSimulacaoInput>) => void;
-  /** Fase amortização (2026-08-14) — resumo do horizonte (motor), só repassado até o AmortizacaoCard. */
+  opcoesAvancadas: OpcoesAvancadasSimulacao;
+  onChangeOpcoesAvancadas: (patch: Partial<OpcoesAvancadasSimulacao>) => void;
+  onAplicarPresetPr2026: () => void;
   resumoAmortizacao?: ResumoAmortizacaoExtra;
-  /** Fase 4.1 (2026-08-13) — calculado no motor, só repassado até o AmortizacaoCard. */
   comparacaoAmortizar: ComparacaoAmortizarVsComprar;
-  /** Fase 4.2 (2026-08-13) — calculado no motor (calcularVeiculosDisponiveisAgora), nunca mais
-   * aqui dentro. "reserva_de_seguranca + indicador 'dá pra comprar N agora'" (2026-08-10, pedido
-   * do Carlos: "o sistema tem que ser inteligente... deixe mais interativo") — fica no card
-   * Capital, direto abaixo dos dois campos que alimentam essa conta. */
   veiculosDisponiveisAgora: number;
 }) {
+  const regime: RegimeTributario = opcoesAvancadas.regimeTributario ?? 'faturamento';
+  const custoAtivacao = opcoesAvancadas.custoAtivacaoPorVeiculo ?? 0;
   return (
     <div className="min-w-0 columns-1 gap-3 sm:columns-2 lg:columns-3">
       {GRUPOS.map((grupo) => (
@@ -287,18 +294,70 @@ export function PainelDePremissas({
               </div>
             </div>
             <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="custo_ativacao_veiculo" className="text-xs font-normal text-neutral-500">
+                Ativação por carro
+              </Label>
+              <div className="flex w-36 shrink-0 items-center gap-1">
+                <Input
+                  id="custo_ativacao_veiculo"
+                  type="text"
+                  inputMode="numeric"
+                  className="h-7 min-w-0 px-1.5 text-right text-xs"
+                  value={formatarMoedaInput(custoAtivacao)}
+                  onChange={(e) => onChangeOpcoesAvancadas({ custoAtivacaoPorVeiculo: digitosParaReais(e.target.value) })}
+                />
+                <span className="w-10 shrink-0 text-[10px] text-neutral-400">R$/car</span>
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-2">
               <Label htmlFor="taxa_ir_pct" className="text-xs font-normal text-neutral-500">
-                IR da operação
+                Impostos / IR
               </Label>
               <div className="flex w-36 shrink-0 items-center gap-1">
                 <CampoInput chave="taxa_ir_pct" valor={valor} onChange={onChange} />
                 <span className="w-10 shrink-0 text-[10px] text-neutral-400">%</span>
               </div>
             </div>
+            <div className="pt-1">
+              <Label className="mb-1 block text-[11px] font-normal text-neutral-500">Regime tributário</Label>
+              <div className="grid grid-cols-2 gap-1">
+                <button
+                  type="button"
+                  onClick={() => onChangeOpcoesAvancadas({ regimeTributario: 'faturamento' })}
+                  className={`rounded px-2 py-1 text-[11px] font-medium transition-colors ${
+                    regime === 'faturamento'
+                      ? 'bg-brand-600 text-white'
+                      : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800'
+                  }`}
+                >
+                  Faturamento (Simples/Pres.)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChangeOpcoesAvancadas({ regimeTributario: 'lucro_real' })}
+                  className={`rounded px-2 py-1 text-[11px] font-medium transition-colors ${
+                    regime === 'lucro_real'
+                      ? 'bg-brand-600 text-white'
+                      : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800'
+                  }`}
+                >
+                  Lucro Real (contábil)
+                </button>
+              </div>
+            </div>
           </div>
           <p className="mt-2 border-t border-neutral-100 pt-2 text-[11px] text-neutral-500 dark:border-white/5">
-            Abertura é descontada uma vez, no início. Contador e IR entram todo mês — o IR incide sobre o lucro do mês (se for positivo).
+            {regime === 'faturamento'
+              ? 'Alíquota aplicada sobre receita bruta + rendimento financeiro (padrão Simples Anexo III ou Lucro Presumido sem ISS — ~11,33%). Ativação cobre emplacamento, insulfilm e rastreador na compra.'
+              : 'Lucro Real: deduz despesas operacionais, juros do financiamento e depreciação contábil (20%/ano) — nunca deduz amortização do principal.'}
           </p>
+          <button
+            type="button"
+            onClick={onAplicarPresetPr2026}
+            className="mt-2 w-full rounded-lg border border-brand-600/30 bg-brand-50 px-2.5 py-1.5 text-[11px] font-semibold text-brand-700 transition-colors hover:bg-brand-100 dark:bg-brand-950/30 dark:text-brand-300"
+          >
+            Aplicar preset Locadora PR 2026 (IPVA 1%, Presumido 11,33%)
+          </button>
         </CardContent>
       </Card>
     </div>

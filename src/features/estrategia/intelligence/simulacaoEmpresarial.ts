@@ -24,6 +24,29 @@ import type { CenarioSimulacaoInput } from '../types';
 // racional já registrado na v1) — responde "o que estou planejando", a Timeline de Crescimento/
 // Capital Allocation Center (dado real) continuam respondendo "o que já aconteceu".
 
+export type RegimeTributario = 'faturamento' | 'lucro_real';
+
+export type OpcoesAvancadasSimulacao = {
+  /** 'faturamento' = Simples Anexo III / Lucro Presumido sem ISS (alíquota sobre receita bruta + rendimento financeiro).
+   *  'lucro_real' = alíquota sobre lucro contábil real (receita + rendimento − despesas operacionais − juros do financiamento − depreciação contábil 20%/ano; NUNCA deduz principal da dívida). */
+  regimeTributario?: RegimeTributario;
+  /** Custo inicial de ativação por veículo (emplacamento, insulfilm, instalação de rastreador/bloqueador). */
+  custoAtivacaoPorVeiculo?: number;
+};
+
+/** Preset realista para locadora de veículos elétricos no Paraná em 2026:
+ *  IPVA 1,0% frota locadora PR (~R$ 1.400/ano em carro de R$ 140k), licenciamento PR R$ 95,
+ *  seguro comercial, rastreador, manutenção/pneus, depreciação 1,5% a.m. e Lucro Presumido sem ISS (11,33%). */
+export const PRESET_LOCADORA_PR_2026: Partial<CenarioSimulacaoInput> = {
+  ipva_anual_por_veiculo: 1400,
+  licenciamento_anual_por_veiculo: 95,
+  seguro_mensal_por_veiculo: 520,
+  rastreador_mensal_por_veiculo: 79,
+  manutencao_mensal_por_veiculo: 220,
+  depreciacao_am_pct: 1.5,
+  taxa_ir_pct: 11.33,
+};
+
 export type DespesaBreakdown = {
   parcelas: number;
   seguro: number;
@@ -177,19 +200,27 @@ export type SimulacaoResultado = {
  * pensada pra responder "essa direção faz sentido", não pra substituir a simulação). Não duplica
  * nenhuma função de amortização existente (PMT/Price/saldo devedor) — é um cálculo independente,
  * baseado só em receita/despesa esperada por veículo e na taxa de juros do financiamento. */
-export function calcularComparacaoAmortizarVsComprar(cenario: CenarioSimulacaoInput): ComparacaoAmortizarVsComprar {
+export function calcularComparacaoAmortizarVsComprar(
+  cenario: CenarioSimulacaoInput,
+  opcoes: OpcoesAvancadasSimulacao = {}
+): ComparacaoAmortizarVsComprar {
   const aluguelMensalPorVeiculo = cenario.aluguel_esperado_semanal_por_veiculo * SEMANAS_POR_MES;
   const ocupacao = cenario.ocupacao_esperada_pct / 100;
   const inadimplencia = cenario.inadimplencia_esperada_pct / 100;
+  const receitaMensalPorVeiculo = aluguelMensalPorVeiculo * ocupacao * (1 - inadimplencia);
+  const regime = opcoes.regimeTributario ?? 'faturamento';
+  const custoAtivacao = Math.max(0, opcoes.custoAtivacaoPorVeiculo ?? 0);
+  const impostoPorVeiculo = regime === 'faturamento' ? receitaMensalPorVeiculo * (cenario.taxa_ir_pct / 100) : 0;
   const receitaLiquidaPorVeiculo =
-    aluguelMensalPorVeiculo * ocupacao * (1 - inadimplencia) -
+    receitaMensalPorVeiculo -
+    impostoPorVeiculo -
     (cenario.seguro_mensal_por_veiculo +
       cenario.ipva_anual_por_veiculo / 12 +
       cenario.rastreador_mensal_por_veiculo +
       cenario.lavagem_mensal_por_veiculo +
       cenario.manutencao_mensal_por_veiculo +
       cenario.licenciamento_anual_por_veiculo / 12);
-  const custoTotalPorVeiculo = cenario.valor_entrada_por_veiculo + cenario.valor_financiado_por_veiculo;
+  const custoTotalPorVeiculo = cenario.valor_entrada_por_veiculo + cenario.valor_financiado_por_veiculo + custoAtivacao;
   const retornoComprarAaPct = custoTotalPorVeiculo > 0 ? ((receitaLiquidaPorVeiculo * 12) / custoTotalPorVeiculo) * 100 : 0;
   const economiaAmortizarAaPct = cenario.taxa_juros_am_pct * 12;
   return { valeAmortizar: economiaAmortizarAaPct >= retornoComprarAaPct, economiaAmortizarAaPct, retornoComprarAaPct };
@@ -203,9 +234,15 @@ export function calcularComparacaoAmortizarVsComprar(cenario: CenarioSimulacaoIn
  * zero não faz sentido aqui — "entrada 0" geralmente significa forma de aquisição ainda não
  * configurada, não "carro de graça"). Reproduz exatamente o comportamento anterior — nenhum
  * arredondamento, reserva ou tratamento de capital insuficiente foi alterado. */
-export function calcularVeiculosDisponiveisAgora(cenario: CenarioSimulacaoInput): number {
-  if (cenario.valor_entrada_por_veiculo <= 0) return 0;
-  return Math.max(0, Math.floor((cenario.capital_disponivel - cenario.reserva_de_seguranca) / cenario.valor_entrada_por_veiculo));
+export function calcularVeiculosDisponiveisAgora(
+  cenario: CenarioSimulacaoInput,
+  opcoes: OpcoesAvancadasSimulacao = {}
+): number {
+  const custoAtivacao = Math.max(0, opcoes.custoAtivacaoPorVeiculo ?? 0);
+  const desembolsoPorVeiculo = cenario.valor_entrada_por_veiculo + custoAtivacao;
+  if (desembolsoPorVeiculo <= 0) return 0;
+  const caixaAposAbertura = cenario.capital_disponivel - cenario.custo_abertura_empresa;
+  return Math.max(0, Math.floor((caixaAposAbertura - cenario.reserva_de_seguranca) / desembolsoPorVeiculo));
 }
 
 /** Resumo da amortização extraordinária no horizonte inteiro — nasce no motor (nunca no card), só
@@ -293,36 +330,32 @@ function aplicarAmortizacaoExtra(veiculos: VeiculoSimulado[], valorDisponivel: n
   return totalAmortizado;
 }
 
-export function simularCrescimentoEmpresarial(cenario: CenarioSimulacaoInput): SimulacaoResultado {
+export function simularCrescimentoEmpresarial(
+  cenario: CenarioSimulacaoInput,
+  opcoes: OpcoesAvancadasSimulacao = {}
+): SimulacaoResultado {
+  const regimeTributario: RegimeTributario = opcoes.regimeTributario ?? 'faturamento';
+  const custoAtivacao = Math.max(0, opcoes.custoAtivacaoPorVeiculo ?? 0);
   const parcelaPadrao = calcularParcela(cenario.valor_financiado_por_veiculo, cenario.taxa_juros_am_pct, cenario.prazo_financiamento_meses);
   const custoTotalPorVeiculo = cenario.valor_entrada_por_veiculo + cenario.valor_financiado_por_veiculo;
+  const desembolsoEntradaPorVeiculo = cenario.valor_entrada_por_veiculo + custoAtivacao;
   const ipvaMensalPorVeiculo = cenario.ipva_anual_por_veiculo / 12;
   const licenciamentoMensalPorVeiculo = cenario.licenciamento_anual_por_veiculo / 12;
   const aluguelMensalPorVeiculo = cenario.aluguel_esperado_semanal_por_veiculo * SEMANAS_POR_MES;
   const ocupacao = cenario.ocupacao_esperada_pct / 100;
   const inadimplencia = cenario.inadimplencia_esperada_pct / 100;
   const depreciacaoAm = cenario.depreciacao_am_pct / 100;
+  const depreciacaoContabilMensalPorVeiculo = (custoTotalPorVeiculo * 0.2) / 12; // 20% a.a. RFB (Lucro Real)
 
-  // Conversão anual → mensal composta (não linear): (1+i_aa)^(1/12) - 1. É a conversão
-  // financeiramente correta pra taxa de rendimento (diferente de IPVA/licenciamento, que são
-  // CUSTOS anuais divididos por 12 — ali é só ratear um valor fixo, aqui é uma taxa que precisa
-  // compor mês a mês pra bater com o rendimento anual configurado.
   const taxaJurosInvestimentoAm = Math.pow(1 + cenario.taxa_juros_investimento_aa_pct / 100, 1 / 12) - 1;
 
   const veiculos: VeiculoSimulado[] = [];
-  // custo_abertura_empresa: desconta ANTES de qualquer compra de veículo — é o primeiro evento de
-  // caixa da empresa (2026-08-10). Se isso comer capital que seria de veículo, o aviso de "capital
-  // inicial insuficiente" abaixo já pega isso naturalmente (caixaDisponivel já reflete o desconto).
   let caixaDisponivel = cenario.capital_disponivel - cenario.custo_abertura_empresa;
   let lucroAcumulado = 0;
   let capitalInvestidoAcumulado = 0;
   let amortizacaoExtraAcumulada = 0;
   let jurosInvestimentoAcumulado = 0;
   let irAcumulado = 0;
-  // Conta compras por mês (mesCompra → quantidade), independente do array `veiculos` — usado só
-  // pra alimentar `comprasNoMes` em cada MesSimulado (marcador de "aqui comprei" no gráfico/tabela,
-  // pedido do Carlos 2026-08-09). Cobre tanto a compra inicial (mês 0) quanto as compras de
-  // crescimento (mes > 0, dentro do loop principal).
   const comprasPorMes = new Map<number, number>();
 
   function comprarVeiculo(mes: number) {
@@ -332,28 +365,13 @@ export function simularCrescimentoEmpresarial(cenario: CenarioSimulacaoInput): S
       saldoDevedor: cenario.valor_financiado_por_veiculo,
       parcela: parcelaPadrao,
     });
-    caixaDisponivel -= cenario.valor_entrada_por_veiculo;
-    // Auditoria 2026-08-13, achado A / Parte 4 — capital investido é CAPITAL PRÓPRIO (o que saiu
-    // do bolso), nunca o preço cheio do veículo. À vista, valor_entrada_por_veiculo JÁ é o preço
-    // cheio (financiado = 0 nesse caso); financiado, é só a entrada. A mesma linha cobre os dois
-    // casos sem precisar checar forma_aquisicao aqui — era exatamente esse o bug: somava
-    // custoTotalPorVeiculo (entrada + financiado), contando a dívida do banco como se fosse
-    // dinheiro do dono.
-    capitalInvestidoAcumulado += cenario.valor_entrada_por_veiculo;
+    caixaDisponivel -= desembolsoEntradaPorVeiculo;
+    capitalInvestidoAcumulado += desembolsoEntradaPorVeiculo;
     comprasPorMes.set(mes, (comprasPorMes.get(mes) ?? 0) + 1);
   }
 
-  // reserva_de_seguranca (2026-08-10, pedido do Carlos: "caixa de emergência") — o motor só
-  // compra um veículo se, DEPOIS de pagar a entrada, ainda sobrar pelo menos essa reserva em
-  // caixa. Vale tanto pra compra inicial quanto pra compra de crescimento (abaixo) e pra
-  // amortização extraordinária 'quando_sobrar_caixa' (mais abaixo) — os 3 lugares que consomem
-  // caixa livre têm que respeitar o mesmo piso, senão a reserva "vaza" por outro caminho.
-  const custoMinimoParaComprar = cenario.valor_entrada_por_veiculo + cenario.reserva_de_seguranca;
+  const custoMinimoParaComprar = desembolsoEntradaPorVeiculo + cenario.reserva_de_seguranca;
 
-  // Auditoria 2026-08-13, Parte 14/15 — capturado ANTES do loop consumir caixaDisponivel, pra
-  // "capitalDisponivel" do relatório mostrar o caixa que realmente existia pra decidir a compra,
-  // não o que sobrou depois. capitalNecessario/capitalFaltante só ficam preenchidos se o loop
-  // parar antes do desejado (ver abaixo) — não inventamos um "faltante" quando não faltou nada.
   const capitalDisponivelParaAquisicaoInicial = caixaDisponivel;
   const veiculosIniciaisDesejados = Math.min(cenario.veiculos_iniciais, cenario.objetivo_veiculos);
   let capitalNecessarioBloqueio: number | null = null;
@@ -378,6 +396,61 @@ export function simularCrescimentoEmpresarial(cenario: CenarioSimulacaoInput): S
   let objetivoAlcancadoNoMes: number | null = veiculos.length >= cenario.objetivo_veiculos ? 0 : null;
 
   for (let mes = 0; mes <= cenario.prazo_desejado_meses; mes++) {
+    // Mês 0 é estritamente o marco inicial (abertura + compra inicial / capex).
+    // A 1ª receita, 1ª parcela e despesas operacionais começam no Mês 1 — evitando o bug de
+    // contar `prazo + 1` meses de faturamento e antecipar a 1ª parcela pro dia da compra.
+    if (mes === 0) {
+      const frota0 = veiculos.length;
+      const valorTotalFrota0 = frota0 * custoTotalPorVeiculo;
+      const saldoDevedorTotal0 = frota0 * cenario.valor_financiado_por_veiculo;
+      const patrimonioLiquido0 = valorTotalFrota0 - saldoDevedorTotal0;
+      const zeroBreakdown: DespesaBreakdown = {
+        parcelas: 0,
+        seguro: 0,
+        ipva: 0,
+        rastreador: 0,
+        lavagem: 0,
+        manutencao: 0,
+        licenciamento: 0,
+        administrativo: 0,
+      };
+      meses.push({
+        mes: 0,
+        frota: frota0,
+        caixaDisponivel,
+        valorTotalFrota: valorTotalFrota0,
+        saldoDevedorTotal: saldoDevedorTotal0,
+        patrimonioLiquido: patrimonioLiquido0,
+        capitalInvestidoAcumulado,
+        receitaMensal: 0,
+        despesaMensal: 0,
+        despesaBreakdown: zeroBreakdown,
+        lucroMensal: 0,
+        lucroAcumulado: 0,
+        fluxoLivreMensal: caixaDisponivel - cenario.capital_disponivel,
+        jurosInvestimentoMensal: 0,
+        jurosInvestimentoAcumulado: 0,
+        irMensal: 0,
+        irAcumulado: 0,
+        amortizacaoExtraMensal: 0,
+        amortizacaoExtraAcumulada: 0,
+        amortizacaoProgramadaMensal: 0,
+        jurosFinanciamentoMensal: 0,
+        comprasNoMes: comprasPorMes.get(0) ?? 0,
+        valorDaEmpresa: caixaDisponivel + patrimonioLiquido0,
+        roiAcumuladoPct: capitalInvestidoAcumulado > 0 ? 0 : null,
+        retornoMensalSobreCapitalPropioPct: capitalInvestidoAcumulado > 0 ? 0 : null,
+        capitalRecuperadoAcumulado: capitalInvestidoAcumulado > 0 ? 0 : null,
+        capitalAindaAEmpatado: capitalInvestidoAcumulado > 0 ? capitalInvestidoAcumulado : null,
+        percentualRecuperadoPct: capitalInvestidoAcumulado > 0 ? 0 : null,
+        despesaSemParcelaMensal: 0,
+        amortizacaoTotalMensal: 0,
+        patrimonioSobreCapitalInvestidoPct:
+          capitalInvestidoAcumulado > 0 ? (patrimonioLiquido0 / capitalInvestidoAcumulado) * 100 : null,
+      });
+      continue;
+    }
+
     let parcelasDoMes = 0;
     let amortizacaoProgramadaDoMes = 0;
     let jurosFinanciamentoDoMes = 0;
@@ -389,9 +462,6 @@ export function simularCrescimentoEmpresarial(cenario: CenarioSimulacaoInput): S
       v.saldoDevedor = Math.max(0, v.saldoDevedor - amortizacaoDaParcela);
       parcelasDoMes += parcelaCobrada;
       amortizacaoProgramadaDoMes += amortizacaoDaParcela;
-      // Juros embutido nesta parcela = parcela cobrada − amortização de principal. Identidade exata
-      // da Price (inclusive no mês final parcial), então "Parcela = Juros + Amort. programada" fecha
-      // no display sem nenhuma conta nova.
       jurosFinanciamentoDoMes += parcelaCobrada - amortizacaoDaParcela;
     }
 
@@ -408,56 +478,49 @@ export function simularCrescimentoEmpresarial(cenario: CenarioSimulacaoInput): S
       administrativo: cenario.contador_mensal,
     };
     const despesaMensal = Object.values(despesaBreakdown).reduce((a, b) => a + b, 0);
+    const despesaSemParcelaMensal = despesaMensal - despesaBreakdown.parcelas;
     const lucroOperacionalMensal = receitaMensal - despesaMensal;
 
     const caixaAntesDoMes = caixaDisponivel;
 
-    // Juros sobre o caixa que já estava disponível no início do mês ("dinheiro aplicado",
-    // 2026-08-10) — sempre creditado, é rendimento passivo do que já está na conta, não depende
-    // de reinvestir_lucro (essa flag só controla o que fazer com o LUCRO OPERACIONAL do mês).
-    const jurosInvestimentoMensal = caixaAntesDoMes * taxaJurosInvestimentoAm;
+    const jurosInvestimentoMensal = caixaAntesDoMes > 0 ? caixaAntesDoMes * taxaJurosInvestimentoAm : 0;
     caixaDisponivel += jurosInvestimentoMensal;
     jurosInvestimentoAcumulado += jurosInvestimentoMensal;
 
-    // IR incide sobre receita + juros de investimento − despesas (o lucro "de verdade" do mês,
-    // antes de decidir reinvestir ou não) — só sobre valor positivo, e sempre pago (imposto não é
-    // opcional como reinvestir_lucro é).
-    const lucroAntesDeIR = lucroOperacionalMensal + jurosInvestimentoMensal;
-    const irMensal = Math.max(0, lucroAntesDeIR) * (cenario.taxa_ir_pct / 100);
+    // Tributação realista para locadora brasileira:
+    // - 'faturamento' (Simples Anexo III / Lucro Presumido sem ISS): incide sobre receita bruta + rendimento financeiro.
+    // - 'lucro_real': deduz despesas operacionais + juros do financiamento + depreciação contábil (20%/ano),
+    //   NUNCA deduzindo amortização do principal da dívida.
+    let irMensal = 0;
+    if (cenario.taxa_ir_pct > 0) {
+      if (regimeTributario === 'faturamento') {
+        irMensal = Math.max(0, receitaMensal + jurosInvestimentoMensal) * (cenario.taxa_ir_pct / 100);
+      } else {
+        const depreciacaoContabilDoMes = frota * depreciacaoContabilMensalPorVeiculo;
+        const baseLucroReal =
+          receitaMensal + jurosInvestimentoMensal - despesaSemParcelaMensal - jurosFinanciamentoDoMes - depreciacaoContabilDoMes;
+        irMensal = Math.max(0, baseLucroReal) * (cenario.taxa_ir_pct / 100);
+      }
+    }
     caixaDisponivel -= irMensal;
     irAcumulado += irMensal;
 
+    const lucroAntesDeIR = lucroOperacionalMensal + jurosInvestimentoMensal;
     const lucroMensal = lucroAntesDeIR - irMensal;
     lucroAcumulado += lucroMensal;
 
-    // 2026-08-10 — correção de causa (achado da auditoria "copiloto financeiro"): PREJUÍZO
-    // operacional sempre sai do caixa, não é opcional. Antes desta correção, com
-    // reinvestir_lucro=false, um mês de prejuízo (receita < despesa) simplesmente não descontava
-    // do caixa — o caixa ficava artificialmente estável mesmo a operação sangrando dinheiro, o
-    // que tornaria qualquer indicador de "runway"/"dias até precisar de aporte" mentiroso. A
-    // decisão de reinvestir ou não é sobre o que fazer com um LUCRO (positivo) — guardar na
-    // empresa (Sim) ou o dono retirar todo mês (Não); nunca foi sobre "escolher não pagar as
-    // contas". Prejuízo é sempre absorvido pelo caixa da empresa, com o toggle em qualquer posição.
     if (lucroOperacionalMensal < 0) {
       caixaDisponivel += lucroOperacionalMensal;
     } else if (cenario.reinvestir_lucro) {
       caixaDisponivel += lucroOperacionalMensal;
     }
 
-    if (mes > 0) {
-      while (veiculos.length < cenario.objetivo_veiculos && caixaDisponivel >= custoMinimoParaComprar) {
-        comprarVeiculo(mes);
-      }
+    while (veiculos.length < cenario.objetivo_veiculos && caixaDisponivel >= custoMinimoParaComprar) {
+      comprarVeiculo(mes);
     }
 
-    // Amortização extraordinária (Card 4) — depois de tentar crescer a frota, pra não competir
-    // com a compra de veículo no mesmo caixa. 'quando_sobrar_caixa' só age depois que a frota já
-    // atingiu o objetivo (antes disso, "sobra" é capital de crescimento represado, não sobra
-    // real) — e, como a compra de veículo, também não pode consumir a reserva_de_seguranca:
-    // "sobrar caixa" tem que sobrar ACIMA da reserva, senão amortização extra esvazia a reserva
-    // por um caminho que a compra de veículo não deixaria.
     let amortizacaoExtraMensal = 0;
-    if (mes > 0 && caixaDisponivel > 0) {
+    if (caixaDisponivel > 0) {
       let valorAlvo = calcularValorAmortizacaoExtra(cenario, mes);
       if (valorAlvo === Infinity) {
         valorAlvo = veiculos.length >= cenario.objetivo_veiculos ? Math.max(0, caixaDisponivel - cenario.reserva_de_seguranca) : 0;
@@ -480,23 +543,11 @@ export function simularCrescimentoEmpresarial(cenario: CenarioSimulacaoInput): S
     }
     const patrimonioLiquido = valorTotalFrota - saldoDevedorTotal;
     const roiAcumuladoPct = capitalInvestidoAcumulado > 0 ? (lucroAcumulado / capitalInvestidoAcumulado) * 100 : null;
-    // Auditoria 2026-08-13, Parte 12 — mesma base do ROI acumulado (capital próprio investido),
-    // nunca patrimônio/equity: duas métricas de "retorno" com bases diferentes confundem mais do
-    // que ajudam. null (mostrado como "—") enquanto não há capital próprio investido.
     const retornoMensalSobreCapitalPropioPct = capitalInvestidoAcumulado > 0 ? (lucroMensal / capitalInvestidoAcumulado) * 100 : null;
-    // Fase 4.1 (2026-08-13) — movido de DinheiroDoBolsoCard.tsx. Mesma base do ROI acumulado
-    // (capital PRÓPRIO investido); lucroAcumulado travado em [0, capitalInvestidoAcumulado] antes
-    // de virar "capital recuperado" — ver definição completa no comentário do campo em MesSimulado.
     const capitalRecuperadoAcumulado = capitalInvestidoAcumulado > 0 ? Math.min(Math.max(0, lucroAcumulado), capitalInvestidoAcumulado) : null;
     const capitalAindaAEmpatado = capitalRecuperadoAcumulado === null ? null : capitalInvestidoAcumulado - capitalRecuperadoAcumulado;
     const percentualRecuperadoPct = capitalRecuperadoAcumulado === null ? null : (capitalRecuperadoAcumulado / capitalInvestidoAcumulado) * 100;
-    // Fase 4.2 (2026-08-13) — movidos de FluxoDetalhadoTable.tsx/FluxoDeCaixaChart.tsx (ver
-    // comentário do campo em MesSimulado — mesma conta que fluxoAnual.ts já fazia pra agregar por
-    // ano, agora com uma única origem).
-    const despesaSemParcelaMensal = despesaMensal - despesaBreakdown.parcelas;
     const amortizacaoTotalMensal = amortizacaoProgramadaDoMes + amortizacaoExtraMensal;
-    // Fase 4.2 (2026-08-13) — movido de EvolucaoPatrimonioCard.tsx (ver comentário do campo em
-    // MesSimulado pra diferença em relação a roiAcumuladoPct/percentualRecuperadoPct).
     const patrimonioSobreCapitalInvestidoPct = capitalInvestidoAcumulado > 0 ? (patrimonioLiquido / capitalInvestidoAcumulado) * 100 : null;
 
     meses.push({

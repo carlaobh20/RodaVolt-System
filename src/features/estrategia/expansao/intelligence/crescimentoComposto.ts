@@ -257,6 +257,8 @@ export function calcularCrescimentoComposto(
     }
   }
 
+  const DEPRECIACAO_PADRAO_AM = 0.012; // 1,2% a.m. realista para veículos projetados
+
   for (let mes = 0; mes <= horizonte; mes++) {
     if (mes === 0) caixaExpansao = capitalInicialAquisicao;
 
@@ -296,14 +298,37 @@ export function calcularCrescimentoComposto(
     // 2) Tenta comprar com o caixa já atualizado pela venda deste mês.
     tentarComprar(mes, veiculosAtivos);
 
-    // 3) Operação do mês — usa a frota já pós-venda/pós-compra (novo veículo já gera receita no
-    // próprio mês da compra, mesma convenção da Fase 1; sua 1ª parcela só vence no mês seguinte,
-    // porque a tabela de amortização é 1-indexada a partir do mês da compra). Fase 2.1: receita e
-    // custo agora são somados por veículo (cada um com seu próprio valor), não mais
-    // `quantidade × valor uniforme` — é isso que permite um veículo real com contrato ativo
-    // contribuir sua receita de verdade, e um real sem contrato contribuir R$ 0 de verdade.
+    // Mês 0 é marco inicial (compras iniciais, sem operação/receita cheia no dia 0).
+    if (mes === 0) {
+      const dividaTotal0 = veiculosAtivos.reduce((soma, v) => soma + saldoDevedorNoFimDoMes(v, 0, tabelasPorVeiculo, tabelaPadrao), 0);
+      const valorFrotaTotal0 = veiculosAtivos.reduce((soma, v) => soma + (v.valorAtual ?? 0), 0);
+      const equityTotal0 = valorFrotaTotal0 - dividaTotal0;
+      meses.push({
+        mes: 0,
+        frotaTotal: veiculosAtivos.length,
+        veiculosComprados: veiculosComprados.filter((v) => v.mesCompra === 0).length,
+        veiculosVendidos: 0,
+        caixaInicial,
+        receita: 0,
+        custosOperacionais: 0,
+        jurosDoMes: 0,
+        amortizacaoDoMes: 0,
+        fluxoDeCaixa: 0,
+        produtoLiquidoVendas: 0,
+        caixaFinal: caixaExpansao,
+        dividaTotal: dividaTotal0,
+        equityTotal: equityTotal0,
+        patrimonioLiquido: caixaExpansao + equityTotal0,
+        dscr: null,
+      });
+      continue;
+    }
+
+    // 3) Operação do mês (mês >= 1), incluindo tributos configurados (`aliquota_tributos_pct`)
+    //    e depreciação composta realista (1,2% a.m.) sobre veículos projetados.
     const receita = veiculosAtivos.reduce((soma, v) => soma + v.receitaMensal, 0);
-    const custosOperacionais = veiculosAtivos.reduce((soma, v) => soma + v.custoOperacionalMensal, 0) + cenario.contador_mensal;
+    const tributosMes = receita * (Math.max(0, cenario.aliquota_tributos_pct) / 100);
+    const custosOperacionais = veiculosAtivos.reduce((soma, v) => soma + v.custoOperacionalMensal, 0) + cenario.contador_mensal + tributosMes;
     let jurosDoMes = 0;
     let amortizacaoDoMes = 0;
     let parcelasDoMes = 0;
@@ -318,11 +343,14 @@ export function calcularCrescimentoComposto(
     caixaExpansao += fluxoDeCaixa;
 
     const dividaTotal = veiculosAtivos.reduce((soma, v) => soma + saldoDevedorNoFimDoMes(v, mes, tabelasPorVeiculo, tabelaPadrao), 0);
-    // Fase 2.1 — valor da frota agora vem de v.valorAtual (preco_veiculo fixo para projetado,
-    // resolverValorAtualVeiculo para real). Veículo real sem valor conhecido (null) não soma
-    // aqui — sua dívida acima já entrou em dividaTotal, só o lado do ativo fica de fora (Parte 4:
-    // nunca inventamos o valor que falta).
-    const valorFrotaTotal = veiculosAtivos.reduce((soma, v) => soma + (v.valorAtual ?? 0), 0);
+    const valorFrotaTotal = veiculosAtivos.reduce((soma, v) => {
+      if (v.valorAtual == null) return soma;
+      if (v.origem === 'projetado') {
+        const mesesUso = Math.max(0, mes - v.mesCompra);
+        return soma + v.precoCompra * Math.pow(1 - DEPRECIACAO_PADRAO_AM, mesesUso);
+      }
+      return soma + v.valorAtual * Math.pow(1 - DEPRECIACAO_PADRAO_AM, mes);
+    }, 0);
     const equityTotal = valorFrotaTotal - dividaTotal;
     const noiDoMes = receita - custosOperacionais;
     const dscr = parcelasDoMes > 0 ? noiDoMes / parcelasDoMes : null;
