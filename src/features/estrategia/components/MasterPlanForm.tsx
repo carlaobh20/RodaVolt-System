@@ -68,7 +68,7 @@ export function MasterPlanForm() {
               onChange={(e) => setMissao(e.target.value)}
               rows={2}
               placeholder="Por que a RodaVolt existe?"
-              className="w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+              className="w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
             />
           </div>
 
@@ -80,7 +80,7 @@ export function MasterPlanForm() {
               onChange={(e) => setVisao(e.target.value)}
               rows={2}
               placeholder="Onde você quer que a RodaVolt chegue?"
-              className="w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+              className="w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
             />
           </div>
 
@@ -99,7 +99,7 @@ export function MasterPlanForm() {
           <button
             type="submit"
             disabled={salvar.isPending}
-            className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
+            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-700 disabled:opacity-50"
           >
             {salvar.isPending ? 'Salvando…' : 'Salvar planejamento'}
           </button>

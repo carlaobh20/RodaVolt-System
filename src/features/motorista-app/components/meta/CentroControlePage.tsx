@@ -145,6 +145,9 @@ export function CentroControlePage() {
             copilotoAtivo={d.copilotoAtivo}
             hojeCockpit={d.hojeCockpit}
             mediaHistoricaRph={d.realHora14?.valor ?? null}
+            custoPorKmRegistrado={d.janelas[30].custoPorKmRegistrado}
+            rsPorKwhRegistrado={d.recargasResumo30.rsPorKwh}
+            consumoFichaKwh100km={d.consumoFicha}
             salvando={mCorridaRegistrar.isPending}
             onRegistrar={(c) => mCorridaRegistrar.mutate({ data: hojeIso, ...c })}
             onSalvarConfig={(patch) => mConfigCopiloto.mutate(patch)}

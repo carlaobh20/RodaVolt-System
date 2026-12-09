@@ -48,14 +48,14 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
 
   if (!loading && session) {
-    return <Navigate to={isDevDemoSessionActive() ? '/motorista' : '/'} replace />;
+    return <Navigate to={import.meta.env.DEV && isDevDemoSessionActive() ? '/motorista' : '/'} replace />;
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
-    if (tryDevDemoSignIn(email, password)) {
+    if (import.meta.env.DEV && tryDevDemoSignIn(email, password)) {
       setSubmitting(false);
       return;
     }

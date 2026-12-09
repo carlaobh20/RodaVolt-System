@@ -187,7 +187,7 @@ export function PedidosAdminPage() {
               className={cn(
                 'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                 ativo
-                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                  ? 'border-brand-600 bg-brand-600 text-white'
                   : 'border-neutral-300 text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800'
               )}
             >

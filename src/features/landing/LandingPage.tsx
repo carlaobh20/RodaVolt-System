@@ -19,7 +19,7 @@ import ScrollReveal from './components/ScrollReveal';
 
 export function LandingPage() {
   return (
-    <div className="primecharge-landing">
+    <div className="rodavolt-landing">
       <a href="#main-content" className="pc-skip-link">
         Pular para o conteúdo
       </a>
@@ -62,8 +62,9 @@ export function LandingPage() {
                   energia elétrica.
                 </p>
                 <p className="pc-estimate-note mt-4">
-                  Baseada em consumo real de app em Maringá/PR (16,5 kWh/100 km no AION UT conforme o perfil de recarga
-                  escolhido). Considera apenas combustível/energia, sem incluir aluguel.
+                  Estimativa baseada em consumo urbano de app em Maringá/PR (ref. 16,5 kWh/100 km na tomada no AION UT
+                  Elite conforme o perfil de recarga escolhido; Inmetro 60 kWh / 310 km). Considera apenas
+                  combustível/energia, sem incluir aluguel.
                 </p>
               </div>
               <FuelCalculator />

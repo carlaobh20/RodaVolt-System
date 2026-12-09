@@ -33,7 +33,7 @@ export async function gravarLocalizacaoOperacional(input: {
   accuracyM: number | null;
   timestampLocalizacaoMs: number;
 }): Promise<ResultadoGravarLocalizacao> {
-  if (isDevDemoSessionActive()) return devDemoGravarLocalizacaoOperacional(input);
+  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoGravarLocalizacaoOperacional(input);
   const { error } = await supabase.from('motorista_localizacoes').insert({
     contrato_id: input.contratoId,
     latitude: input.latitude,
@@ -65,7 +65,7 @@ export type MinhaLocalizacaoRecente = {
 /** Última captura do PRÓPRIO motorista — usada só pelo card "Localização operacional" do
  *  Centro de Controle (Módulo 18), nunca por telas de staff (essa é a api de frota). */
 export async function getMinhaLocalizacaoRecente(): Promise<MinhaLocalizacaoRecente | null> {
-  if (isDevDemoSessionActive()) return devDemoGetMinhaLocalizacaoRecente();
+  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoGetMinhaLocalizacaoRecente();
   try {
     const { data, error } = await supabase
       .from('motorista_localizacoes')

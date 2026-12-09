@@ -227,14 +227,14 @@ export function PainelDePremissas({
                 <button
                   type="button"
                   onClick={() => onChange({ reinvestir_lucro: true })}
-                  className={`rounded px-2 py-1 text-xs font-medium transition-colors ${valor.reinvestir_lucro ? 'bg-emerald-600 text-white' : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800'}`}
+                  className={`rounded px-2 py-1 text-xs font-medium transition-colors ${valor.reinvestir_lucro ? 'bg-brand-600 text-white' : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800'}`}
                 >
                   Sim
                 </button>
                 <button
                   type="button"
                   onClick={() => onChange({ reinvestir_lucro: false })}
-                  className={`rounded px-2 py-1 text-xs font-medium transition-colors ${!valor.reinvestir_lucro ? 'bg-emerald-600 text-white' : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800'}`}
+                  className={`rounded px-2 py-1 text-xs font-medium transition-colors ${!valor.reinvestir_lucro ? 'bg-brand-600 text-white' : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800'}`}
                 >
                   Não
                 </button>

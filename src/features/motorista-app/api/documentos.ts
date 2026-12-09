@@ -18,7 +18,7 @@ export type MeuDocumento = {
 };
 
 export async function listMeusDocumentos(): Promise<MeuDocumento[]> {
-  if (isDevDemoSessionActive()) return devDemoListMeusDocumentos();
+  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoListMeusDocumentos();
   const { data, error } = await supabase
     .from('arquivos')
     .select('id, entidade_tipo, categoria, nome_arquivo, caminho_storage, data_validade, criado_em, status_revisao, motivo_rejeicao')
@@ -31,7 +31,7 @@ export async function listMeusDocumentos(): Promise<MeuDocumento[]> {
 // ArquivosPanel administrativo). A RLS do Storage (0039) só devolve a URL se o arquivo for
 // do contexto do motorista.
 export async function assinarUrlDocumento(caminhoStorage: string): Promise<string | null> {
-  if (isDevDemoSessionActive()) return devDemoAssinarUrlDocumento(caminhoStorage);
+  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoAssinarUrlDocumento(caminhoStorage);
   const barra = caminhoStorage.indexOf('/');
   if (barra < 0) return null;
   const bucket = caminhoStorage.slice(0, barra);

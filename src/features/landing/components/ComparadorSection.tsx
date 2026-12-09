@@ -40,6 +40,7 @@ import {
   PRECO_GASOLINA_PADRAO,
   PRECO_ETANOL_PADRAO,
   AION_UT_VALOR_REFERENCIA,
+  DATA_REFERENCIA_PREMISSAS,
   FRANQUIA_COMBUSTAO_KM_MES,
   type TipoCombustivel,
   type PeriodoVisualizacao,
@@ -451,7 +452,7 @@ const ComparadorSection = () => {
           {/* Info Cards + Seletor de Plano */}
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5 mt-5 pt-5 border-t border-[#94B8FF]/12 items-stretch">
             <div className="p-3.5 bg-[#071020] border border-[#94B8FF]/10 rounded-xl flex flex-col justify-center text-center">
-              <p className="text-xs text-[#94A3B8]">Consumo real app</p>
+              <p className="text-xs text-[#94A3B8]">Consumo urbano est.</p>
               <p className="rv-tabular font-bold text-white mt-0.5">
                 {resultado.combustao.consumoUsado.toFixed(1).replace('.', ',')} km/l
               </p>
@@ -631,7 +632,7 @@ const ComparadorSection = () => {
           {/* Resultado Resumo — 100% Honesto e Realista */}
           <div className="p-5 sm:p-8 bg-gradient-to-r from-[#0B1A33] via-[#0E2242] to-[#0A1930] border-t border-[#38BDF8]/20">
             <p className="text-center text-[#94A3B8] text-sm sm:text-base mb-5">
-              Comparativo {getLabelPeriodo()} real do AION UT Elétrico ({kmMensal.toLocaleString('pt-BR')} km/mês · recarga{' '}
+              Comparativo {getLabelPeriodo()} estimado do AION UT Elite ({kmMensal.toLocaleString('pt-BR')} km/mês · recarga{' '}
               {perfisRecarga[perfilRecarga].curto.toLowerCase()})
             </p>
 
@@ -699,7 +700,7 @@ const ComparadorSection = () => {
             )}
 
             <p className="text-center text-[11.5px] text-[#64748B] mt-4 max-w-3xl mx-auto leading-relaxed">
-              Premissas Paraná 2026: IPVA 1,9% + licenciamento, seguro EAR, depreciação ajustada por km, consumo urbano real (−12% vs Inmetro) e AION UT a 16,5 kWh/100 km na tomada. Planos exibidos são valores de referência.
+              Premissas de referência Paraná ({DATA_REFERENCIA_PREMISSAS}): IPVA 1,9% + licenciamento, seguro EAR estimado, depreciação ajustada por km, consumo urbano estimado (−12% vs Inmetro) e AION UT Elite a 16,5 kWh/100 km na tomada (estimativa; Inmetro 60 kWh / 310 km). Não inclui caução nem eventual franquia de km do plano elétrico — confirme as condições na contratação.
             </p>
           </div>
         </div>
@@ -730,7 +731,7 @@ const ComparadorSection = () => {
                   {[
                     { icon: Volume2, t: 'Ruído contínuo do motor', d: 'Barulho constante aumenta a fadiga auditiva ao longo do turno.' },
                     { icon: Gauge, t: 'Vibrações constantes', d: 'Motor e escapamento transmitem trepidação contínua ao volante e banco.' },
-                    { icon: Wrench, t: 'Trocas de marcha repetitivas', d: 'Trânsito anda-e-para exige esforço constante de perna e braço.' },
+                    { icon: Wrench, t: 'Câmbio e manutenção pesada', d: 'Trânsito anda-e-para desgasta embreagem, câmbio, freios e exige paradas frequentes em oficina.' },
                     { icon: Brain, t: 'Maior carga mental', d: 'Preocupação recorrente com óleo, velas, correia, filtros e embreagem.' },
                   ].map((item) => (
                     <div key={item.t} className="flex items-start gap-3.5 py-2.5 border-b border-[#94A3B8]/10 last:border-0">

@@ -1,11 +1,11 @@
 import { ArrowRight } from 'lucide-react';
+import { planos } from '../lib/carData';
 import ScrollReveal from './ScrollReveal';
 
-const offs: [string, string][] = [
-  ['3 meses ou mais', '12% OFF'],
-  ['6 meses ou mais', '18% OFF'],
-  ['12 meses ou mais', '24% OFF'],
-];
+const PRECO_BASE = planos[0]?.preco ?? 1700;
+const offs: [string, string][] = planos
+  .filter((p) => p.id !== 1)
+  .map((p) => [`${p.meses} meses`, `−R$ ${(PRECO_BASE - p.preco).toLocaleString('pt-BR')}/sem`]);
 
 const GoldBlock = () => {
   const go = (id: string) => document.querySelector(id)?.scrollIntoView({ behavior: 'smooth' });

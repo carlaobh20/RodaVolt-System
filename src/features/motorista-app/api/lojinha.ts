@@ -45,14 +45,14 @@ export type ItemDoMeuPedido = {
 };
 
 export async function listCatalogo(): Promise<ProdutoCatalogo[]> {
-  if (isDevDemoSessionActive()) return devDemoListCatalogo();
+  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoListCatalogo();
   const { data, error } = await supabase.rpc('catalogo_lojinha');
   if (error) throw error;
   return (data ?? []) as ProdutoCatalogo[];
 }
 
 export async function listMeusPedidos(): Promise<MeuPedido[]> {
-  if (isDevDemoSessionActive()) return devDemoListMeusPedidos();
+  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoListMeusPedidos();
   const { data, error } = await supabase
     .from('pedidos')
     .select('id, status, observacoes, contrato_id, criado_em')
@@ -62,7 +62,7 @@ export async function listMeusPedidos(): Promise<MeuPedido[]> {
 }
 
 export async function listItensDosMeusPedidos(): Promise<ItemDoMeuPedido[]> {
-  if (isDevDemoSessionActive()) return devDemoListItensDosMeusPedidos();
+  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoListItensDosMeusPedidos();
   const { data, error } = await supabase.rpc('itens_dos_meus_pedidos');
   if (error) throw error;
   return (data ?? []) as ItemDoMeuPedido[];
@@ -81,7 +81,7 @@ export async function criarPedido(
   observacoes: string | null,
 ): Promise<string> {
   if (itens.length === 0) throw new Error('Carrinho vazio.');
-  if (isDevDemoSessionActive()) return devDemoCriarPedido(itens, contratoId, observacoes);
+  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoCriarPedido(itens, contratoId, observacoes);
 
   const { data: pedido, error: erroPedido } = await supabase
     .from('pedidos')
@@ -108,7 +108,7 @@ export async function criarPedido(
 
 // Cancela um pedido próprio (permitido pela state machine enquanto não-terminal).
 export async function cancelarPedido(pedidoId: string): Promise<void> {
-  if (isDevDemoSessionActive()) return devDemoCancelarPedido(pedidoId);
+  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoCancelarPedido(pedidoId);
   const { error } = await supabase.from('pedidos').update({ status: 'cancelado' }).eq('id', pedidoId);
   if (error) throw error;
 }

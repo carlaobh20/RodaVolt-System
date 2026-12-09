@@ -85,7 +85,7 @@ export function AceitarConvitePage() {
         {!carregandoConvite && erroConvite && (
           <>
             <p className="text-sm text-red-600">{erroConvite}</p>
-            <Link to="/login" className="text-sm text-emerald-600 hover:underline">
+            <Link to="/login" className="text-sm text-brand-600 hover:underline">
               Ir para o login
             </Link>
           </>
@@ -134,7 +134,7 @@ export function AceitarConvitePage() {
             <p className="text-sm text-emerald-700 dark:text-emerald-400">
               Conta criada. Se o seu projeto exigir confirmação de e-mail, verifique sua caixa de entrada antes de entrar.
             </p>
-            <Link to="/login" className="text-sm text-emerald-600 hover:underline">
+            <Link to="/login" className="text-sm text-brand-600 hover:underline">
               Ir para o login
             </Link>
           </>
