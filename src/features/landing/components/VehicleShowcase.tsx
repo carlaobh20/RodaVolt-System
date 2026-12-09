@@ -150,20 +150,22 @@ const VehicleShowcase = () => {
     setSelected(0);
   };
 
+  const photoCount = vehicle.photos.length;
   const changePhoto = (direction: number) =>
-    setSelected((current) => (current + direction + vehicle.photos.length) % vehicle.photos.length);
+    setSelected((current) => (current + direction + photoCount) % photoCount);
 
   useEffect(() => {
     if (!galleryOpen) return;
     function handleKey(e: KeyboardEvent) {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
-        changePhoto(e.key === 'ArrowLeft' ? -1 : 1);
+        const dir = e.key === 'ArrowLeft' ? -1 : 1;
+        setSelected((current) => (current + dir + photoCount) % photoCount);
       }
     }
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
-  }, [galleryOpen, vehicleIndex]);
+  }, [galleryOpen, photoCount]);
 
   return (
     <section id="veiculo" className="pc-vehicle-section">
