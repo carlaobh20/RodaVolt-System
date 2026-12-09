@@ -1,34 +1,157 @@
 import { useState, useEffect } from 'react';
-import { Gauge, Zap, Rocket, BatteryCharging, Users, ArrowRight, Maximize2, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  Gauge,
+  Zap,
+  Rocket,
+  BatteryCharging,
+  Users,
+  ArrowRight,
+  Maximize2,
+  ChevronLeft,
+  ChevronRight,
+  type LucideIcon,
+} from 'lucide-react';
 import { Dialog } from '@/shared/components/ui/dialog';
 import { MENOR_PRECO_SEMANAL } from '../lib/carData';
-import frente from '../assets/b03x-hero.jpg';
-import traseira from '../assets/b03x/traseira.jpg';
-import painel from '../assets/b03x/painel.jpg';
-import espaco from '../assets/b03x/espaco.jpg';
+import b03xFrente from '../assets/b03x-hero.jpg';
+import b03xTraseira from '../assets/b03x/traseira.jpg';
+import b03xPainel from '../assets/b03x/painel.jpg';
+import b03xEspaco from '../assets/b03x/espaco.jpg';
+import aionExterior from '../assets/aion-ut-hero.jpg';
+import aionPainel from '../assets/aion-ut/painel.jpg';
+import aionEspaco from '../assets/aion-ut/espaco.jpg';
+import aionTeto from '../assets/aion-ut/teto.jpg';
 import ScrollReveal from './ScrollReveal';
 
-const photos = [
-  { src: frente, label: 'Frente', alt: 'Leapmotor B03X branco visto de frente e de lado com placa RodaVolt' },
-  { src: traseira, label: 'Traseira', alt: 'Leapmotor B03X branco visto de traseira e lateral com placa RodaVolt' },
-  { src: painel, label: 'Painel', alt: 'Painel digital e central multimídia do Leapmotor B03X' },
-  { src: espaco, label: 'Espaço e teto', alt: 'Bancos traseiros amplos e teto panorâmico do Leapmotor B03X' },
-];
+interface VehiclePhoto {
+  src: string;
+  label: string;
+  alt: string;
+  isExterior?: boolean;
+}
 
-const specs = [
-  { icon: Gauge, value: 'Até 382 km', text: 'Autonomia (WLTP)' },
-  { icon: Zap, value: '53 kWh', text: 'Bateria LFP (CTC 2.0)' },
-  { icon: Rocket, value: '197 cv', text: '0–100 em 8,6 s' },
-  { icon: BatteryCharging, value: '~16 min', text: '30→80% carga rápida DC' },
-  { icon: Users, value: '405 L', text: 'Porta-malas · 5 lugares' },
+interface VehicleSpec {
+  icon: LucideIcon;
+  value: string;
+  text: string;
+}
+
+interface FleetVehicle {
+  id: 'b03x' | 'aion-ut';
+  nome: string;
+  badge: string;
+  resumoCurto: string;
+  meta: string;
+  descricao: string;
+  thumb: string;
+  photos: VehiclePhoto[];
+  specs: VehicleSpec[];
+  credit: string;
+}
+
+const fleetVehicles: FleetVehicle[] = [
+  {
+    id: 'b03x',
+    nome: 'Leapmotor B03X',
+    badge: 'SUV Compacto',
+    resumoCurto: '53 kWh · Até 382 km (WLTP) · 405 L',
+    meta: '100% Elétrico · Automático · SUV compacto (bateria LFP 53 kWh)',
+    descricao:
+      'Posição de dirigir elevada, cabine de piso plano com teto panorâmico e recarga rápida DC para rodar mais horas nos aplicativos com conforto de SUV.',
+    thumb: b03xFrente,
+    photos: [
+      {
+        src: b03xFrente,
+        label: 'Frente',
+        alt: 'Leapmotor B03X branco visto de frente e de lado com placa RodaVolt',
+        isExterior: true,
+      },
+      {
+        src: b03xTraseira,
+        label: 'Traseira',
+        alt: 'Leapmotor B03X branco visto de traseira e lateral com placa RodaVolt',
+        isExterior: true,
+      },
+      {
+        src: b03xPainel,
+        label: 'Painel',
+        alt: 'Painel digital e central multimídia do Leapmotor B03X',
+      },
+      {
+        src: b03xEspaco,
+        label: 'Espaço e teto',
+        alt: 'Bancos traseiros amplos e teto panorâmico do Leapmotor B03X',
+      },
+    ],
+    specs: [
+      { icon: Gauge, value: 'Até 382 km', text: 'Autonomia (WLTP)' },
+      { icon: Zap, value: '53 kWh', text: 'Bateria LFP (CTC 2.0)' },
+      { icon: Rocket, value: '197 cv', text: '0–100 em 8,6 s' },
+      { icon: BatteryCharging, value: '~16 min', text: '30→80% carga rápida DC' },
+      { icon: Users, value: '405 L', text: 'Porta-malas · 5 lugares' },
+    ],
+    credit:
+      'Imagens ilustrativas do Leapmotor B03X (especificações de referência global — versão 53 kWh). Acabamentos, autonomia homologada no Brasil e equipamentos podem variar conforme a versão entregue.',
+  },
+  {
+    id: 'aion-ut',
+    nome: 'GAC AION UT Elite',
+    badge: 'Hatch Médio',
+    resumoCurto: '60 kWh · 310 km (Inmetro) · 204 cv',
+    meta: '100% Elétrico · Automático · Hatch médio (versão Elite 60 kWh)',
+    descricao:
+      'Cabine espaçosa para passageiros, 204 cv com torque instantâneo no trânsito urbano e recarga rápida para você rodar mais horas com menos cansaço.',
+    thumb: aionExterior,
+    photos: [
+      {
+        src: aionExterior,
+        label: 'Exterior',
+        alt: 'GAC AION UT Elite visto de frente e de lado',
+        isExterior: true,
+      },
+      {
+        src: aionPainel,
+        label: 'Painel',
+        alt: 'Painel digital e central multimídia do GAC AION UT Elite',
+      },
+      {
+        src: aionEspaco,
+        label: 'Espaço interno',
+        alt: 'Bancos traseiros e espaço para passageiros do GAC AION UT Elite',
+      },
+      {
+        src: aionTeto,
+        label: 'Teto panorâmico',
+        alt: 'Vista interna do teto panorâmico do GAC AION UT Elite',
+      },
+    ],
+    specs: [
+      { icon: Gauge, value: '310 km', text: 'Autonomia (Inmetro)' },
+      { icon: Zap, value: '60 kWh', text: 'Bateria LFP' },
+      { icon: Rocket, value: '204 cv', text: '0–100 em 7,3 s' },
+      { icon: BatteryCharging, value: '24 min', text: '30→80% carga rápida DC' },
+      { icon: Users, value: '340 L', text: 'Porta-malas · 5 lugares' },
+    ],
+    credit:
+      'Imagens ilustrativas do GAC AION UT Elite. Interior: divulgação GAC. Acabamentos e equipamentos podem variar conforme a versão entregue.',
+  },
 ];
 
 const VehicleShowcase = () => {
+  const [vehicleIndex, setVehicleIndex] = useState(0);
   const [selected, setSelected] = useState(0);
   const [galleryOpen, setGalleryOpen] = useState(false);
-  const photo = photos[selected];
+
+  const vehicle = fleetVehicles[vehicleIndex];
+  const photo = vehicle.photos[selected] ?? vehicle.photos[0];
+
+  const handleSelectVehicle = (index: number) => {
+    setVehicleIndex(index);
+    setSelected(0);
+  };
+
   const changePhoto = (direction: number) =>
-    setSelected((current) => (current + direction + photos.length) % photos.length);
+    setSelected((current) => (current + direction + vehicle.photos.length) % vehicle.photos.length);
 
   useEffect(() => {
     if (!galleryOpen) return;
@@ -40,15 +163,68 @@ const VehicleShowcase = () => {
     }
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
-  }, [galleryOpen]);
+  }, [galleryOpen, vehicleIndex]);
 
   return (
     <section id="veiculo" className="pc-vehicle-section">
       <div className="pc-shell">
         <ScrollReveal>
           <div className="pc-vehicle-heading">
-            <h2>Leapmotor B03X, por dentro e por fora.</h2>
-            <p>Explore o design branco limpo, o painel digital e o espaço de SUV compacto pensado para o seu turno.</p>
+            <h2>Nossa frota elétrica, por dentro e por fora.</h2>
+            <p>
+              Escolha entre o Leapmotor B03X e o GAC AION UT Elite para explorar fotos, espaço interno e ficha técnica.
+            </p>
+          </div>
+        </ScrollReveal>
+
+        {/* Seletor de modelos da frota */}
+        <ScrollReveal delayMs={40}>
+          <div
+            className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-7"
+            role="tablist"
+            aria-label="Escolha o modelo elétrico da frota RodaVolt"
+          >
+            {fleetVehicles.map((item, idx) => {
+              const active = idx === vehicleIndex;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => handleSelectVehicle(idx)}
+                  className={`group flex items-center gap-4 p-3.5 rounded-2xl border text-left transition-[border-color,background-color,box-shadow] duration-200 cursor-pointer ${
+                    active
+                      ? 'bg-[#0F203D]/95 border-[#38BDF8]/70 shadow-[0_0_28px_-8px_rgba(0,212,255,0.55)]'
+                      : 'bg-[#0B1324]/80 border-[#94B8FF]/16 hover:border-[#38BDF8]/40 hover:bg-[#0D1A30]/90'
+                  }`}
+                >
+                  <div className="w-24 sm:w-28 aspect-[16/10] rounded-xl overflow-hidden bg-[#060D1E] border border-white/10 shrink-0">
+                    <img
+                      src={item.thumb}
+                      alt={item.nome}
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      loading="eager"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span
+                        className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                          active
+                            ? 'bg-[#2389FF]/25 text-[#7DD3FC] border border-[#38BDF8]/40'
+                            : 'bg-white/5 text-[#94A3B8] border border-white/10'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    </div>
+                    <p className="text-[17px] sm:text-[18px] font-bold text-white mt-1.5 truncate">{item.nome}</p>
+                    <p className="text-[12.5px] text-[#94A3B8] mt-0.5 truncate">{item.resumoCurto}</p>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </ScrollReveal>
 
@@ -57,8 +233,8 @@ const VehicleShowcase = () => {
             <div className="pc-vehicle-gallery">
               <button
                 type="button"
-                className={`pc-vehicle-main ${selected <= 1 ? 'is-exterior' : ''}`}
-                aria-label={`Ampliar foto: ${photo.label}`}
+                className={`pc-vehicle-main ${photo.isExterior ? 'is-exterior' : ''}`}
+                aria-label={`Ampliar foto: ${vehicle.nome} — ${photo.label}`}
                 onClick={() => setGalleryOpen(true)}
               >
                 <img src={photo.src} alt={photo.alt} loading="eager" width="1280" height="720" />
@@ -70,7 +246,7 @@ const VehicleShowcase = () => {
               <Dialog
                 open={galleryOpen}
                 onOpenChange={setGalleryOpen}
-                title={`Leapmotor B03X · ${photo.label}`}
+                title={`${vehicle.nome} · ${photo.label}`}
                 description="Use as setas para explorar as fotos. Escape fecha a galeria."
                 className="pc-vehicle-dialog"
               >
@@ -80,7 +256,7 @@ const VehicleShowcase = () => {
                     <ChevronLeft size={18} /> Anterior
                   </button>
                   <span aria-live="polite" className="rv-tabular text-[#94A3B8]">
-                    {selected + 1} / {photos.length}
+                    {selected + 1} / {vehicle.photos.length}
                   </span>
                   <button type="button" onClick={() => changePhoto(1)} aria-label="Próxima foto">
                     Próxima <ChevronRight size={18} />
@@ -88,10 +264,10 @@ const VehicleShowcase = () => {
                 </div>
               </Dialog>
 
-              <div className="pc-vehicle-thumbnails" aria-label="Fotos do Leapmotor B03X">
-                {photos.map((item, index) => (
+              <div className="pc-vehicle-thumbnails" aria-label={`Fotos do ${vehicle.nome}`}>
+                {vehicle.photos.map((item, index) => (
                   <button
-                    key={item.label}
+                    key={`${vehicle.id}-${item.label}`}
                     type="button"
                     aria-pressed={selected === index}
                     onClick={() => setSelected(index)}
@@ -106,16 +282,14 @@ const VehicleShowcase = () => {
 
           <ScrollReveal delayMs={100}>
             <div className="pc-vehicle-overview">
-              <h3>Leapmotor B03X</h3>
-              <p className="pc-vehicle-meta">100% Elétrico · Automático · SUV compacto (bateria LFP 53 kWh)</p>
-              <p className="pc-vehicle-description">
-                Posição de dirigir elevada, cabine de piso plano com teto panorâmico e recarga rápida DC para rodar
-                mais horas nos aplicativos com conforto de SUV.
-              </p>
+              <h3>{vehicle.nome}</h3>
+              <p className="pc-vehicle-meta">{vehicle.meta}</p>
+              <p className="pc-vehicle-description">{vehicle.descricao}</p>
               <div className="pc-vehicle-price">
                 <span>Planos de ref. a partir de</span>
                 <strong>
-                  R$ {MENOR_PRECO_SEMANAL.toLocaleString('pt-BR')}<small>/semana</small>
+                  R$ {MENOR_PRECO_SEMANAL.toLocaleString('pt-BR')}
+                  <small>/semana</small>
                 </strong>
               </div>
               <a href="#planos" className="pc-primary-link">
@@ -130,8 +304,8 @@ const VehicleShowcase = () => {
 
         <ScrollReveal delayMs={140}>
           <ul className="pc-vehicle-specs">
-            {specs.map(({ icon: Icon, value, text }) => (
-              <li key={value}>
+            {vehicle.specs.map(({ icon: Icon, value, text }) => (
+              <li key={`${vehicle.id}-${text}`}>
                 <Icon aria-hidden="true" />
                 <div>
                   <strong>{value}</strong>
@@ -140,10 +314,7 @@ const VehicleShowcase = () => {
               </li>
             ))}
           </ul>
-          <p className="pc-vehicle-credit">
-            Imagens ilustrativas do Leapmotor B03X (especificações de referência global — versão 53 kWh). Acabamentos,
-            autonomia homologada no Brasil e equipamentos podem variar conforme a versão entregue.
-          </p>
+          <p className="pc-vehicle-credit">{vehicle.credit}</p>
         </ScrollReveal>
       </div>
     </section>

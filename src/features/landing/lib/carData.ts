@@ -44,9 +44,31 @@ export const IPVA_ALIQUOTA_PR = 0.019; // Alíquota geral IPVA Paraná 2026 (1,9
 export const LICENCIAMENTO_ANUAL_PR = 95; // Licenciamento anual PR aproximado
 export const FATOR_CONSUMO_APP = 0.88; // Uso real em app (AC ligado + trânsito urbano ≈ -12% vs Inmetro)
 
+export interface ModeloEletrico {
+  id: 'b03x' | 'aion-ut';
+  nome: string;
+  nomeCurto: string;
+  categoria: string;
+  bateriaKwh: number;
+  autonomiaLabel: string;
+  autonomiaKm: number;
+  tempoCarregamento: string;
+  potencia: string;
+  consumoKwhKm: number; // Consumo estimado na tomada (uso urbano app + AC + perdas de recarga)
+  recargaPadraoKwh: number; // 15%→85% (70% da bateria) para valorizar recargas grátis dos planos
+  valorReferencia: number;
+  premissaResumo: string;
+  precoBase: number;
+  disponivel: boolean;
+}
+
 export const B03X_CONSUMO_KWH_KM = 0.155; // 15,5 kWh/100km na tomada (Leapmotor B03X 53 kWh + perdas recarga + AC urbano)
 export const B03X_RECARGA_PADRAO_KWH = 37; // 15%→85% (70% de 53 kWh) para valorizar recargas grátis dos planos
 export const B03X_VALOR_REFERENCIA = 150000; // Estimativa de referência de mercado Brasil (SUV elétrico compacto)
+
+export const AION_UT_CONSUMO_KWH_KM = 0.165; // 16,5 kWh/100km na tomada (GAC AION UT Elite 60 kWh + perdas recarga + AC urbano)
+export const AION_UT_RECARGA_PADRAO_KWH = 42; // 15%→85% (70% de 60 kWh) para valorizar recargas grátis dos planos
+export const AION_UT_VALOR_REFERENCIA = 139900;
 
 export const FRANQUIA_COMBUSTAO_KM_MES = 5000; // Franquia padrão de locadoras a combustão (Zarp/Movida)
 export const EXCEDENTE_COMBUSTAO_RS_KM = 0.5; // Taxa média por km excedente acima de 5.000 km/mês
@@ -191,15 +213,39 @@ export const MENOR_PRECO_SEMANAL = Math.min(...planos.map((p) => p.preco));
 export const DATA_REFERENCIA_PREMISSAS = 'Abr/2026';
 
 
-export const modelos = [
+export const modelos: ModeloEletrico[] = [
   {
-    id: 1,
+    id: 'b03x',
     nome: 'Leapmotor B03X',
-    imagem: '/b03x-hero.jpg',
-    autonomia: 382,
+    nomeCurto: 'Leapmotor B03X',
+    categoria: 'SUV compacto',
+    bateriaKwh: 53,
+    autonomiaLabel: 'até 382 km WLTP',
+    autonomiaKm: 382,
     tempoCarregamento: '30→80% em ~16 min (carga rápida DC)',
     potencia: '197 cv',
-    precoBase: 1300,
+    consumoKwhKm: B03X_CONSUMO_KWH_KM,
+    recargaPadraoKwh: B03X_RECARGA_PADRAO_KWH,
+    valorReferencia: B03X_VALOR_REFERENCIA,
+    premissaResumo: '15,5 kWh/100 km na tomada (estimativa; bateria LFP 53 kWh / até 382 km WLTP)',
+    precoBase: MENOR_PRECO_SEMANAL,
+    disponivel: true,
+  },
+  {
+    id: 'aion-ut',
+    nome: 'GAC AION UT Elite',
+    nomeCurto: 'AION UT Elite',
+    categoria: 'Hatch médio',
+    bateriaKwh: 60,
+    autonomiaLabel: '310 km Inmetro',
+    autonomiaKm: 310,
+    tempoCarregamento: '30→80% em 24 min (carga rápida DC)',
+    potencia: '204 cv',
+    consumoKwhKm: AION_UT_CONSUMO_KWH_KM,
+    recargaPadraoKwh: AION_UT_RECARGA_PADRAO_KWH,
+    valorReferencia: AION_UT_VALOR_REFERENCIA,
+    premissaResumo: '16,5 kWh/100 km na tomada (estimativa; Inmetro 60 kWh / 310 km)',
+    precoBase: MENOR_PRECO_SEMANAL,
     disponivel: true,
   },
 ];
@@ -221,6 +267,7 @@ export interface OpcoesCalculoEconomia {
   perfilRecarga?: PerfilRecarga;
   modoProprio?: ModoCompraProprio;
   custoKwhCustom?: number;
+  modeloEletrico?: ModeloEletrico;
 }
 
 export const calcularEconomia = (
@@ -283,10 +330,11 @@ export const calcularEconomia = (
   const totalAlugadoCombustao = aluguelCombustaoMensal + gastoCombustivel;
 
   // === 3. ELÉTRICO RODAVOLT (100% desembolso real, já aplicando recargas grátis do plano) ===
+  const modeloEletrico = opcoes.modeloEletrico ?? modelos[0];
   const custoKwhUsado = opcoes.custoKwhCustom ?? perfisRecarga[perfilRecarga].custoKwh;
   const aluguelMensal = planoSelecionado.preco * SEMANAS_POR_MES;
-  const energiaBruta = kmMensal * B03X_CONSUMO_KWH_KM * custoKwhUsado;
-  const descontoRecargasGratis = planoSelecionado.recargasGratisMes * B03X_RECARGA_PADRAO_KWH * custoKwhUsado;
+  const energiaBruta = kmMensal * modeloEletrico.consumoKwhKm * custoKwhUsado;
+  const descontoRecargasGratis = planoSelecionado.recargasGratisMes * modeloEletrico.recargaPadraoKwh * custoKwhUsado;
   const gastoEletricidade = Math.max(0, energiaBruta - descontoRecargasGratis);
   const totalAluguel = aluguelMensal + gastoEletricidade;
 

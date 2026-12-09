@@ -21,7 +21,7 @@ const phases = [
   },
   {
     n: '4',
-    t: 'Retirada do Leapmotor B03X',
+    t: 'Retirada do seu elétrico',
     d: 'Fazemos a vistoria do carro junto com você, passamos um treino rápido de recarga e você já sai rodando.',
     meta: 'Vistoria completa · Treino de recarga',
   },
