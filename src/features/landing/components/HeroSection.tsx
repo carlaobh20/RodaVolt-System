@@ -1,5 +1,5 @@
 import { Gauge, Volume2, Zap, ArrowRight, BarChart3 } from 'lucide-react';
-import aionHero from '../assets/aion-ut-hero.jpg';
+import b03xHero from '../assets/b03x-hero.jpg';
 import { MENOR_PRECO_SEMANAL } from '../lib/carData';
 import ElectricHeroCanvas from './ElectricHeroCanvas';
 
@@ -10,7 +10,7 @@ const HeroSection = () => {
   };
 
   const highlights = [
-    { icon: Gauge, label: 'Autonomia de 310 km' },
+    { icon: Gauge, label: 'Até 382 km (WLTP)' },
     { icon: Volume2, label: 'Condução silenciosa' },
     { icon: Zap, label: '100% elétrico' },
   ];
@@ -21,11 +21,11 @@ const HeroSection = () => {
       <ElectricHeroCanvas />
 
       {/* Hero Vehicle Backdrop */}
-      <div className="pc-hero-image absolute inset-y-0 right-0 w-full lg:w-[64%] z-0">
+      <div className="pc-hero-image absolute inset-y-0 right-0 w-full lg:w-[66%] z-0">
         <img
-          src={aionHero}
-          alt="AION UT - Carro elétrico RodaVolt"
-          className="w-full h-full object-cover [mask-image:linear-gradient(90deg,transparent,#000_28%)] [-webkit-mask-image:linear-gradient(90deg,transparent,#000_28%)]"
+          src={b03xHero}
+          alt="Leapmotor B03X branco - SUV elétrico RodaVolt"
+          className="w-full h-full object-cover object-[46%_54%] [mask-image:linear-gradient(90deg,transparent,#000_20%)] [-webkit-mask-image:linear-gradient(90deg,transparent,#000_20%)]"
           loading="eager"
         />
       </div>
@@ -42,7 +42,7 @@ const HeroSection = () => {
         className="absolute inset-0 z-[2] pointer-events-none"
         style={{
           background:
-            'linear-gradient(90deg, #040812 20%, rgba(4, 8, 18, 0.84) 46%, rgba(4, 8, 18, 0.28) 74%, rgba(4, 8, 18, 0.08) 100%)',
+            'linear-gradient(90deg, #040812 18%, rgba(4, 8, 18, 0.80) 42%, rgba(4, 8, 18, 0.14) 64%, rgba(4, 8, 18, 0.04) 100%)',
         }}
       />
 
@@ -55,7 +55,7 @@ const HeroSection = () => {
           </h1>
 
           <p className="text-[16.5px] sm:text-[18px] text-[#B8C9E0] mt-6 max-w-[46ch] leading-relaxed">
-            O AION UT Elite chega revisado e segurado para rodar no Uber, 99 e InDrive sem financiamento, manutenção
+            O Leapmotor B03X chega revisado e segurado para rodar no Uber, 99 e InDrive sem financiamento, manutenção
             preventiva ou capital travado.
           </p>
 

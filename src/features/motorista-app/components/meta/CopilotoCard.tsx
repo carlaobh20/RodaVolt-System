@@ -34,9 +34,9 @@ const BORDA_SEMAFORO: Record<ClassificacaoCorrida, string> = {
 const APPS_RAPIDOS = ['Uber', '99', 'inDrive', 'Particular'] as const;
 
 // Custo energético de referência quando o motorista ainda não registrou recargas nem há ficha no veículo
-// (AION UT Elite est. 16,5 kWh/100km × recarga mista R$ 1,30/kWh).
-const ENERGIA_REFERENCIA_POR_KM = 0.2145;
-const CONSUMO_REFERENCIA_KWH_100KM = 16.5;
+// (Leapmotor B03X est. 15,5 kWh/100km × recarga mista R$ 1,30/kWh).
+const ENERGIA_REFERENCIA_POR_KM = 0.2015;
+const CONSUMO_REFERENCIA_KWH_100KM = 15.5;
 
 type PresetCopiloto = {
   id: string;

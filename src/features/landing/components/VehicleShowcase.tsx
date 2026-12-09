@@ -2,25 +2,25 @@ import { useState, useEffect } from 'react';
 import { Gauge, Zap, Rocket, BatteryCharging, Users, ArrowRight, Maximize2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Dialog } from '@/shared/components/ui/dialog';
 import { MENOR_PRECO_SEMANAL } from '../lib/carData';
-import exterior from '../assets/aion-ut-hero.jpg';
-import painel from '../assets/aion-ut/painel.jpg';
-import espaco from '../assets/aion-ut/espaco.jpg';
-import teto from '../assets/aion-ut/teto.jpg';
+import frente from '../assets/b03x-hero.jpg';
+import traseira from '../assets/b03x/traseira.jpg';
+import painel from '../assets/b03x/painel.jpg';
+import espaco from '../assets/b03x/espaco.jpg';
 import ScrollReveal from './ScrollReveal';
 
 const photos = [
-  { src: exterior, label: 'Exterior', alt: 'AION UT visto de frente e de lado' },
-  { src: painel, label: 'Painel', alt: 'Painel e central multimídia do AION UT' },
-  { src: espaco, label: 'Espaço interno', alt: 'Bancos traseiros e espaço para passageiros do AION UT' },
-  { src: teto, label: 'Teto panorâmico', alt: 'Vista interna do teto panorâmico do AION UT' },
+  { src: frente, label: 'Frente', alt: 'Leapmotor B03X branco visto de frente e de lado com placa RodaVolt' },
+  { src: traseira, label: 'Traseira', alt: 'Leapmotor B03X branco visto de traseira e lateral com placa RodaVolt' },
+  { src: painel, label: 'Painel', alt: 'Painel digital e central multimídia do Leapmotor B03X' },
+  { src: espaco, label: 'Espaço e teto', alt: 'Bancos traseiros amplos e teto panorâmico do Leapmotor B03X' },
 ];
 
 const specs = [
-  { icon: Gauge, value: '310 km', text: 'Autonomia (Inmetro)' },
-  { icon: Zap, value: '60 kWh', text: 'Bateria LFP' },
-  { icon: Rocket, value: '204 cv', text: '0–100 em 7,3 s' },
-  { icon: BatteryCharging, value: '24 min', text: '30→80% carga rápida DC' },
-  { icon: Users, value: '340 L', text: 'Porta-malas · 5 lugares' },
+  { icon: Gauge, value: 'Até 382 km', text: 'Autonomia (WLTP)' },
+  { icon: Zap, value: '53 kWh', text: 'Bateria LFP (CTC 2.0)' },
+  { icon: Rocket, value: '197 cv', text: '0–100 em 8,6 s' },
+  { icon: BatteryCharging, value: '~16 min', text: '30→80% carga rápida DC' },
+  { icon: Users, value: '405 L', text: 'Porta-malas · 5 lugares' },
 ];
 
 const VehicleShowcase = () => {
@@ -47,8 +47,8 @@ const VehicleShowcase = () => {
       <div className="pc-shell">
         <ScrollReveal>
           <div className="pc-vehicle-heading">
-            <h2>AION UT Elite, por dentro e por fora.</h2>
-            <p>Explore o espaço, o painel digital e os detalhes do carro elétrico que acompanha seu turno.</p>
+            <h2>Leapmotor B03X, por dentro e por fora.</h2>
+            <p>Explore o design branco limpo, o painel digital e o espaço de SUV compacto pensado para o seu turno.</p>
           </div>
         </ScrollReveal>
 
@@ -57,7 +57,7 @@ const VehicleShowcase = () => {
             <div className="pc-vehicle-gallery">
               <button
                 type="button"
-                className={`pc-vehicle-main ${selected === 0 ? 'is-exterior' : ''}`}
+                className={`pc-vehicle-main ${selected <= 1 ? 'is-exterior' : ''}`}
                 aria-label={`Ampliar foto: ${photo.label}`}
                 onClick={() => setGalleryOpen(true)}
               >
@@ -70,7 +70,7 @@ const VehicleShowcase = () => {
               <Dialog
                 open={galleryOpen}
                 onOpenChange={setGalleryOpen}
-                title={`AION UT · ${photo.label}`}
+                title={`Leapmotor B03X · ${photo.label}`}
                 description="Use as setas para explorar as fotos. Escape fecha a galeria."
                 className="pc-vehicle-dialog"
               >
@@ -88,7 +88,7 @@ const VehicleShowcase = () => {
                 </div>
               </Dialog>
 
-              <div className="pc-vehicle-thumbnails" aria-label="Fotos do AION UT">
+              <div className="pc-vehicle-thumbnails" aria-label="Fotos do Leapmotor B03X">
                 {photos.map((item, index) => (
                   <button
                     key={item.label}
@@ -106,11 +106,11 @@ const VehicleShowcase = () => {
 
           <ScrollReveal delayMs={100}>
             <div className="pc-vehicle-overview">
-              <h3>AION UT Elite</h3>
-              <p className="pc-vehicle-meta">100% Elétrico · Automático · Hatch médio (versão Elite 60 kWh)</p>
+              <h3>Leapmotor B03X</h3>
+              <p className="pc-vehicle-meta">100% Elétrico · Automático · SUV compacto (bateria LFP 53 kWh)</p>
               <p className="pc-vehicle-description">
-                Cabine espaçosa para passageiros, torque instantâneo no trânsito urbano e recarga rápida para você
-                rodar mais horas com menos cansaço.
+                Posição de dirigir elevada, cabine de piso plano com teto panorâmico e recarga rápida DC para rodar
+                mais horas nos aplicativos com conforto de SUV.
               </p>
               <div className="pc-vehicle-price">
                 <span>Planos de ref. a partir de</span>
@@ -141,7 +141,8 @@ const VehicleShowcase = () => {
             ))}
           </ul>
           <p className="pc-vehicle-credit">
-            Imagens ilustrativas. Interior: divulgação GAC. Acabamentos e equipamentos podem variar conforme a versão.
+            Imagens ilustrativas do Leapmotor B03X (especificações de referência global — versão 53 kWh). Acabamentos,
+            autonomia homologada no Brasil e equipamentos podem variar conforme a versão entregue.
           </p>
         </ScrollReveal>
       </div>

@@ -652,7 +652,7 @@
 }
 
 .rodavolt-landing .pc-vehicle-main.is-exterior > img {
-  filter: saturate(0.84) contrast(1.04) brightness(0.95);
+  filter: contrast(1.02);
 }
 
 .rodavolt-landing .pc-gallery-expand {

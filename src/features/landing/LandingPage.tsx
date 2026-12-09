@@ -62,8 +62,8 @@ export function LandingPage() {
                   energia elétrica.
                 </p>
                 <p className="pc-estimate-note mt-4">
-                  Estimativa baseada em consumo urbano de app em Maringá/PR (ref. 16,5 kWh/100 km na tomada no AION UT
-                  Elite conforme o perfil de recarga escolhido; Inmetro 60 kWh / 310 km). Considera apenas
+                  Estimativa baseada em consumo urbano de app em Maringá/PR (ref. 15,5 kWh/100 km na tomada no Leapmotor
+                  B03X conforme o perfil de recarga escolhido; bateria LFP 53 kWh / até 382 km WLTP). Considera apenas
                   combustível/energia, sem incluir aluguel.
                 </p>
               </div>
