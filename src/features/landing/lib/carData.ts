@@ -134,12 +134,11 @@ export const planos: Plano[] = [
     recargasGratisMes: 0,
     destaque: 'MAIS PREMIUM',
     beneficios: [
-      'Carro 0 KM de fábrica',
+      'Carro 0 km de fábrica',
       'Fidelidade de 18 meses',
-      'Garantia total do fabricante',
-      'Assistência 24h incluída',
-      'Seguro completo incluído',
-      'Manutenção preventiva grátis',
+      'Garantia de fábrica',
+      'Seguro e manutenção preventiva inclusos',
+      'Caução e franquia definidos em contrato',
     ],
   },
   {
@@ -147,15 +146,13 @@ export const planos: Plano[] = [
     nome: '3 Meses',
     meses: 3,
     preco: 1500,
-    desconto: 12,
+    desconto: 11,
     recargasGratisMes: 0,
     beneficios: [
-      'Carro seminovo revisado',
-      'Garantia RodaVolt',
-      'Assistência 24h incluída',
-      'Seguro completo incluído',
-      'Manutenção incluída',
-      'Sem entrada',
+      'Fidelidade de 3 meses',
+      'Carro revisado e segurado',
+      'Manutenção preventiva inclusa',
+      'Caução de garantia no contrato',
     ],
   },
   {
@@ -163,16 +160,14 @@ export const planos: Plano[] = [
     nome: '6 Meses',
     meses: 6,
     preco: 1400,
-    desconto: 18,
+    desconto: 17,
     recargasGratisMes: 1,
-    destaque: 'MELHOR CUSTO-BENEFÍCIO',
+    destaque: 'RECOMENDADO',
     beneficios: [
-      'Carro seminovo revisado',
-      'Garantia RodaVolt',
-      'Assistência 24h incluída',
-      'Seguro completo incluído',
-      'Manutenção incluída',
-      'Bônus: 1 recarga grátis/mês',
+      'Fidelidade de 6 meses',
+      'Carro revisado e segurado',
+      'Manutenção preventiva inclusa',
+      'Bônus ref.: 1 recarga/mês (regras no contrato)',
     ],
   },
   {
@@ -180,19 +175,21 @@ export const planos: Plano[] = [
     nome: '12 Meses',
     meses: 12,
     preco: 1300,
-    desconto: 24,
+    desconto: 23,
     recargasGratisMes: 2,
-    destaque: 'MÁXIMA ECONOMIA',
+    destaque: 'MENOR SEMANAL',
     beneficios: [
-      'Carro seminovo revisado',
-      'Garantia RodaVolt',
-      'Assistência 24h incluída',
-      'Seguro completo incluído',
-      'Manutenção incluída',
-      'Bônus: 2 recargas grátis/mês',
+      'Fidelidade de 12 meses',
+      'Carro revisado e segurado',
+      'Manutenção preventiva inclusa',
+      'Bônus ref.: 2 recargas/mês (regras no contrato)',
     ],
   },
 ];
+
+export const MENOR_PRECO_SEMANAL = Math.min(...planos.map((p) => p.preco));
+export const DATA_REFERENCIA_PREMISSAS = 'Abr/2026';
+
 
 export const modelos = [
   {

@@ -81,7 +81,7 @@ export function PoliticasForm() {
             <button
               type="submit"
               disabled={salvar.isPending}
-              className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
+              className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-700 disabled:opacity-50"
             >
               {salvar.isPending ? 'Salvando…' : 'Salvar políticas'}
             </button>

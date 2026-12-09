@@ -1,5 +1,6 @@
 import { Gauge, Volume2, Zap, ArrowRight, BarChart3 } from 'lucide-react';
 import aionHero from '../assets/aion-ut-hero.jpg';
+import { MENOR_PRECO_SEMANAL } from '../lib/carData';
 import ElectricHeroCanvas from './ElectricHeroCanvas';
 
 const HeroSection = () => {
@@ -54,8 +55,8 @@ const HeroSection = () => {
           </h1>
 
           <p className="text-[16.5px] sm:text-[18px] text-[#B8C9E0] mt-6 max-w-[46ch] leading-relaxed">
-            O AION UT chega zero, segurado e revisado para rodar no Uber, 99 e InDrive sem financiamento, manutenção ou
-            capital travado.
+            O AION UT Elite chega revisado e segurado para rodar no Uber, 99 e InDrive sem financiamento, manutenção
+            preventiva ou capital travado.
           </p>
 
           <div className="flex flex-wrap gap-7 mt-8">
@@ -88,9 +89,10 @@ const HeroSection = () => {
               <Zap className="w-5 h-5" />
             </div>
             <div>
-              <span className="block text-[12px] text-[#94A3B8] font-medium">Planos a partir de</span>
+              <span className="block text-[12px] text-[#94A3B8] font-medium">Planos de ref. a partir de</span>
               <span className="rv-tabular text-2xl sm:text-3xl font-bold text-white leading-tight">
-                R$ 1.300<span className="text-sm text-[#7DD3FC] font-semibold">/sem</span>
+                R$ {MENOR_PRECO_SEMANAL.toLocaleString('pt-BR')}
+                <span className="text-sm text-[#7DD3FC] font-semibold">/sem</span>
               </span>
             </div>
           </div>

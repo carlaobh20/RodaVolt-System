@@ -9,7 +9,7 @@ export function useCurrentUsuario() {
   return useQuery({
     queryKey: ['usuarios', 'me'],
     queryFn: async (): Promise<Usuario | null> => {
-      if (isDevDemoSessionActive()) return DEV_DEMO_USUARIO;
+      if (import.meta.env.DEV && isDevDemoSessionActive()) return DEV_DEMO_USUARIO;
 
       const { data: authData, error: authError } = await supabase.auth.getUser();
       if (authError) throw authError;

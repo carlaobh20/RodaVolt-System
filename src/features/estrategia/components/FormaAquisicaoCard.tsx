@@ -89,7 +89,7 @@ export function FormaAquisicaoCard({ valor, onChange }: { valor: CenarioSimulaca
                   type="button"
                   onClick={() => mudarForma(f)}
                   className={`rounded px-2 py-1 text-xs font-medium transition-colors ${
-                    valor.forma_aquisicao === f ? 'bg-emerald-600 text-white' : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800'
+                    valor.forma_aquisicao === f ? 'bg-brand-600 text-white' : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800'
                   }`}
                 >
                   {LABEL_FORMA_AQUISICAO[f]}

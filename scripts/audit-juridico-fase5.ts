@@ -6,7 +6,7 @@
 // Rodar: npx tsx --tsconfig tsconfig.app.json scripts/audit-juridico-fase5.ts
 import fs from 'node:fs';
 import path from 'node:path';
-import { renderarCorpo, resolverCondicionais, extrairVariaveis, variaveisFaltando } from '../src/features/contracts/juridico/lib';
+import { renderarCorpo, extrairVariaveis, variaveisFaltando } from '../src/features/contracts/juridico/lib';
 import { CATALOGO_VARIAVEIS, variaveisSemCatalogo } from '../src/features/contracts/juridico/variaveisCatalogo';
 import { extrairCorpoDaMinuta } from '../src/features/contracts/juridico/minutaLib';
 import { montarSnapshot } from '../src/features/contracts/juridico/validacao';

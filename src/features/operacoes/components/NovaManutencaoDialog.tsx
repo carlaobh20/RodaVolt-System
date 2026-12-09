@@ -88,14 +88,14 @@ export function NovaManutencaoDialog({
           <button
             type="button"
             onClick={() => setJaRealizada(true)}
-            className={`flex-1 rounded-md py-1.5 text-sm font-medium transition-colors ${jaRealizada ? 'bg-emerald-600 text-white' : 'text-neutral-500'}`}
+            className={`flex-1 rounded-md py-1.5 text-sm font-medium transition-colors ${jaRealizada ? 'bg-brand-600 text-white' : 'text-neutral-500'}`}
           >
             Já realizada
           </button>
           <button
             type="button"
             onClick={() => setJaRealizada(false)}
-            className={`flex-1 rounded-md py-1.5 text-sm font-medium transition-colors ${!jaRealizada ? 'bg-emerald-600 text-white' : 'text-neutral-500'}`}
+            className={`flex-1 rounded-md py-1.5 text-sm font-medium transition-colors ${!jaRealizada ? 'bg-brand-600 text-white' : 'text-neutral-500'}`}
           >
             Agendar para depois
           </button>

@@ -12,8 +12,12 @@ const faqs = [
     a: 'A aprovação é feita 100% online, com análise de documentos, perfil e histórico como motorista de aplicativo.',
   },
   {
+    q: 'Como funciona a caução de garantia?',
+    a: 'Todo contrato possui caução de garantia devolvida ao final da locação conforme as condições de entrega do veículo. O valor exato é informado junto com o plano escolhido antes da assinatura.',
+  },
+  {
     q: 'Qual a quilometragem mensal?',
-    a: 'A franquia depende do plano contratado. Nossa equipe apresenta todas as condições antes da assinatura, adequadas à sua rotina real.',
+    a: 'A franquia depende do plano contratado. Nossa equipe apresenta todas as condições — incluindo eventual excedente — antes da assinatura.',
   },
   {
     q: 'Posso alugar para trabalhar em outras plataformas?',

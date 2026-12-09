@@ -53,7 +53,7 @@ export function RedefinirSenhaPage() {
             <p className="text-sm text-neutral-600 dark:text-neutral-300">
               Este link de recuperação é inválido ou já expirou. Peça um novo na tela de recuperação de senha.
             </p>
-            <Link to="/recuperar-senha" className="block text-sm text-emerald-600 hover:underline">
+            <Link to="/recuperar-senha" className="block text-sm text-brand-600 hover:underline">
               Pedir um novo link
             </Link>
           </>

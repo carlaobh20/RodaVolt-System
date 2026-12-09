@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Gauge, Zap, Rocket, BatteryCharging, Users, ArrowRight, Maximize2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Dialog } from '@/shared/components/ui/dialog';
+import { MENOR_PRECO_SEMANAL } from '../lib/carData';
 import exterior from '../assets/aion-ut-hero.jpg';
 import painel from '../assets/aion-ut/painel.jpg';
 import espaco from '../assets/aion-ut/espaco.jpg';
@@ -46,7 +47,7 @@ const VehicleShowcase = () => {
       <div className="pc-shell">
         <ScrollReveal>
           <div className="pc-vehicle-heading">
-            <h2>AION UT, por dentro e por fora.</h2>
+            <h2>AION UT Elite, por dentro e por fora.</h2>
             <p>Explore o espaço, o painel digital e os detalhes do carro elétrico que acompanha seu turno.</p>
           </div>
         </ScrollReveal>
@@ -105,16 +106,16 @@ const VehicleShowcase = () => {
 
           <ScrollReveal delayMs={100}>
             <div className="pc-vehicle-overview">
-              <h3>AION UT</h3>
-              <p className="pc-vehicle-meta">100% Elétrico · Automático · Hatch médio</p>
+              <h3>AION UT Elite</h3>
+              <p className="pc-vehicle-meta">100% Elétrico · Automático · Hatch médio (versão Elite 60 kWh)</p>
               <p className="pc-vehicle-description">
                 Cabine espaçosa para passageiros, torque instantâneo no trânsito urbano e recarga rápida para você
                 rodar mais horas com menos cansaço.
               </p>
               <div className="pc-vehicle-price">
-                <span>Planos a partir de</span>
+                <span>Planos de ref. a partir de</span>
                 <strong>
-                  R$ 1.300<small>/semana</small>
+                  R$ {MENOR_PRECO_SEMANAL.toLocaleString('pt-BR')}<small>/semana</small>
                 </strong>
               </div>
               <a href="#planos" className="pc-primary-link">

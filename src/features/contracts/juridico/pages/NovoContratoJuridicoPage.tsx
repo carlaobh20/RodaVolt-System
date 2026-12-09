@@ -242,7 +242,7 @@ export function NovoContratoJuridicoPage() {
             className={cn(
               'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
               i === etapa
-                ? 'bg-emerald-600 text-white'
+                ? 'bg-brand-600 text-white'
                 : i < etapa
                   ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300'
                   : 'bg-neutral-100 text-neutral-400 dark:bg-neutral-800',
@@ -454,7 +454,7 @@ export function NovoContratoJuridicoPage() {
             {(templatesQuery.data ?? []).filter((t) => t.status === 'publicado').length === 0 && (
               <div className="md:col-span-2 rounded-lg border border-dashed border-neutral-300 p-6 text-sm text-neutral-500 dark:border-neutral-700">
                 Nenhum template publicado.{' '}
-                <Link to="/juridico/templates" className="font-medium text-emerald-600 hover:underline">
+                <Link to="/juridico/templates" className="font-medium text-brand-600 hover:underline">
                   Crie o Contrato Master em Templates
                 </Link>{' '}
                 e publique-o para poder gerar contratos.

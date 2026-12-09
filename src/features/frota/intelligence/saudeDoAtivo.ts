@@ -106,10 +106,10 @@ function calcularCategoriaManutencao(manutencoes: Pick<Manutencao, 'status_execu
   return { categoria: 'manutencao', label: 'Manutenção', score: 90, motivos: ['Nenhuma manutenção agendada em atraso.'] };
 }
 
-// Judgment call documentado (Palpite): 20.000 km/ano é a referência usada aqui pra "uso normal"
-// de um veículo de locação — não é um número oficial, é um limiar arbitrário mas razoável.
-// Ajustável sem mudar a assinatura da função.
-const KM_ESPERADO_POR_ANO = 20000;
+// Referência operacional para frota de aplicativo (~5.000 km/mês = 60.000 km/ano).
+// Substituiu o valor antigo de carro particular (20.000 km/ano), que derrubava a nota
+// de qualquer veículo rodando em Uber/99.
+const KM_ESPERADO_POR_ANO = 60000;
 
 function calcularCategoriaQuilometragem(quilometragem: number, idadeAnos: number): CategoriaSaudeAtivoResult {
   const esperado = Math.max(1, idadeAnos) * KM_ESPERADO_POR_ANO;

@@ -82,7 +82,7 @@ const COLUNAS_MEU_CONTRATO = [
 ].join(', ');
 
 export async function listMeusContratos(): Promise<MeuContrato[]> {
-  if (isDevDemoSessionActive()) return devDemoListMeusContratos();
+  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoListMeusContratos();
   const { data, error } = await supabase
     .from('contratos')
     .select(COLUNAS_MEU_CONTRATO)

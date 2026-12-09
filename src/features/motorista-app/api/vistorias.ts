@@ -31,7 +31,7 @@ export type MinhaVistoriaItem = {
 };
 
 export async function listMinhasVistorias(): Promise<MinhaVistoria[]> {
-  if (isDevDemoSessionActive()) return devDemoListMinhasVistorias();
+  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoListMinhasVistorias();
   const { data, error } = await supabase
     .from('checklists')
     .select('id, titulo, tipo, status, odometro_km, carga_pct, observacoes, assinatura_url, contrato_id, concluido_em, criado_em')
@@ -41,7 +41,7 @@ export async function listMinhasVistorias(): Promise<MinhaVistoria[]> {
 }
 
 export async function listItensDaVistoria(checklistId: string): Promise<MinhaVistoriaItem[]> {
-  if (isDevDemoSessionActive()) return devDemoListItensDaVistoria(checklistId);
+  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoListItensDaVistoria(checklistId);
   const { data, error } = await supabase
     .from('checklist_itens')
     .select('id, descricao, aplicavel, observacao, foto_url')

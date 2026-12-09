@@ -2,10 +2,10 @@ import { Shield, Clock, Wallet, RefreshCw } from 'lucide-react';
 import ScrollReveal from './ScrollReveal';
 
 const items = [
-  { icon: Shield, t: 'Seguro completo', d: 'Proteção total durante toda a locação' },
-  { icon: Clock, t: 'Assistência 24h', d: 'Suporte rápido a qualquer hora' },
-  { icon: Wallet, t: 'Sem taxas ocultas', d: 'Transparência do contrato ao pagamento' },
-  { icon: RefreshCw, t: 'Cancelamento fácil', d: 'Flexibilidade para trocar de plano' },
+  { icon: Shield, t: 'Seguro incluso', d: 'Cobertura e franquia detalhadas na apólice e contrato' },
+  { icon: Clock, t: 'Suporte operacional', d: 'Atendimento dedicado e guincho conforme plano' },
+  { icon: Wallet, t: 'Regras no papel', d: 'Semanal, caução e franquia de km claros antes de assinar' },
+  { icon: RefreshCw, t: 'Planos por prazo', d: 'Opções de 3 a 18 meses com condições de troca definidas' },
 ];
 
 const TrustStrip = () => (

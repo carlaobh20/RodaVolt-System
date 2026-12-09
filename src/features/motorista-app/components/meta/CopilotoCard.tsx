@@ -33,8 +33,10 @@ const BORDA_SEMAFORO: Record<ClassificacaoCorrida, string> = {
 
 const APPS_RAPIDOS = ['Uber', '99', 'inDrive', 'Particular'] as const;
 
-// Custo energético de referência do AION UT em recarga mista PR (16,5 kWh/100km × R$ 1,30/kWh)
-const ENERGIA_MISTA_POR_KM = 0.2145;
+// Custo energético de referência quando o motorista ainda não registrou recargas nem há ficha no veículo
+// (AION UT Elite est. 16,5 kWh/100km × recarga mista R$ 1,30/kWh).
+const ENERGIA_REFERENCIA_POR_KM = 0.2145;
+const CONSUMO_REFERENCIA_KWH_100KM = 16.5;
 
 type PresetCopiloto = {
   id: string;
@@ -46,10 +48,10 @@ type PresetCopiloto = {
   limiar_rph_ruim: number;
 };
 
-const PRESETS_MARINGA_PR: PresetCopiloto[] = [
+const PRESETS_SUGESTAO_INICIAL: PresetCopiloto[] = [
   {
     id: 'comfort',
-    nome: 'Comfort / Seletivo',
+    nome: 'Seletivo / Comfort',
     subtitulo: '≥ R$ 2,20/km · ≥ R$ 48/h',
     limiar_rpkm_bom: 2.2,
     limiar_rpkm_ruim: 1.5,
@@ -58,7 +60,7 @@ const PRESETS_MARINGA_PR: PresetCopiloto[] = [
   },
   {
     id: 'equilibrado',
-    nome: 'Equilibrado PR',
+    nome: 'Equilibrado',
     subtitulo: '≥ R$ 1,80/km · ≥ R$ 40/h',
     limiar_rpkm_bom: 1.8,
     limiar_rpkm_ruim: 1.25,
@@ -87,6 +89,9 @@ export function CopilotoCard({
   copilotoAtivo,
   hojeCockpit,
   mediaHistoricaRph,
+  custoPorKmRegistrado = null,
+  rsPorKwhRegistrado = null,
+  consumoFichaKwh100km = null,
   onRegistrar,
   salvando,
   onSalvarConfig,
@@ -102,6 +107,9 @@ export function CopilotoCard({
   copilotoAtivo: boolean;
   hojeCockpit: MetaHojeCockpit;
   mediaHistoricaRph: number | null;
+  custoPorKmRegistrado?: number | null;
+  rsPorKwhRegistrado?: number | null;
+  consumoFichaKwh100km?: number | null;
   onRegistrar: (c: { valor: number; km_estimado: number | null; duracao_estimada_min: number | null; app: string | null; classificacao: ClassificacaoCorrida | null }) => void;
   salvando: boolean;
   onSalvarConfig: (patch: {
@@ -160,7 +168,33 @@ export function CopilotoCard({
     return avaliarCorrida({ valor, kmEstimado: kmNum, duracaoEstimadaMin: minNum }, configCopiloto);
   }, [valor, kmNum, minNum, configCopiloto]);
 
-  const energiaEstimada = kmNum != null && kmNum > 0 ? kmNum * ENERGIA_MISTA_POR_KM : null;
+  // Hierarquia transparente do custo/km de energia:
+  // 1) custo/km real dos últimos 30d (recargas ÷ km registrados),
+  // 2) R$/kWh das recargas registradas × consumo do carro (ficha ou ref. 16,5 kWh/100km),
+  // 3) referência explícita (16,5 kWh/100km × R$ 1,30/kWh) até o motorista registrar recargas.
+  const energiaBase = useMemo(() => {
+    if (custoPorKmRegistrado != null && custoPorKmRegistrado > 0) {
+      return {
+        porKm: custoPorKmRegistrado,
+        origem: `sua média registrada 30d (${formatBRL(custoPorKmRegistrado)}/km)`,
+      };
+    }
+    if (rsPorKwhRegistrado != null && rsPorKwhRegistrado > 0) {
+      const kwh100 = consumoFichaKwh100km != null && consumoFichaKwh100km > 0 ? consumoFichaKwh100km : CONSUMO_REFERENCIA_KWH_100KM;
+      const porKm = (kwh100 / 100) * rsPorKwhRegistrado;
+      return {
+        porKm,
+        origem: `seu R$/kWh registrado (${formatBRL(rsPorKwhRegistrado)}/kWh × ${String(kwh100).replace('.', ',')} kWh/100km)`,
+      };
+    }
+    return {
+      porKm: ENERGIA_REFERENCIA_POR_KM,
+      origem: 'referência inicial (16,5 kWh/100km · R$ 1,30/kWh — registre recargas para usar seu custo real)',
+    };
+  }, [custoPorKmRegistrado, rsPorKwhRegistrado, consumoFichaKwh100km]);
+
+  const energiaEstimada = kmNum != null && kmNum > 0 ? kmNum * energiaBase.porKm : null;
+  const liquidoEstimado = valor != null && energiaEstimada != null ? Math.max(0, valor - energiaEstimada) : null;
 
   const aplicarPreset = (p: PresetCopiloto) => {
     setCf({
@@ -245,10 +279,10 @@ export function CopilotoCard({
         <div className="mt-2.5 rounded-xl border border-brand-200 bg-brand-50/60 p-3">
           <p className="flex items-center gap-1 text-[11px] font-semibold text-brand-800">
             <Sparkles className="h-3.5 w-3.5 text-brand-600" aria-hidden />
-            Ative o semáforo em 1 toque (referência Maringá/PR):
+            Ative o semáforo em 1 toque (sugestão inicial — ajuste depois):
           </p>
           <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-            {PRESETS_MARINGA_PR.map((p) => (
+            {PRESETS_SUGESTAO_INICIAL.map((p) => (
               <button
                 key={p.id}
                 type="button"
@@ -368,7 +402,9 @@ export function CopilotoCard({
             ))}
             {energiaEstimada != null && (
               <p className="text-[10px] text-neutral-500">
-                Energia estimada (AION UT · recarga mista R$ 1,30/kWh): {formatBRL(energiaEstimada)}.
+                Energia estimada: {formatBRL(energiaEstimada)}
+                {liquidoEstimado != null ? ` · líq. aprox. ${formatBRL(liquidoEstimado)}` : ''} — base:{' '}
+                {energiaBase.origem}.
               </p>
             )}
           </div>
@@ -403,9 +439,9 @@ export function CopilotoCard({
       {mostrarConfig && (
         <div className="mt-2 space-y-2.5 rounded-xl border border-neutral-200 bg-neutral-50/70 p-3">
           <div>
-            <p className="text-[11px] font-semibold text-neutral-700">Presets rápidos (Maringá/PR):</p>
+            <p className="text-[11px] font-semibold text-neutral-700">Sugestões iniciais (você pode editar abaixo):</p>
             <div className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-              {PRESETS_MARINGA_PR.map((p) => (
+              {PRESETS_SUGESTAO_INICIAL.map((p) => (
                 <button
                   key={p.id}
                   type="button"

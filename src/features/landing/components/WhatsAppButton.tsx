@@ -1,12 +1,11 @@
 import { MessageCircle } from 'lucide-react';
+import { linkWhatsApp } from '@/config/empresa';
 
-// TODO(Carlos): número de WhatsApp é placeholder do site original — troque pelo
-// número real de contato do negócio antes de publicar esta página.
-const WHATSAPP_NUMBER_PLACEHOLDER = '5511999999999';
-
+// Botão flutuante de WhatsApp. Só aparece quando o número oficial está configurado
+// (VITE_EMPRESA_WHATSAPP) — nunca aponta para um número de exemplo.
 const WhatsAppButton = () => {
-  const message = encodeURIComponent('Olá! Gostaria de saber mais sobre o aluguel de carros elétricos da RodaVolt.');
-  const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER_PLACEHOLDER}?text=${message}`;
+  const whatsappUrl = linkWhatsApp();
+  if (!whatsappUrl) return null;
 
   return (
     <a

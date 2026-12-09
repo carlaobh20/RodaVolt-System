@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import rodavoltLogoOfficial from '../assets/rodavolt-logo-official.png';
+import { empresa, linkWhatsApp, whatsappFormatado } from '@/config/empresa';
 
-const WHATSAPP_URL =
-  'https://wa.me/5511999999999?text=Ol%C3%A1!%20Gostaria%20de%20saber%20mais%20sobre%20o%20aluguel%20de%20carros%20el%C3%A9tricos%20da%20RodaVolt.';
+const WHATSAPP_URL = linkWhatsApp();
 
 interface FooterLinkItem {
   label: string;
@@ -27,7 +27,7 @@ const cols: { h: string; items: FooterLinkItem[] }[] = [
     items: [
       { label: 'Portal do motorista', href: '/login', isRoute: true },
       { label: 'Quero alugar', href: '/quero-alugar', isRoute: true },
-      { label: 'WhatsApp', href: WHATSAPP_URL, external: true },
+      ...(WHATSAPP_URL ? [{ label: 'WhatsApp', href: WHATSAPP_URL, external: true }] : []),
       { label: 'Perguntas frequentes', href: '#faq' },
     ],
   },
@@ -60,6 +60,18 @@ const Footer = () => {
           <p className="text-[#94A3B8] text-[13.5px] mt-3.5 max-w-[230px] leading-relaxed">
             Mobilidade elétrica para motoristas de aplicativo em Maringá.
           </p>
+          <ul className="mt-4 space-y-1 text-[12.5px] text-[#94A3B8]">
+            {whatsappFormatado() && <li>WhatsApp: {whatsappFormatado()}</li>}
+            {empresa.email && (
+              <li>
+                E-mail:{' '}
+                <a href={`mailto:${empresa.email}`} className="hover:text-[#38BDF8]">
+                  {empresa.email}
+                </a>
+              </li>
+            )}
+            {empresa.endereco && <li>{empresa.endereco}</li>}
+          </ul>
         </div>
 
         {cols.map((c) => (
@@ -92,30 +104,20 @@ const Footer = () => {
         ))}
 
         <div>
-          <h4 className="text-[13px] font-bold text-white mb-4">Receba novidades</h4>
-          <div className="flex border border-[#94B8FF]/18 rounded-xl overflow-hidden bg-[#0B1324]">
-            <input
-              placeholder="Seu melhor e-mail"
-              aria-label="Seu melhor e-mail"
-              type="email"
-              disabled
-              className="min-w-0 flex-1 bg-transparent border-0 outline-none text-white placeholder:text-[#64748B] px-4 py-2.5 text-[13.5px]"
-            />
-            <button
-              type="button"
-              disabled
-              aria-label="Cadastro de novidades em preparação"
-              className="shrink-0 w-12 flex items-center justify-center bg-[#2389FF]/60 text-white cursor-not-allowed"
-            >
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-          <p className="text-xs text-[#64748B] mt-2">Cadastro de novidades em preparação.</p>
+          <h4 className="text-[13px] font-bold text-white mb-4">Comece agora</h4>
+          <p className="text-[13.5px] text-[#94A3B8] leading-relaxed">
+            Faça seu cadastro em poucos minutos e receba a análise da nossa equipe.
+          </p>
+          <Link to="/quero-alugar" className="rv-btn-electric mt-4 inline-flex">
+            Quero alugar
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
       </div>
 
       <div className="border-t border-[#94B8FF]/10 text-center text-[#64748B] text-[12.5px] py-5">
-        © {new Date().getFullYear()} RodaVolt. Todos os direitos reservados.
+        © {new Date().getFullYear()} {empresa.razaoSocial || 'RodaVolt'}
+        {empresa.cnpj ? ` · CNPJ ${empresa.cnpj}` : ''} · {empresa.cidade}. Todos os direitos reservados.
       </div>
     </div>
   </footer>

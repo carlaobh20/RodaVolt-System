@@ -35,7 +35,7 @@ export async function iniciarVistoria(
   contratoId: string,
   veiculoId: string,
 ): Promise<string> {
-  if (isDevDemoSessionActive()) return devDemoIniciarVistoria(tipo, contratoId);
+  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoIniciarVistoria(tipo, contratoId);
   const { data: auth } = await supabase.auth.getUser();
   const { data: u } = await supabase.from('usuarios').select('empresa_id').eq('id', auth.user?.id ?? '').single();
   const { data, error } = await supabase
@@ -56,7 +56,7 @@ export async function iniciarVistoria(
 }
 
 export async function adicionarItens(checklistId: string, descricoes: readonly string[]): Promise<{ id: string; descricao: string }[]> {
-  if (isDevDemoSessionActive()) return devDemoAdicionarItens(checklistId, descricoes);
+  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoAdicionarItens(checklistId, descricoes);
   const linhas = descricoes.map((d, i) => ({ checklist_id: checklistId, descricao: d, ordem: i, obrigatorio: false }));
   const { data, error } = await supabase.from('checklist_itens').insert(linhas).select('id, descricao');
   if (error) throw error;
@@ -75,7 +75,7 @@ export async function responderItem(
   observacao: string,
   fotoStoragePath: string | null,
 ): Promise<void> {
-  if (isDevDemoSessionActive()) return devDemoResponderItem(itemId, resposta, observacao, fotoStoragePath);
+  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoResponderItem(itemId, resposta, observacao, fotoStoragePath);
   const { resposta: r, aplicavel } = RESP_TO_DB[resposta];
   const { error } = await supabase
     .from('checklist_itens')
@@ -90,7 +90,7 @@ export async function enviarVistoria(
   checklistId: string,
   dados: { odometroKm: number | null; cargaPct: number | null; observacoes: string | null },
 ): Promise<void> {
-  if (isDevDemoSessionActive()) return devDemoEnviarVistoria(checklistId, dados);
+  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoEnviarVistoria(checklistId, dados);
   const { error } = await supabase
     .from('checklists')
     .update({

@@ -36,7 +36,7 @@ export function RecuperarSenhaPage() {
             <p className="text-sm text-neutral-600 dark:text-neutral-300">
               Se existir uma conta com esse e-mail, você vai receber um link para redefinir a senha. Confira também a caixa de spam.
             </p>
-            <Link to="/login" className="block text-sm text-emerald-600 hover:underline">
+            <Link to="/login" className="block text-sm text-brand-600 hover:underline">
               Voltar para o login
             </Link>
           </>

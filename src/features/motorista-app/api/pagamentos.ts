@@ -40,7 +40,7 @@ const COLUNAS_PAGAMENTO = 'id, lancamento_id, status, valor, forma_pagamento, da
 // Todas as cobranças (lançamentos de receita) do motorista, mais recentes primeiro por
 // vencimento.
 export async function listMinhasCobrancas(): Promise<MeuLancamento[]> {
-  if (isDevDemoSessionActive()) return devDemoListMinhasCobrancas();
+  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoListMinhasCobrancas();
   const { data, error } = await supabase
     .from('lancamentos')
     .select(COLUNAS_LANCAMENTO)
@@ -51,7 +51,7 @@ export async function listMinhasCobrancas(): Promise<MeuLancamento[]> {
 
 // Pagamentos registrados (o que já foi liquidado), indexáveis por lancamento_id.
 export async function listMeusPagamentos(): Promise<MeuPagamento[]> {
-  if (isDevDemoSessionActive()) return devDemoListMeusPagamentos();
+  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoListMeusPagamentos();
   const { data, error } = await supabase
     .from('pagamentos')
     .select(COLUNAS_PAGAMENTO)
