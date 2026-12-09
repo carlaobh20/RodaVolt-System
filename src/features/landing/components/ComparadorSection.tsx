@@ -32,6 +32,7 @@ import {
 import {
   carrosCombustao,
   planos,
+  modelos,
   perfisRecarga,
   calcularEconomia,
   formatarMoeda,
@@ -39,7 +40,6 @@ import {
   SEMANAS_POR_MES,
   PRECO_GASOLINA_PADRAO,
   PRECO_ETANOL_PADRAO,
-  B03X_VALOR_REFERENCIA,
   DATA_REFERENCIA_PREMISSAS,
   FRANQUIA_COMBUSTAO_KM_MES,
   type TipoCombustivel,
@@ -54,6 +54,7 @@ const defaultComfortCar = carrosCombustao.find((c) => c.id === 7) ?? carrosCombu
 
 const ComparadorSection = () => {
   const [carroSelecionado, setCarroSelecionado] = useState(defaultComfortCar);
+  const [modeloEletrico, setModeloEletrico] = useState(modelos[0]);
   const [planoSelecionado, setPlanoSelecionado] = useState(planos[2]); // 6 meses (referência)
   const [kmMensal, setKmMensal] = useState(6000);
   const [tipoCombustivel, setTipoCombustivel] = useState<TipoCombustivel>('gasolina');
@@ -70,8 +71,18 @@ const ComparadorSection = () => {
       calcularEconomia(carroSelecionado, kmMensal, precoCombustivel, planoSelecionado, tipoCombustivel, {
         perfilRecarga,
         modoProprio,
+        modeloEletrico,
       }),
-    [carroSelecionado, kmMensal, precoCombustivel, planoSelecionado, tipoCombustivel, perfilRecarga, modoProprio]
+    [
+      carroSelecionado,
+      kmMensal,
+      precoCombustivel,
+      planoSelecionado,
+      tipoCombustivel,
+      perfilRecarga,
+      modoProprio,
+      modeloEletrico,
+    ]
   );
 
   const ajustarPeriodo = (valorMensal: number) => {
@@ -170,7 +181,7 @@ const ComparadorSection = () => {
       label: 'Valor de referência',
       proprio: carroSelecionado.valor,
       alugadoCombustao: carroSelecionado.valor,
-      eletrico: B03X_VALOR_REFERENCIA,
+      eletrico: modeloEletrico.valorReferencia,
       icon: Car,
       isValue: true,
     },
@@ -375,8 +386,37 @@ const ComparadorSection = () => {
             </div>
           </div>
 
-          {/* Linha 2: Perfil de Recarga + Forma de Compra do Carro Próprio */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 mt-5 pt-5 border-t border-[#94B8FF]/12">
+          {/* Linha 2: Elétrico RodaVolt + Perfil de Recarga + Forma de Compra do Carro Próprio */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 mt-5 pt-5 border-t border-[#94B8FF]/12">
+            <div>
+              <label className="text-[13px] font-semibold text-[#94A3B8] mb-2 flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5 text-[#38BDF8]" />
+                Qual elétrico RodaVolt?
+              </label>
+              <div className="grid grid-cols-2 bg-[#060C1A] border border-[#94B8FF]/15 rounded-xl p-1 gap-1">
+                {modelos.map((m) => {
+                  const active = modeloEletrico.id === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setModeloEletrico(m)}
+                      className={`py-2 px-2.5 rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow] duration-200 cursor-pointer text-center ${
+                        active
+                          ? 'bg-[#2389FF] text-white shadow-[0_6px_18px_-4px_rgba(35,137,255,0.6)]'
+                          : 'text-[#94A3B8] hover:text-white'
+                      }`}
+                    >
+                      <span className="block truncate">{m.nomeCurto}</span>
+                      <span className={`block text-[10.5px] rv-tabular ${active ? 'text-[#E0F2FE]' : 'text-[#64748B]'}`}>
+                        {m.bateriaKwh} kWh · {m.categoria}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div>
               <label className="text-[13px] font-semibold text-[#94A3B8] mb-2 flex items-center gap-1.5">
                 <PlugZap className="w-3.5 h-3.5 text-[#38BDF8]" />
@@ -632,7 +672,7 @@ const ComparadorSection = () => {
           {/* Resultado Resumo — 100% Honesto e Realista */}
           <div className="p-5 sm:p-8 bg-gradient-to-r from-[#0B1A33] via-[#0E2242] to-[#0A1930] border-t border-[#38BDF8]/20">
             <p className="text-center text-[#94A3B8] text-sm sm:text-base mb-5">
-              Comparativo {getLabelPeriodo()} estimado do Leapmotor B03X ({kmMensal.toLocaleString('pt-BR')} km/mês · recarga{' '}
+              Comparativo {getLabelPeriodo()} estimado do {modeloEletrico.nome} ({kmMensal.toLocaleString('pt-BR')} km/mês · recarga{' '}
               {perfisRecarga[perfilRecarga].curto.toLowerCase()})
             </p>
 
@@ -700,7 +740,7 @@ const ComparadorSection = () => {
             )}
 
             <p className="text-center text-[11.5px] text-[#64748B] mt-4 max-w-3xl mx-auto leading-relaxed">
-              Premissas de referência Paraná ({DATA_REFERENCIA_PREMISSAS}): IPVA 1,9% + licenciamento, seguro EAR estimado, depreciação ajustada por km, consumo urbano estimado (−12% vs Inmetro) e Leapmotor B03X a 15,5 kWh/100 km na tomada (estimativa; bateria LFP 53 kWh / até 382 km WLTP). Não inclui caução nem eventual franquia de km do plano elétrico — confirme as condições na contratação.
+              Premissas de referência Paraná ({DATA_REFERENCIA_PREMISSAS}): IPVA 1,9% + licenciamento, seguro EAR estimado, depreciação ajustada por km, consumo urbano estimado (−12% vs Inmetro) e {modeloEletrico.nome} a {modeloEletrico.premissaResumo}. Não inclui caução nem eventual franquia de km do plano elétrico — confirme as condições na contratação.
             </p>
           </div>
         </div>
@@ -756,7 +796,7 @@ const ComparadorSection = () => {
                   <div className="w-10 h-10 rounded-xl bg-[#2389FF]/18 border border-[#38BDF8]/40 flex items-center justify-center text-[#00D4FF]">
                     <Zap className="w-5 h-5" />
                   </div>
-                  <h4 className="text-xl font-bold text-white">Leapmotor B03X elétrico</h4>
+                  <h4 className="text-xl font-bold text-white">{modeloEletrico.nomeCurto} elétrico</h4>
                 </div>
 
                 <div className="space-y-4">

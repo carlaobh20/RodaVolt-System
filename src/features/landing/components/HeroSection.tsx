@@ -55,8 +55,8 @@ const HeroSection = () => {
           </h1>
 
           <p className="text-[16.5px] sm:text-[18px] text-[#B8C9E0] mt-6 max-w-[46ch] leading-relaxed">
-            O Leapmotor B03X chega revisado e segurado para rodar no Uber, 99 e InDrive sem financiamento, manutenção
-            preventiva ou capital travado.
+            Leapmotor B03X e GAC AION UT Elite revisados e segurados para rodar no Uber, 99 e InDrive sem
+            financiamento, manutenção preventiva ou capital travado.
           </p>
 
           <div className="flex flex-wrap gap-7 mt-8">

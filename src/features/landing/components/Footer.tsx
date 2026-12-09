@@ -18,7 +18,7 @@ const cols: { h: string; items: FooterLinkItem[] }[] = [
     items: [
       { label: 'Como funciona', href: '#como' },
       { label: 'Planos', href: '#planos' },
-      { label: 'Conheça o Leapmotor B03X', href: '#veiculo' },
+      { label: 'Conheça os veículos', href: '#veiculo' },
       { label: 'Simulador de custos', href: '#comparador' },
     ],
   },
