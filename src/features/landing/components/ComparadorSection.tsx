@@ -39,7 +39,7 @@ import {
   SEMANAS_POR_MES,
   PRECO_GASOLINA_PADRAO,
   PRECO_ETANOL_PADRAO,
-  AION_UT_VALOR_REFERENCIA,
+  B03X_VALOR_REFERENCIA,
   DATA_REFERENCIA_PREMISSAS,
   FRANQUIA_COMBUSTAO_KM_MES,
   type TipoCombustivel,
@@ -170,7 +170,7 @@ const ComparadorSection = () => {
       label: 'Valor de referência',
       proprio: carroSelecionado.valor,
       alugadoCombustao: carroSelecionado.valor,
-      eletrico: AION_UT_VALOR_REFERENCIA,
+      eletrico: B03X_VALOR_REFERENCIA,
       icon: Car,
       isValue: true,
     },
@@ -632,7 +632,7 @@ const ComparadorSection = () => {
           {/* Resultado Resumo — 100% Honesto e Realista */}
           <div className="p-5 sm:p-8 bg-gradient-to-r from-[#0B1A33] via-[#0E2242] to-[#0A1930] border-t border-[#38BDF8]/20">
             <p className="text-center text-[#94A3B8] text-sm sm:text-base mb-5">
-              Comparativo {getLabelPeriodo()} estimado do AION UT Elite ({kmMensal.toLocaleString('pt-BR')} km/mês · recarga{' '}
+              Comparativo {getLabelPeriodo()} estimado do Leapmotor B03X ({kmMensal.toLocaleString('pt-BR')} km/mês · recarga{' '}
               {perfisRecarga[perfilRecarga].curto.toLowerCase()})
             </p>
 
@@ -700,7 +700,7 @@ const ComparadorSection = () => {
             )}
 
             <p className="text-center text-[11.5px] text-[#64748B] mt-4 max-w-3xl mx-auto leading-relaxed">
-              Premissas de referência Paraná ({DATA_REFERENCIA_PREMISSAS}): IPVA 1,9% + licenciamento, seguro EAR estimado, depreciação ajustada por km, consumo urbano estimado (−12% vs Inmetro) e AION UT Elite a 16,5 kWh/100 km na tomada (estimativa; Inmetro 60 kWh / 310 km). Não inclui caução nem eventual franquia de km do plano elétrico — confirme as condições na contratação.
+              Premissas de referência Paraná ({DATA_REFERENCIA_PREMISSAS}): IPVA 1,9% + licenciamento, seguro EAR estimado, depreciação ajustada por km, consumo urbano estimado (−12% vs Inmetro) e Leapmotor B03X a 15,5 kWh/100 km na tomada (estimativa; bateria LFP 53 kWh / até 382 km WLTP). Não inclui caução nem eventual franquia de km do plano elétrico — confirme as condições na contratação.
             </p>
           </div>
         </div>
@@ -756,7 +756,7 @@ const ComparadorSection = () => {
                   <div className="w-10 h-10 rounded-xl bg-[#2389FF]/18 border border-[#38BDF8]/40 flex items-center justify-center text-[#00D4FF]">
                     <Zap className="w-5 h-5" />
                   </div>
-                  <h4 className="text-xl font-bold text-white">AION UT elétrico</h4>
+                  <h4 className="text-xl font-bold text-white">Leapmotor B03X elétrico</h4>
                 </div>
 
                 <div className="space-y-4">

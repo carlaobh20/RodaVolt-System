@@ -44,9 +44,9 @@ export const IPVA_ALIQUOTA_PR = 0.019; // Alíquota geral IPVA Paraná 2026 (1,9
 export const LICENCIAMENTO_ANUAL_PR = 95; // Licenciamento anual PR aproximado
 export const FATOR_CONSUMO_APP = 0.88; // Uso real em app (AC ligado + trânsito urbano ≈ -12% vs Inmetro)
 
-export const AION_UT_CONSUMO_KWH_KM = 0.165; // 16,5 kWh/100km na tomada (AION UT Elite 60 kWh + perdas recarga + AC)
-export const AION_UT_RECARGA_PADRAO_KWH = 42; // 15%→85% (70% de 60 kWh) para valorizar recargas grátis dos planos
-export const AION_UT_VALOR_REFERENCIA = 139900;
+export const B03X_CONSUMO_KWH_KM = 0.155; // 15,5 kWh/100km na tomada (Leapmotor B03X 53 kWh + perdas recarga + AC urbano)
+export const B03X_RECARGA_PADRAO_KWH = 37; // 15%→85% (70% de 53 kWh) para valorizar recargas grátis dos planos
+export const B03X_VALOR_REFERENCIA = 150000; // Estimativa de referência de mercado Brasil (SUV elétrico compacto)
 
 export const FRANQUIA_COMBUSTAO_KM_MES = 5000; // Franquia padrão de locadoras a combustão (Zarp/Movida)
 export const EXCEDENTE_COMBUSTAO_RS_KM = 0.5; // Taxa média por km excedente acima de 5.000 km/mês
@@ -194,11 +194,11 @@ export const DATA_REFERENCIA_PREMISSAS = 'Abr/2026';
 export const modelos = [
   {
     id: 1,
-    nome: 'AION UT',
-    imagem: '/aion-ut.png',
-    autonomia: 310,
-    tempoCarregamento: '30→80% em 24 min (carga rápida DC)',
-    potencia: '204 cv',
+    nome: 'Leapmotor B03X',
+    imagem: '/b03x-hero.jpg',
+    autonomia: 382,
+    tempoCarregamento: '30→80% em ~16 min (carga rápida DC)',
+    potencia: '197 cv',
     precoBase: 1300,
     disponivel: true,
   },
@@ -285,8 +285,8 @@ export const calcularEconomia = (
   // === 3. ELÉTRICO RODAVOLT (100% desembolso real, já aplicando recargas grátis do plano) ===
   const custoKwhUsado = opcoes.custoKwhCustom ?? perfisRecarga[perfilRecarga].custoKwh;
   const aluguelMensal = planoSelecionado.preco * SEMANAS_POR_MES;
-  const energiaBruta = kmMensal * AION_UT_CONSUMO_KWH_KM * custoKwhUsado;
-  const descontoRecargasGratis = planoSelecionado.recargasGratisMes * AION_UT_RECARGA_PADRAO_KWH * custoKwhUsado;
+  const energiaBruta = kmMensal * B03X_CONSUMO_KWH_KM * custoKwhUsado;
+  const descontoRecargasGratis = planoSelecionado.recargasGratisMes * B03X_RECARGA_PADRAO_KWH * custoKwhUsado;
   const gastoEletricidade = Math.max(0, energiaBruta - descontoRecargasGratis);
   const totalAluguel = aluguelMensal + gastoEletricidade;
 
@@ -354,7 +354,7 @@ export function calcularComparativoRapidoEnergia(
   const custoKmCombustao = precoRef / consumoUrbanoRef;
 
   const custoKwh = perfisRecarga[perfilRecarga].custoKwh;
-  const custoKmEletrico = AION_UT_CONSUMO_KWH_KM * custoKwh;
+  const custoKmEletrico = B03X_CONSUMO_KWH_KM * custoKwh;
 
   const kmEstimadoMes = Math.round(gastoCombustivelMensal / custoKmCombustao);
   const ratio = custoKmEletrico / custoKmCombustao;
