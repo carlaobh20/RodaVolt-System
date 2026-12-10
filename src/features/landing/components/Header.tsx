@@ -3,11 +3,11 @@ import { Menu, X, ArrowUpRight } from 'lucide-react';
 import rodavoltLogoOfficial from '../assets/rodavolt-logo-official.png';
 
 const links = [
+  ['Veículos', '#veiculo'],
   ['Planos', '#planos'],
-  ['Veículo', '#veiculo'],
   ['Comparador', '#comparador'],
-  ['Como funciona', '#como'],
   ['App Motorista', '#app-motorista'],
+  ['Como funciona', '#como'],
 ];
 
 const Header = () => {

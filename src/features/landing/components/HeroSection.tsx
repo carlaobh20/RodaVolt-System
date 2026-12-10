@@ -16,12 +16,14 @@ const HeroSection = () => {
   ];
 
   return (
-    <section id="home" className="pc-hero relative min-h-screen flex items-center overflow-hidden">
-      {/* Living electric particles & subtle branching plasma arcs */}
-      <ElectricHeroCanvas />
+    <section id="home" className="pc-hero relative lg:min-h-screen flex items-center overflow-hidden">
+      {/* Living electric particles & subtle branching plasma arcs (desktop) */}
+      <div className="hidden lg:block">
+        <ElectricHeroCanvas />
+      </div>
 
-      {/* Hero Vehicle Backdrop */}
-      <div className="pc-hero-image absolute inset-y-0 right-0 w-full lg:w-[66%] z-0">
+      {/* Desktop Hero Vehicle Backdrop */}
+      <div className="pc-hero-image hidden lg:block absolute inset-y-0 right-0 w-[66%] z-0">
         <img
           src={b03xHero}
           alt="Leapmotor B03X branco - SUV elétrico RodaVolt"
@@ -30,23 +32,87 @@ const HeroSection = () => {
         />
       </div>
 
-      {/* Studio Electric Rim Light & Contrast Scrim */}
+      {/* Desktop Studio Electric Rim Light & Contrast Scrim */}
       <div
-        className="absolute right-[8%] top-[10%] w-[520px] h-[420px] z-[1] blur-2xl pointer-events-none"
+        className="hidden lg:block absolute right-[8%] top-[10%] w-[520px] h-[420px] z-[1] blur-2xl pointer-events-none"
         style={{
           background:
             'radial-gradient(circle, rgba(0, 212, 255, 0.20) 0%, rgba(35, 137, 255, 0.14) 45%, transparent 72%)',
         }}
       />
       <div
-        className="absolute inset-0 z-[2] pointer-events-none"
+        className="hidden lg:block absolute inset-0 z-[2] pointer-events-none"
         style={{
           background:
             'linear-gradient(90deg, #040812 18%, rgba(4, 8, 18, 0.80) 42%, rgba(4, 8, 18, 0.14) 64%, rgba(4, 8, 18, 0.04) 100%)',
         }}
       />
 
-      <div className="pc-shell relative z-10">
+      {/* ===== MOBILE LAYOUT (< lg): Foto limpa do carro + Valor + CTA, zero poluição ===== */}
+      <div className="pc-shell relative z-10 w-full pt-[74px] pb-6 lg:hidden">
+        <div className="relative rounded-2xl overflow-hidden border border-[#38BDF8]/25 bg-[#060D1E] shadow-[0_20px_50px_-20px_rgba(35,137,255,0.45)]">
+          <img
+            src={b03xHero}
+            alt="Leapmotor B03X branco - SUV elétrico RodaVolt"
+            className="w-full aspect-[16/10] object-cover object-center block"
+            loading="eager"
+          />
+          <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#040812]/80 border border-[#38BDF8]/35 backdrop-blur-md text-[11px] font-semibold text-[#E0F2FE]">
+            <Zap className="w-3 h-3 text-[#00D4FF]" />
+            Leapmotor B03X · AION UT
+          </div>
+        </div>
+
+        <div className="mt-5">
+          <h1 className="text-white text-[30px] sm:text-[38px] font-bold leading-[1.08] tracking-[-0.03em]">
+            Dirija o <span className="rv-text-electric">futuro</span>, sem comprar carro.
+          </h1>
+          <p className="text-[14.5px] text-[#B8C9E0] mt-2.5 leading-relaxed">
+            Carros 100% elétricos com seguro e manutenção inclusos para Uber, 99 e InDrive.
+          </p>
+
+          {/* Valor direto em destaque */}
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-[#0B162C]/95 border border-[#38BDF8]/30 px-4 py-3.5">
+            <div>
+              <span className="block text-[11.5px] text-[#94A3B8] font-medium">A partir de</span>
+              <span className="rv-tabular text-[26px] font-bold text-white leading-none">
+                R$ {MENOR_PRECO_SEMANAL.toLocaleString('pt-BR')}
+                <span className="text-[13px] text-[#7DD3FC] font-semibold">/sem</span>
+              </span>
+            </div>
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#2389FF] to-[#00C2FF] text-white text-[13.5px] font-bold shadow-[0_8px_22px_-6px_rgba(0,194,255,0.65)] shrink-0 cursor-pointer"
+              onClick={() => scrollTo('#planos')}
+            >
+              Ver planos
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="mt-3 flex items-center justify-center gap-5 text-[13px] font-semibold">
+            <button
+              type="button"
+              onClick={() => scrollTo('#veiculo')}
+              className="text-[#7DD3FC] hover:text-white transition-colors cursor-pointer"
+            >
+              Ver os 2 carros
+            </button>
+            <span className="text-[#334155]">•</span>
+            <button
+              type="button"
+              onClick={() => scrollTo('#comparador')}
+              className="inline-flex items-center gap-1.5 text-[#CBD5E1] hover:text-white transition-colors cursor-pointer"
+            >
+              <BarChart3 className="w-3.5 h-3.5 text-[#38BDF8]" />
+              Simular economia
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ===== DESKTOP LAYOUT (>= lg): Cinematográfico original preservado ===== */}
+      <div className="pc-shell relative z-10 hidden lg:block">
         <div className="pc-hero-copy">
           <h1 className="text-white">
             Dirija o <span className="rv-text-electric">futuro</span>,

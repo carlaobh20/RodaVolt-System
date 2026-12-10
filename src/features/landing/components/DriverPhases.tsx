@@ -34,26 +34,26 @@ const phases = [
 ];
 
 const DriverPhases = () => (
-  <section id="como" className="py-20 sm:py-24">
+  <section id="como" className="py-12 sm:py-20 lg:py-24">
     <div className="pc-shell">
       <ScrollReveal>
-        <h2 className="text-3xl sm:text-4xl font-bold text-white">Da inscrição ao volante, em 5 fases</h2>
-        <p className="text-[#94A3B8] text-[15.5px] mt-3 max-w-[56ch]">
-          O processo de seleção do motorista é simples, mas tem critérios pensados para proteger você e a frota.
+        <h2 className="text-[26px] sm:text-4xl font-bold text-white">Da inscrição ao volante, em 5 fases</h2>
+        <p className="text-[#94A3B8] text-[14px] sm:text-[15.5px] mt-2 sm:mt-3 max-w-[56ch]">
+          Processo simples e transparente para proteger você e a frota.
         </p>
       </ScrollReveal>
 
-      <div className="rv-phases-grid mt-10">
+      <div className="rv-phases-grid mt-6 sm:mt-10">
         {phases.map((p, i) => (
           <ScrollReveal key={p.n} delayMs={i * 70}>
-            <div className="flex gap-4 py-6 border-b border-[#94B8FF]/12">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#2389FF]/24 to-[#00D4FF]/10 border border-[#38BDF8]/35 flex items-center justify-center text-lg font-bold text-[#38BDF8] shrink-0 rv-tabular">
+            <div className="flex gap-3.5 sm:gap-4 py-4 sm:py-6 border-b border-[#94B8FF]/12">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-[#2389FF]/24 to-[#00D4FF]/10 border border-[#38BDF8]/35 flex items-center justify-center text-base sm:text-lg font-bold text-[#38BDF8] shrink-0 rv-tabular">
                 {p.n}
               </div>
               <div>
-                <h3 className="text-[18px] font-bold text-white">{p.t}</h3>
-                <p className="text-[#B8C9E0] text-[14px] leading-relaxed mt-1.5">{p.d}</p>
-                <p className="text-[12px] font-medium text-[#7DD3FC] mt-2.5">{p.meta}</p>
+                <h3 className="text-[16px] sm:text-[18px] font-bold text-white">{p.t}</h3>
+                <p className="text-[#B8C9E0] text-[13.5px] sm:text-[14px] leading-relaxed mt-1 sm:mt-1.5">{p.d}</p>
+                <p className="hidden sm:block text-[12px] font-medium text-[#7DD3FC] mt-2.5">{p.meta}</p>
               </div>
             </div>
           </ScrollReveal>

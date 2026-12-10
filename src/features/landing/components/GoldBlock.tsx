@@ -11,7 +11,7 @@ const GoldBlock = () => {
   const go = (id: string) => document.querySelector(id)?.scrollIntoView({ behavior: 'smooth' });
 
   return (
-    <section className="rv-section-dark py-12 sm:py-16">
+    <section className="hidden md:block rv-section-dark py-12 sm:py-16">
       <div className="pc-shell">
         <ScrollReveal>
           <div
