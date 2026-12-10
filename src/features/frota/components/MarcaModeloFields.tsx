@@ -4,6 +4,7 @@ import { Label } from '@/shared/components/ui/label';
 import { Select } from '@/shared/components/ui/select';
 import { Input } from '@/shared/components/ui/input';
 import { Button } from '@/shared/components/ui/button';
+import { toast } from '@/shared/components/ui/toast';
 import { useCreateMarca, useCreateModelo, useMarcas, useModelosPorMarca } from '../hooks/useMarcasModelos';
 
 // Cadastro inline de marca/modelo novo — CRUD dedicado fica fora do escopo desta Sprint
@@ -41,7 +42,9 @@ export function MarcaModeloFields({
         onChangeModelo('');
         setNomeMarca('');
         setNovaMarca(false);
+        toast.success('Marca adicionada', marca.nome);
       },
+      onError: (e) => toast.error('Não foi possível criar a marca', (e as Error).message),
     });
   }
 
@@ -54,7 +57,9 @@ export function MarcaModeloFields({
           onChangeModelo(modelo.id);
           setNomeModelo('');
           setNovoModelo(false);
+          toast.success('Modelo adicionado', modelo.nome);
         },
+        onError: (e) => toast.error('Não foi possível criar o modelo', (e as Error).message),
       }
     );
   }

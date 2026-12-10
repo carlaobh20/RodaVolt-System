@@ -1,12 +1,15 @@
+import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Plus } from 'lucide-react';
 import { useVeiculos } from '@/features/frota/hooks/useVeiculos';
+import { VEICULO_STATUS_LABEL } from '@/features/frota/types';
 import { useMotoristas } from '@/features/motoristas/hooks/useMotoristas';
 import { Label } from '@/shared/components/ui/label';
 import { Input } from '@/shared/components/ui/input';
 import { Select } from '@/shared/components/ui/select';
 import { Textarea } from '@/shared/components/ui/textarea';
-import { Button } from '@/shared/components/ui/button';
+import { Button, buttonVariants } from '@/shared/components/ui/button';
 import { contratoSchema, type ContratoFormInput, type ContratoFormValues } from '../schemas/contrato.schema';
 import { CONTRATO_PERIODICIDADE_LABEL, CONTRATO_FORMA_PAGAMENTO_LABEL, CONTRATO_TIPO_GARANTIA_LABEL } from '../types';
 
@@ -23,15 +26,18 @@ export function ContratoForm({
   submitLabel?: string;
   isEdit?: boolean;
 }) {
-  // Só veículos disponíveis/reservados entram como opção de um novo contrato — alugar um
-  // veículo já alugado violaria a regra de negócio que a migration já impõe (um contrato
-  // "ativo" por veículo). Na edição, mantém a lista completa: o veículo já vinculado pode
-  // estar "alugado" por causa deste próprio contrato.
-  const { data: veiculos } = useVeiculos(isEdit ? undefined : { status: 'disponivel' });
-  const { data: veiculosReservados } = useVeiculos(isEdit ? undefined : { status: 'reservado' });
+  // Na criação, permite selecionar qualquer veículo que ainda não esteja alugado/baixado
+  // (inclui 'disponivel', 'reservado', 'novo', 'comprado', 'preparacao', 'devolvido'), evitando
+  // que um veículo recém-cadastrado suma do dropdown.
+  const { data: todosVeiculos } = useVeiculos();
   const { data: motoristas } = useMotoristas();
 
-  const opcoesVeiculo = isEdit ? veiculos ?? [] : [...(veiculos ?? []), ...(veiculosReservados ?? [])];
+  const statusIndisponiveis = new Set(['alugado', 'manutencao', 'venda', 'encerrado']);
+  const opcoesVeiculo = isEdit
+    ? todosVeiculos ?? []
+    : (todosVeiculos ?? []).filter((v) => !statusIndisponiveis.has(v.status) || v.id === defaultValues?.veiculo_id);
+  const semVeiculos = !isEdit && opcoesVeiculo.length === 0;
+  const semMotoristas = !isEdit && (motoristas?.length ?? 0) === 0;
 
   const {
     register,
@@ -40,33 +46,57 @@ export function ContratoForm({
   } = useForm<ContratoFormInput, unknown, ContratoFormValues>({
     resolver: zodResolver(contratoSchema),
     defaultValues: {
-      periodicidade: 'mensal',
+      data_inicio: new Date().toISOString().slice(0, 10),
+      periodicidade: 'semanal',
+      valor_periodico: 1400,
+      forma_pagamento: 'pix',
+      tipo_garantia: 'caucao',
       ...defaultValues,
     },
   });
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+      {(semVeiculos || semMotoristas) && (
+        <div className="rounded-2xl border border-[#CFE3FF] bg-[#F4F8FF] p-4 text-sm text-[#1E3354]">
+          <p className="font-semibold text-[#0F1D33]">Antes de criar o contrato, conclua o cadastro básico:</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {semVeiculos && (
+              <Link to="/veiculos/novo" className={buttonVariants({ size: 'sm' })}>
+                <Plus className="h-3.5 w-3.5" />
+                Cadastrar veículo
+              </Link>
+            )}
+            {semMotoristas && (
+              <Link to="/motoristas/novo" className={buttonVariants({ size: 'sm', variant: 'secondary' })}>
+                <Plus className="h-3.5 w-3.5" />
+                Cadastrar motorista
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+
       <section className="space-y-4">
-        <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">Partes do contrato</h2>
+        <h2 className="text-sm font-semibold text-[#0F1D33]">Partes do contrato</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <Label>Veículo *</Label>
-            <Select {...register('veiculo_id')} disabled={isEdit}>
-              <option value="">Selecione um veículo…</option>
+            <Select {...register('veiculo_id')} disabled={isEdit || semVeiculos}>
+              <option value="">{semVeiculos ? 'Nenhum veículo disponível' : 'Selecione um veículo…'}</option>
               {opcoesVeiculo.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {v.placa}
+                  {v.placa} · {[v.marca?.nome, v.modelo?.nome].filter(Boolean).join(' ') || 'Veículo'} ({VEICULO_STATUS_LABEL[v.status]})
                 </option>
               ))}
             </Select>
             {errors.veiculo_id && <p className="mt-1 text-xs text-red-600">{errors.veiculo_id.message}</p>}
-            {isEdit && <p className="mt-1 text-xs text-neutral-500">Veículo não pode ser trocado após a criação.</p>}
+            {isEdit && <p className="mt-1 text-xs text-[#647B99]">Veículo não pode ser trocado após a criação.</p>}
           </div>
           <div>
             <Label>Motorista *</Label>
-            <Select {...register('motorista_id')} disabled={isEdit}>
-              <option value="">Selecione um motorista…</option>
+            <Select {...register('motorista_id')} disabled={isEdit || semMotoristas}>
+              <option value="">{semMotoristas ? 'Nenhum motorista cadastrado' : 'Selecione um motorista…'}</option>
               {motoristas?.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.nome_completo}
@@ -74,7 +104,7 @@ export function ContratoForm({
               ))}
             </Select>
             {errors.motorista_id && <p className="mt-1 text-xs text-red-600">{errors.motorista_id.message}</p>}
-            {isEdit && <p className="mt-1 text-xs text-neutral-500">Motorista não pode ser trocado após a criação.</p>}
+            {isEdit && <p className="mt-1 text-xs text-[#647B99]">Motorista não pode ser trocado após a criação.</p>}
           </div>
         </div>
       </section>

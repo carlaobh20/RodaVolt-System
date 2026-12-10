@@ -48,13 +48,14 @@ export function LancamentosListPage() {
         const geradas = resultado.filter((r) => r.gerado).length;
         const jaExistiam = resultado.filter((r) => !r.gerado && r.motivo === 'ja_existe_para_esta_competencia').length;
         if (geradas === 0 && jaExistiam === 0) {
-          toast.info('Nenhum contrato mensal ativo com cobrança recorrente configurada.');
+          toast.info('Nenhum contrato ativo (semanal ou mensal) encontrado para gerar cobranças.');
           return;
         }
-        const partes = [`${geradas} cobranças geradas`];
-        if (jaExistiam > 0) partes.push(`${jaExistiam} já existiam`);
+        const partes = [`${geradas} cobrança(s) gerada(s)`];
+        if (jaExistiam > 0) partes.push(`${jaExistiam} já existia(m)`);
         toast.success(partes.join(' — '));
       },
+      onError: (e) => toast.error('Não foi possível gerar cobranças', (e as Error).message),
     });
   }
 

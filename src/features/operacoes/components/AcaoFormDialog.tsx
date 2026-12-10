@@ -6,6 +6,7 @@ import { Input } from '@/shared/components/ui/input';
 import { Select } from '@/shared/components/ui/select';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { Button } from '@/shared/components/ui/button';
+import { toast } from '@/shared/components/ui/toast';
 import { useCurrentUsuario } from '@/shared/hooks/useCurrentUsuario';
 import { useCreateAcao } from '../hooks/useAcoes';
 import { acaoSchema, type AcaoFormInput, type AcaoFormValues } from '../schemas/acao.schema';
@@ -48,7 +49,13 @@ export function AcaoFormDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           responsavel_id: usuario.id,
         },
       },
-      { onSuccess: handleClose }
+      {
+        onSuccess: () => {
+          toast.success('Ação operacional criada');
+          handleClose();
+        },
+        onError: (e) => toast.error('Não foi possível criar a ação', (e as Error).message),
+      }
     );
   }
 

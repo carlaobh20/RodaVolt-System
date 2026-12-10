@@ -29,6 +29,7 @@ import { getVeiculo } from '@/features/frota/api/veiculos';
 import { useContrato } from '../../hooks/useContratos';
 import { StatusBadge } from '../../components/StatusBadge';
 import { getEmpresaParaContrato, gravarCorpoVersao } from '../api';
+import { instalarEPublicarContratoMaster } from '../apiBiblioteca';
 import {
   useAditivos,
   useGerarVersao,
@@ -188,6 +189,50 @@ export function JuridicoContratoDetailPage() {
     onError: (e) => toast.error('Não foi possível criar a nova versão', extrairMensagemDeErro(e)),
   });
 
+  // Gera a primeira minuta (v1.0) diretamente para um contrato criado pela tela de Locações
+  // (/contratos/novo), garantindo que Contratos e Jurídico conversem sem duplicar contratos.
+  const gerarPrimeiraVersao = useMutation({
+    mutationFn: async () => {
+      if (!contrato || !empresaId) throw new Error('Contrato ou empresa não identificados.');
+      const template = await instalarEPublicarContratoMaster(empresaId);
+      const [motorista, veiculo, empresa] = await Promise.all([
+        getMotorista(contrato.motorista_id),
+        getVeiculo(contrato.veiculo_id),
+        getEmpresaParaContrato(empresaId),
+      ]);
+      const snapshot = montarSnapshot({
+        empresa,
+        motorista,
+        veiculo,
+        numeroContrato: contrato.id.slice(0, 8).toUpperCase(),
+        condicoes: {
+          valor_periodico: contrato.valor_periodico,
+          periodicidade: contrato.periodicidade,
+          dia_vencimento: contrato.dia_vencimento,
+          valor_caucao: contrato.valor_caucao,
+          data_inicio: contrato.data_inicio,
+          data_fim_prevista: contrato.data_fim_prevista,
+          km_incluso: null,
+          regras_especificas: contrato.observacoes,
+        },
+        template: { id: template.id, nome: template.nome, versao_template: template.versao_template },
+      });
+      return gerarNovaVersao.mutateAsync({
+        empresaId,
+        contratoId: contrato.id,
+        templateId: template.id,
+        templateCorpo: template.corpo,
+        snapshot,
+      });
+    },
+    onSuccess: (v) => {
+      toast.success(`Minuta ${v.rotulo ?? `v${v.numero}`} gerada`, 'Pronta para revisão, PDF e assinatura.');
+      setVersaoSelecionadaId(v.id);
+      qc.invalidateQueries({ queryKey: ['juridico'] });
+    },
+    onError: (e) => toast.error('Não foi possível gerar a minuta', extrairMensagemDeErro(e)),
+  });
+
   // PDF (regras 19–21): gera o PDF real (pdfmake, chunk lazy), baixa E arquiva no Storage
   // existente (bucket contratos-arquivos) com registro em `arquivos` — aba Anexos lista.
   const gerarPdf = useMutation({
@@ -257,8 +302,8 @@ export function JuridicoContratoDetailPage() {
             {formatDataSimples(contrato.data_inicio)} → {contrato.data_fim_prevista ? formatDataSimples(contrato.data_fim_prevista) : 'indeterminado'}
           </p>
         </div>
-        <Link to={`/contratos/${contrato.id}`} className="text-xs font-medium text-emerald-600 hover:underline">
-          Abrir no módulo Contratos (financeiro/operacional) →
+        <Link to={`/contratos/${contrato.id}`} className="text-xs font-semibold text-brand-600 hover:underline">
+          Ver locação e financeiro →
         </Link>
       </div>
 
@@ -275,12 +320,21 @@ export function JuridicoContratoDetailPage() {
       />
 
       {!versao && (
-        <div className="mt-6 rounded-lg border border-dashed border-amber-300 bg-amber-50 p-5 text-sm text-amber-800 dark:border-amber-900/40 dark:bg-amber-900/10 dark:text-amber-300">
-          Este contrato ainda não tem nenhuma versão de documento.{' '}
-          <Link to="/juridico/contratos/novo" className="font-medium underline">
-            Gere pelo wizard
-          </Link>{' '}
-          (contratos novos) — contratos antigos ganham documento pela primeira “Nova versão” assim que houver template publicado.
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#CFE3FF] bg-[#F4F8FF] p-5 text-sm text-[#1E3354]">
+          <div>
+            <p className="font-semibold text-[#0F1D33]">Este contrato ainda não tem minuta gerada</p>
+            <p className="mt-0.5 text-xs text-[#5B7290]">
+              Gere agora a versão v1.0 com os dados do motorista, do veículo e das condições desta locação.
+            </p>
+          </div>
+          <Button
+            type="button"
+            disabled={gerarPrimeiraVersao.isPending || !empresaId}
+            onClick={() => gerarPrimeiraVersao.mutate()}
+          >
+            <FilePlus2 className="h-4 w-4" />
+            {gerarPrimeiraVersao.isPending ? 'Gerando minuta…' : 'Gerar minuta v1.0 agora'}
+          </Button>
         </div>
       )}
 

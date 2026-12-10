@@ -28,7 +28,7 @@ export function MotoristaForm({
   } = useForm<MotoristaFormInput, unknown, MotoristaFormValues>({
     resolver: zodResolver(motoristaSchema),
     defaultValues: {
-      status: 'lead',
+      status: 'ativo',
       ...defaultValues,
     },
   });
@@ -95,7 +95,7 @@ export function MotoristaForm({
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">CNH</h2>
+        <h2 className="text-sm font-semibold text-[#0F1D33]">CNH <span className="font-normal text-xs text-[#647B99]">(necessária para gerar o contrato jurídico)</span></h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
             <Label>Número</Label>

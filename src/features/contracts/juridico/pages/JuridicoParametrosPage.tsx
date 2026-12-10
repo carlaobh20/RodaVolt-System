@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ChevronLeft, Scale, Save } from 'lucide-react';
+import { Scale, Save } from 'lucide-react';
+import { ContratosNavBar } from '../../components/ContratosNavBar';
 import { Button } from '@/shared/components/ui/button';
 import { Label } from '@/shared/components/ui/label';
 import { Input } from '@/shared/components/ui/input';
@@ -61,17 +61,18 @@ export function JuridicoParametrosPage() {
   const pendencias = extrairPendenciasJuridicas(corpoMinutaMaster());
 
   return (
-    <div className="p-8">
-      <Link to="/juridico" className="mb-4 inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200">
-        <ChevronLeft className="h-4 w-4" /> Jurídico
-      </Link>
-      <h1 className="flex items-center gap-2 text-2xl font-semibold text-neutral-900 dark:text-neutral-100">
-        <Scale className="h-6 w-6 text-emerald-600" /> Parâmetros jurídicos
-      </h1>
-      <p className="mt-1 max-w-3xl text-sm text-neutral-500">
-        As decisões abaixo são do ADVOGADO/gestão — o sistema não define nenhuma delas sozinho. O que estiver vazio permanece
-        como pendência de decisão jurídica.
-      </p>
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div>
+        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-[#0F1D33]">
+          <Scale className="h-6 w-6 text-brand-600" /> Parâmetros jurídicos
+        </h1>
+        <p className="mt-1 max-w-3xl text-sm text-[#5B7290]">
+          As decisões abaixo são do advogado e da gestão — o sistema não define nenhuma delas sozinho. O que estiver vazio permanece
+          como pendência de decisão jurídica.
+        </p>
+      </div>
+
+      <ContratosNavBar />
 
       {isLoading && <p className="mt-6 text-sm text-neutral-500">Carregando…</p>}
 

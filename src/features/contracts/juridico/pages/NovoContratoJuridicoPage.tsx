@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronLeft, FileText, Search, XCircle } from 'lucide-react';
-import { Button } from '@/shared/components/ui/button';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, Car, Check, CheckCircle2, FileText, Plus, Search, Users, XCircle } from 'lucide-react';
+import { Button, buttonVariants } from '@/shared/components/ui/button';
 import { Card, CardContent } from '@/shared/components/ui/card';
+import { EmptyState } from '@/shared/components/ui/empty-state';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { Select } from '@/shared/components/ui/select';
@@ -13,12 +14,14 @@ import { formatDataSimples } from '@/shared/lib/format';
 import { formatarMoedaInput, digitosParaReais } from '@/shared/lib/moedaInput';
 import { cn } from '@/shared/lib/utils';
 import { useCurrentUsuario } from '@/shared/hooks/useCurrentUsuario';
-import { listMotoristas } from '@/features/motoristas/api/motoristas';
+import { listMotoristas, updateMotoristaStatus } from '@/features/motoristas/api/motoristas';
 import { listVeiculos } from '@/features/frota/api/veiculos';
 import { listContratos } from '../../api/contratos';
+import { ContratosNavBar } from '../../components/ContratosNavBar';
 import { useCreateContrato } from '../../hooks/useContratos';
 import type { ContratoPeriodicidade } from '../../types';
 import { getEmpresaParaContrato } from '../api';
+import { instalarEPublicarContratoMaster } from '../apiBiblioteca';
 import { useGerarVersao, useTemplatesJuridico } from '../hooks';
 import { renderarCorpo } from '../lib';
 import { montarSnapshot, validarParaGeracao, type CondicoesContrato } from '../validacao';
@@ -48,6 +51,7 @@ type CondicoesForm = {
 
 export function NovoContratoJuridicoPage() {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const { data: usuario } = useCurrentUsuario();
   const empresaId = usuario?.empresa_id ?? undefined;
 
@@ -59,15 +63,36 @@ export function NovoContratoJuridicoPage() {
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [politicaId, setPoliticaId] = useState<string | null>(null);
   const [cond, setCond] = useState<CondicoesForm>({
-    valor_periodico: 0,
+    valor_periodico: 1400,
     periodicidade: 'semanal',
     dia_vencimento: '',
-    valor_caucao: 0,
+    valor_caucao: 1500,
     data_inicio: new Date().toISOString().slice(0, 10),
     data_fim_prevista: '',
-    km_incluso: '',
+    km_incluso: 'Livre',
     regras_especificas: '',
     endereco_sede: '',
+  });
+
+  const ativarMotorista = useMutation({
+    mutationFn: (id: string) => updateMotoristaStatus(id, 'ativo'),
+    onSuccess: (m) => {
+      toast.success('Motorista ativado', `${m.nome_completo} agora está pronto para contrato.`);
+      qc.invalidateQueries({ queryKey: ['juridico', 'wizard', 'motoristas'] });
+      qc.invalidateQueries({ queryKey: ['motoristas'] });
+    },
+    onError: (e) => toast.error('Não foi possível ativar o motorista', extrairMensagemDeErro(e)),
+  });
+
+  const prepararMaster = useMutation({
+    mutationFn: () => instalarEPublicarContratoMaster(empresaId!),
+    onSuccess: (master) => {
+      toast.success('Contrato Master pronto', 'Biblioteca instalada e Contrato Master publicado.');
+      qc.invalidateQueries({ queryKey: ['juridico'] });
+      setTemplateId(master.id);
+      setEtapa(4);
+    },
+    onError: (e) => toast.error('Não foi possível instalar o Contrato Master', extrairMensagemDeErro(e)),
   });
 
   const motoristasQuery = useQuery({ queryKey: ['juridico', 'wizard', 'motoristas'], queryFn: () => listMotoristas() });
@@ -224,15 +249,16 @@ export function NovoContratoJuridicoPage() {
   const gerando = criarContrato.isPending || gerarVersao.isPending;
 
   return (
-    <div className="p-8">
-      <Link to="/juridico" className="mb-4 inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200">
-        <ChevronLeft className="h-4 w-4" /> Jurídico
-      </Link>
-      <h1 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">Novo contrato</h1>
-      <p className="mt-1 text-sm text-neutral-500">Do motorista à versão v1.0 do documento — com validação antes de gerar.</p>
+    <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-[#0F1D33]">Novo contrato jurídico</h1>
+        <p className="mt-1 text-sm text-[#5B7290]">Do motorista à minuta v1.0 com validação automática e PDF pronto para assinatura.</p>
+      </div>
+
+      <ContratosNavBar />
 
       {/* Trilho de etapas */}
-      <div className="mt-6 flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {ETAPAS.map((nome, i) => (
           <button
             key={nome}
@@ -244,8 +270,8 @@ export function NovoContratoJuridicoPage() {
               i === etapa
                 ? 'bg-brand-600 text-white'
                 : i < etapa
-                  ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300'
-                  : 'bg-neutral-100 text-neutral-400 dark:bg-neutral-800',
+                  ? 'bg-[#EAF3FF] text-brand-700 hover:bg-[#DCEBFF]'
+                  : 'bg-white text-[#7E95B3] border border-[#DFECFF]',
             )}
           >
             {i < etapa && <Check className="h-3 w-3" />}
@@ -254,108 +280,171 @@ export function NovoContratoJuridicoPage() {
         ))}
       </div>
 
-      <div className="mt-6 max-w-4xl">
+      <div className="max-w-4xl">
         {/* ===== Etapa 1 — Motorista ===== */}
         {etapa === 0 && (
           <div>
-            <div className="relative mb-3 max-w-md">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-              <Input value={buscaMotorista} onChange={(e) => setBuscaMotorista(e.target.value)} placeholder="Buscar por nome ou CPF…" className="pl-9" />
-            </div>
-            <div className="grid gap-2 md:grid-cols-2">
-              {(motoristasQuery.data ?? [])
-                .filter((m) => {
-                  const t = buscaMotorista.trim().toLowerCase();
-                  return !t || m.nome_completo.toLowerCase().includes(t) || m.cpf.includes(t);
-                })
-                .map((m) => {
-                  const elegivel = m.status === 'ativo' && !!m.cnh_numero;
-                  const meus = contratosDoMotorista(m.id);
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      disabled={!elegivel}
-                      onClick={() => {
-                        setMotoristaId(m.id);
-                        setEtapa(1);
-                      }}
-                      className={cn(
-                        'rounded-lg border px-4 py-3 text-left transition-colors',
-                        motoristaId === m.id
-                          ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20'
-                          : 'border-neutral-200 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900',
-                        !elegivel && 'cursor-not-allowed opacity-50',
-                      )}
-                    >
-                      <p className="text-sm font-medium text-neutral-800 dark:text-neutral-200">{m.nome_completo}</p>
-                      <p className="mt-0.5 text-xs text-neutral-500">
-                        CPF {m.cpf} · CNH {m.cnh_numero ?? 'não cadastrada'}
-                        {m.cnh_validade && ` (val. ${formatDataSimples(m.cnh_validade)})`} · {m.status}
-                      </p>
-                      <p className="mt-0.5 text-xs text-neutral-400">
-                        {meus.length === 0 ? 'Sem contratos' : `${meus.length} contrato(s) — ${meus.filter((c) => c.status === 'ativo').length} ativo(s)`}
-                      </p>
-                      {!elegivel && (
-                        <p className="mt-1 text-[11px] font-medium text-amber-600">
-                          {m.status !== 'ativo' ? `Indisponível: status "${m.status}"` : 'Indisponível: sem CNH no cadastro'}
-                        </p>
-                      )}
-                    </button>
-                  );
-                })}
-            </div>
+            {(motoristasQuery.data ?? []).length === 0 && !motoristasQuery.isLoading ? (
+              <EmptyState
+                icon={Users}
+                title="Nenhum motorista cadastrado ainda"
+                description="Cadastre primeiro o motorista (com CPF e número da CNH) para emitir o contrato jurídico."
+                action={
+                  <Link to="/motoristas/novo" className={buttonVariants({ size: 'sm' })}>
+                    <Plus className="h-4 w-4" />
+                    Cadastrar motorista
+                  </Link>
+                }
+              />
+            ) : (
+              <>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="relative max-w-md flex-1">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7E95B3]" />
+                    <Input value={buscaMotorista} onChange={(e) => setBuscaMotorista(e.target.value)} placeholder="Buscar por nome ou CPF…" className="pl-9" />
+                  </div>
+                  <Link to="/motoristas/novo" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+                    <Plus className="h-3.5 w-3.5" /> Novo motorista
+                  </Link>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {(motoristasQuery.data ?? [])
+                    .filter((m) => {
+                      const t = buscaMotorista.trim().toLowerCase();
+                      return !t || m.nome_completo.toLowerCase().includes(t) || m.cpf.includes(t);
+                    })
+                    .map((m) => {
+                      const elegivel = m.status === 'ativo' && !!m.cnh_numero;
+                      const meus = contratosDoMotorista(m.id);
+                      return (
+                        <div
+                          key={m.id}
+                          className={cn(
+                            'rounded-2xl border bg-white p-4 text-left transition-colors',
+                            motoristaId === m.id
+                              ? 'border-brand-500 bg-[#F2F7FF]'
+                              : 'border-[#DFECFF] hover:border-brand-300',
+                          )}
+                        >
+                          <button
+                            type="button"
+                            disabled={!elegivel}
+                            onClick={() => {
+                              setMotoristaId(m.id);
+                              setEtapa(1);
+                            }}
+                            className={cn('w-full text-left', !elegivel && 'cursor-not-allowed opacity-70')}
+                          >
+                            <p className="text-sm font-semibold text-[#0F1D33]">{m.nome_completo}</p>
+                            <p className="mt-0.5 text-xs text-[#5B7290]">
+                              CPF {m.cpf} · CNH {m.cnh_numero ?? 'não cadastrada'}
+                              {m.cnh_validade && ` (val. ${formatDataSimples(m.cnh_validade)})`} · {m.status}
+                            </p>
+                            <p className="mt-0.5 text-xs text-[#7E95B3]">
+                              {meus.length === 0 ? 'Sem contratos' : `${meus.length} contrato(s) — ${meus.filter((c) => c.status === 'ativo').length} ativo(s)`}
+                            </p>
+                          </button>
+                          {!elegivel && (
+                            <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-[#EDF4FF] pt-2.5">
+                              {m.status !== 'ativo' && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="secondary"
+                                  disabled={ativarMotorista.isPending}
+                                  onClick={() => ativarMotorista.mutate(m.id)}
+                                >
+                                  Ativar motorista agora
+                                </Button>
+                              )}
+                              {!m.cnh_numero && (
+                                <Link
+                                  to={`/motoristas/${m.id}/editar`}
+                                  className="text-xs font-semibold text-brand-600 hover:underline"
+                                >
+                                  Completar CNH →
+                                </Link>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                </div>
+              </>
+            )}
           </div>
         )}
 
         {/* ===== Etapa 2 — Veículo ===== */}
         {etapa === 1 && (
           <div>
-            <div className="relative mb-3 max-w-md">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-              <Input value={buscaVeiculo} onChange={(e) => setBuscaVeiculo(e.target.value)} placeholder="Buscar por placa…" className="pl-9" />
-            </div>
-            <div className="grid gap-2 md:grid-cols-2">
-              {(veiculosQuery.data ?? [])
-                .filter((v) => {
-                  const t = buscaVeiculo.trim().toLowerCase();
-                  return !t || v.placa.toLowerCase().includes(t);
-                })
-                .map((v) => {
-                  const ocupado = contratoAtivoDoVeiculo(v.id);
-                  const bloqueado = ['manutencao', 'venda', 'encerrado'].includes(v.status) || !!ocupado;
-                  return (
-                    <button
-                      key={v.id}
-                      type="button"
-                      disabled={bloqueado}
-                      onClick={() => {
-                        setVeiculoId(v.id);
-                        setEtapa(2);
-                      }}
-                      className={cn(
-                        'rounded-lg border px-4 py-3 text-left transition-colors',
-                        veiculoId === v.id
-                          ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20'
-                          : 'border-neutral-200 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900',
-                        bloqueado && 'cursor-not-allowed opacity-50',
-                      )}
-                    >
-                      <p className="text-sm font-medium text-neutral-800 dark:text-neutral-200">
-                        {v.marca?.nome} {v.modelo?.nome} · {v.placa}
-                      </p>
-                      <p className="mt-0.5 text-xs text-neutral-500">
-                        {v.ano_fabricacao}/{v.ano_modelo} · {v.quilometragem.toLocaleString('pt-BR')} km · {v.status}
-                      </p>
-                      {bloqueado && (
-                        <p className="mt-1 text-[11px] font-medium text-amber-600">
-                          {ocupado ? 'Indisponível: já tem contrato ativo' : `Indisponível: ${v.status}`}
-                        </p>
-                      )}
-                    </button>
-                  );
-                })}
-            </div>
+            {(veiculosQuery.data ?? []).length === 0 && !veiculosQuery.isLoading ? (
+              <EmptyState
+                icon={Car}
+                title="Nenhum veículo cadastrado ainda"
+                description="Cadastre seu GAC AION UT ou Leapmotor B03X na frota para vinculá-lo a este contrato."
+                action={
+                  <Link to="/veiculos/novo" className={buttonVariants({ size: 'sm' })}>
+                    <Plus className="h-4 w-4" />
+                    Cadastrar veículo
+                  </Link>
+                }
+              />
+            ) : (
+              <>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="relative max-w-md flex-1">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7E95B3]" />
+                    <Input value={buscaVeiculo} onChange={(e) => setBuscaVeiculo(e.target.value)} placeholder="Buscar por placa…" className="pl-9" />
+                  </div>
+                  <Link to="/veiculos/novo" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+                    <Plus className="h-3.5 w-3.5" /> Novo veículo
+                  </Link>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {(veiculosQuery.data ?? [])
+                    .filter((v) => {
+                      const t = buscaVeiculo.trim().toLowerCase();
+                      return !t || v.placa.toLowerCase().includes(t);
+                    })
+                    .map((v) => {
+                      const ocupado = contratoAtivoDoVeiculo(v.id);
+                      const bloqueado = ['manutencao', 'venda', 'encerrado'].includes(v.status) || !!ocupado;
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          disabled={bloqueado}
+                          onClick={() => {
+                            setVeiculoId(v.id);
+                            setEtapa(2);
+                          }}
+                          className={cn(
+                            'rounded-2xl border bg-white px-4 py-3.5 text-left transition-colors',
+                            veiculoId === v.id
+                              ? 'border-brand-500 bg-[#F2F7FF]'
+                              : 'border-[#DFECFF] hover:border-brand-300 hover:bg-[#F8FBFF]',
+                            bloqueado && 'cursor-not-allowed opacity-50',
+                          )}
+                        >
+                          <p className="text-sm font-semibold text-[#0F1D33]">
+                            {v.marca?.nome} {v.modelo?.nome} · {v.placa}
+                          </p>
+                          <p className="mt-0.5 text-xs text-[#5B7290]">
+                            {v.ano_fabricacao}/{v.ano_modelo} · {v.quilometragem.toLocaleString('pt-BR')} km · {v.status}
+                          </p>
+                          {bloqueado && (
+                            <p className="mt-1 text-[11px] font-medium text-amber-600">
+                              {ocupado ? 'Indisponível: já tem contrato ativo' : `Indisponível: ${v.status}`}
+                            </p>
+                          )}
+                        </button>
+                      );
+                    })}
+                </div>
+              </>
+            )}
           </div>
         )}
 
@@ -452,12 +541,24 @@ export function NovoContratoJuridicoPage() {
             )}
           <div className="grid gap-2 md:grid-cols-2">
             {(templatesQuery.data ?? []).filter((t) => t.status === 'publicado').length === 0 && (
-              <div className="md:col-span-2 rounded-lg border border-dashed border-neutral-300 p-6 text-sm text-neutral-500 dark:border-neutral-700">
-                Nenhum template publicado.{' '}
-                <Link to="/juridico/templates" className="font-medium text-brand-600 hover:underline">
-                  Crie o Contrato Master em Templates
-                </Link>{' '}
-                e publique-o para poder gerar contratos.
+              <div className="md:col-span-2 rounded-2xl border border-dashed border-[#C7DFFF] bg-[#F8FBFF] p-6 text-center">
+                <p className="text-sm font-semibold text-[#0F1D33]">Biblioteca contratual ainda não ativada</p>
+                <p className="mx-auto mt-1 max-w-md text-xs text-[#5B7290]">
+                  Instale as minutas oficiais da RodaVolt e publique o Contrato Master em 1 clique para gerar este documento agora.
+                </p>
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  <Button
+                    type="button"
+                    disabled={prepararMaster.isPending || !empresaId}
+                    onClick={() => prepararMaster.mutate()}
+                  >
+                    <BookOpen className="h-4 w-4" />
+                    {prepararMaster.isPending ? 'Instalando e publicando…' : 'Instalar e publicar Contrato Master agora'}
+                  </Button>
+                  <Link to="/juridico/templates" className={buttonVariants({ variant: 'outline' })}>
+                    Abrir biblioteca completa
+                  </Link>
+                </div>
               </div>
             )}
             {(templatesQuery.data ?? [])
@@ -471,19 +572,19 @@ export function NovoContratoJuridicoPage() {
                     setEtapa(4);
                   }}
                   className={cn(
-                    'rounded-lg border px-4 py-3 text-left transition-colors',
+                    'rounded-2xl border bg-white px-4 py-3.5 text-left transition-colors',
                     templateId === t.id
-                      ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20'
-                      : 'border-neutral-200 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900',
+                      ? 'border-brand-500 bg-[#F2F7FF]'
+                      : 'border-[#DFECFF] hover:border-brand-300 hover:bg-[#F8FBFF]',
                   )}
                 >
-                  <p className="flex items-center gap-2 text-sm font-medium text-neutral-800 dark:text-neutral-200">
-                    <FileText className="h-4 w-4 text-emerald-600" /> {t.nome}
+                  <p className="flex items-center gap-2 text-sm font-semibold text-[#0F1D33]">
+                    <FileText className="h-4 w-4 text-brand-600" /> {t.nome}
                   </p>
-                  <p className="mt-0.5 text-xs text-neutral-500">
+                  <p className="mt-0.5 text-xs text-[#5B7290]">
                     Template v{t.versao_template} · {t.tipo} · atualizado {formatDataSimples(t.atualizado_em)}
                   </p>
-                  {t.descricao && <p className="mt-1 text-xs text-neutral-400">{t.descricao}</p>}
+                  {t.descricao && <p className="mt-1 text-xs text-[#7E95B3]">{t.descricao}</p>}
                 </button>
               ))}
           </div>

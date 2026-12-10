@@ -28,7 +28,13 @@ export function CentrosCustoPage() {
     if (!usuario?.empresa_id) return;
     createCentro.mutate(
       { empresaId: usuario.empresa_id, payload: { nome: values.nome, descricao: values.descricao ?? null, ativo: values.ativo } },
-      { onSuccess: () => { reset(); toast.success('Centro de custo adicionado'); } }
+      {
+        onSuccess: () => {
+          reset();
+          toast.success('Centro de custo adicionado');
+        },
+        onError: (e) => toast.error('Erro ao adicionar centro de custo', (e as Error).message),
+      }
     );
   }
 

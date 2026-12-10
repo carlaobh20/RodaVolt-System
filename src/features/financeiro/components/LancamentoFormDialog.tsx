@@ -9,6 +9,7 @@ import { Button } from '@/shared/components/ui/button';
 import { toast } from '@/shared/components/ui/toast';
 import { useCurrentUsuario } from '@/shared/hooks/useCurrentUsuario';
 import { useContratos } from '@/features/contracts/hooks/useContratos';
+import { useVeiculos } from '@/features/frota/hooks/useVeiculos';
 import { useCentrosCusto } from '../hooks/useCentrosCusto';
 import { usePlanoContas } from '../hooks/usePlanoContas';
 import { useCentrosResultado } from '../hooks/useCentrosResultado';
@@ -34,6 +35,7 @@ export function LancamentoFormDialog({
   // Sem filtro de status aqui de propósito — cobre qualquer contrato (rascunho a encerrado);
   // vincular um lançamento a um contrato que não está mais ativo ainda é um vínculo válido.
   const { data: contratos } = useContratos();
+  const { data: veiculos } = useVeiculos();
   const createLancamento = useCreateLancamento();
 
   const {
@@ -44,7 +46,11 @@ export function LancamentoFormDialog({
     formState: { errors },
   } = useForm<LancamentoFormInput, unknown, LancamentoFormValues>({
     resolver: zodResolver(lancamentoSchema),
-    defaultValues: { tipo: 'despesa', ...defaultValues },
+    defaultValues: {
+      tipo: 'despesa',
+      data_prevista: new Date().toISOString().slice(0, 10),
+      ...defaultValues,
+    },
   });
 
   // Contrato já traz veiculo_id/motorista_id (join de useContratos) — ao selecionar um
@@ -82,7 +88,13 @@ export function LancamentoFormDialog({
           observacoes: values.observacoes ?? null,
         },
       },
-      { onSuccess: () => { toast.success('Lançamento criado'); handleClose(); } }
+      {
+        onSuccess: () => {
+          toast.success('Lançamento criado');
+          handleClose();
+        },
+        onError: (e) => toast.error('Erro ao criar lançamento', (e as Error).message),
+      }
     );
   }
 
@@ -132,21 +144,31 @@ export function LancamentoFormDialog({
           </div>
         </div>
 
-        <div>
-          <Label>Contrato</Label>
-          <Select
-            {...register('contrato_id', { onChange: (e) => handleContratoChange(e.target.value) })}
-          >
-            <option value="">Nenhum contrato</option>
-            {contratos?.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.veiculo?.placa ?? '—'} · {c.motorista?.nome_completo ?? '—'}
-              </option>
-            ))}
-          </Select>
-          {/* veiculo_id/motorista_id não têm Select próprio — vêm do contrato selecionado
-              acima (handleContratoChange), campos ocultos só para entrar no payload. */}
-          <input type="hidden" {...register('veiculo_id')} />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <Label>Contrato</Label>
+            <Select
+              {...register('contrato_id', { onChange: (e) => handleContratoChange(e.target.value) })}
+            >
+              <option value="">Nenhum contrato</option>
+              {contratos?.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.veiculo?.placa ?? '—'} · {c.motorista?.nome_completo ?? '—'}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label>Veículo (opcional)</Label>
+            <Select {...register('veiculo_id')}>
+              <option value="">Nenhum veículo</option>
+              {veiculos?.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.placa} · {[v.marca?.nome, v.modelo?.nome].filter(Boolean).join(' ') || 'Veículo'}
+                </option>
+              ))}
+            </Select>
+          </div>
           <input type="hidden" {...register('motorista_id')} />
         </div>
 

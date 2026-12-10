@@ -60,8 +60,8 @@ export const COMMAND_ACTIONS: { key: ActionKey; label: string; icon: LucideIcon;
   // em vez de abrir um placeholder que só explicava e não levava lá.
   { key: 'atraso', label: 'Registrar atraso', icon: AlertTriangle, real: true },
   { key: 'compartilhar', label: 'Compartilhar contrato', icon: Copy, real: true },
-  { key: 'enviar', label: 'Enviar contrato', icon: Send, real: false },
-  { key: 'relatorio', label: 'Gerar relatório', icon: Camera, real: false },
+  { key: 'enviar', label: 'Enviar para assinatura', icon: Send, real: true },
+  { key: 'relatorio', label: 'Minuta e PDF', icon: Camera, real: true },
 ];
 
 export const PLACEHOLDER_DESCRIPTIONS: Partial<Record<ActionKey, string>> = {
