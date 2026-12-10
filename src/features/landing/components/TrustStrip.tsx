@@ -9,7 +9,7 @@ const items = [
 ];
 
 const TrustStrip = () => (
-  <section className="rv-section-elevated border-t border-[#94B8FF]/10">
+  <section className="hidden md:block rv-section-elevated border-t border-[#94B8FF]/10">
     <div className="pc-shell grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 py-10">
       {items.map((it, i) => {
         const Icon = it.icon;

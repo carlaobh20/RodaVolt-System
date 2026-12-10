@@ -172,17 +172,18 @@ const VehicleShowcase = () => {
       <div className="pc-shell">
         <ScrollReveal>
           <div className="pc-vehicle-heading">
-            <h2>Nossa frota elétrica, por dentro e por fora.</h2>
-            <p>
+            <h2>Nossa frota elétrica.</h2>
+            <p className="hidden sm:block">
               Escolha entre o Leapmotor B03X e o GAC AION UT Elite para explorar fotos, espaço interno e ficha técnica.
             </p>
+            <p className="sm:hidden">Toque para alternar entre os 2 modelos disponíveis.</p>
           </div>
         </ScrollReveal>
 
-        {/* Seletor de modelos da frota */}
+        {/* Seletor compacto de 1 linha no mobile + Cards visuais com miniatura no desktop */}
         <ScrollReveal delayMs={40}>
           <div
-            className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-7"
+            className="grid grid-cols-2 gap-1.5 sm:gap-3.5 p-1 sm:p-0 rounded-2xl sm:rounded-none bg-[#081020] sm:bg-transparent border border-[#94B8FF]/18 sm:border-0 mb-4 sm:mb-7"
             role="tablist"
             aria-label="Escolha o modelo elétrico da frota RodaVolt"
           >
@@ -195,13 +196,13 @@ const VehicleShowcase = () => {
                   role="tab"
                   aria-selected={active}
                   onClick={() => handleSelectVehicle(idx)}
-                  className={`group flex items-center gap-4 p-3.5 rounded-2xl border text-left transition-[border-color,background-color,box-shadow] duration-200 cursor-pointer ${
+                  className={`group flex items-center justify-center sm:justify-start gap-3 sm:gap-4 px-3 py-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl sm:border text-center sm:text-left transition-[border-color,background-color,box-shadow] duration-200 cursor-pointer ${
                     active
-                      ? 'bg-[#0F203D]/95 border-[#38BDF8]/70 shadow-[0_0_28px_-8px_rgba(0,212,255,0.55)]'
-                      : 'bg-[#0B1324]/80 border-[#94B8FF]/16 hover:border-[#38BDF8]/40 hover:bg-[#0D1A30]/90'
+                      ? 'bg-[#2389FF] sm:bg-[#0F203D]/95 sm:border-[#38BDF8]/70 shadow-[0_6px_20px_-6px_rgba(35,137,255,0.65)] sm:shadow-[0_0_28px_-8px_rgba(0,212,255,0.55)]'
+                      : 'bg-transparent sm:bg-[#0B1324]/80 sm:border-[#94B8FF]/16 hover:border-[#38BDF8]/40 sm:hover:bg-[#0D1A30]/90'
                   }`}
                 >
-                  <div className="w-24 sm:w-28 aspect-[16/10] rounded-xl overflow-hidden bg-[#060D1E] border border-white/10 shrink-0">
+                  <div className="hidden sm:block w-28 aspect-[16/10] rounded-xl overflow-hidden bg-[#060D1E] border border-white/10 shrink-0">
                     <img
                       src={item.thumb}
                       alt={item.nome}
@@ -210,7 +211,7 @@ const VehicleShowcase = () => {
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="hidden sm:flex items-center gap-2 flex-wrap">
                       <span
                         className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${
                           active
@@ -221,8 +222,21 @@ const VehicleShowcase = () => {
                         {item.badge}
                       </span>
                     </div>
-                    <p className="text-[17px] sm:text-[18px] font-bold text-white mt-1.5 truncate">{item.nome}</p>
-                    <p className="text-[12.5px] text-[#94A3B8] mt-0.5 truncate">{item.resumoCurto}</p>
+                    <p
+                      className={`text-[13.5px] sm:text-[18px] font-bold truncate sm:mt-1.5 ${
+                        active ? 'text-white' : 'text-[#CBD5E1] sm:text-white'
+                      }`}
+                    >
+                      {item.nome}
+                    </p>
+                    <p
+                      className={`text-[11px] sm:text-[12.5px] mt-0.5 truncate ${
+                        active ? 'text-[#E0F2FE] sm:text-[#94A3B8]' : 'text-[#64748B] sm:text-[#94A3B8]'
+                      }`}
+                    >
+                      <span className="sm:hidden">{item.badge}</span>
+                      <span className="hidden sm:inline">{item.resumoCurto}</span>
+                    </p>
                   </div>
                 </button>
               );
@@ -286,8 +300,8 @@ const VehicleShowcase = () => {
             <div className="pc-vehicle-overview">
               <h3>{vehicle.nome}</h3>
               <p className="pc-vehicle-meta">{vehicle.meta}</p>
-              <p className="pc-vehicle-description">{vehicle.descricao}</p>
-              <div className="pc-vehicle-price">
+              <p className="pc-vehicle-description hidden sm:block">{vehicle.descricao}</p>
+              <div className="pc-vehicle-price mt-4 sm:mt-0">
                 <span>Planos de ref. a partir de</span>
                 <strong>
                   R$ {MENOR_PRECO_SEMANAL.toLocaleString('pt-BR')}
@@ -297,7 +311,7 @@ const VehicleShowcase = () => {
               <a href="#planos" className="pc-primary-link">
                 Conhecer os planos <ArrowRight size={17} />
               </a>
-              <a href="#comparador" className="pc-vehicle-secondary">
+              <a href="#comparador" className="pc-vehicle-secondary hidden sm:flex">
                 Simular meus custos <ArrowRight size={15} />
               </a>
             </div>
