@@ -79,6 +79,7 @@ const JuridicoRetornosPage = named(() => import('@/features/contracts/juridico/p
 const ContratoDetailPage = named(() => import('@/features/contracts/pages/ContratoDetailPage'), 'ContratoDetailPage');
 const ContratoCreatePage = named(() => import('@/features/contracts/pages/ContratoCreatePage'), 'ContratoCreatePage');
 const ContratoEditPage = named(() => import('@/features/contracts/pages/ContratoEditPage'), 'ContratoEditPage');
+const FinanceiroResumoPage = named(() => import('@/features/financeiro/pages/FinanceiroResumoPage'), 'FinanceiroResumoPage');
 const LancamentosListPage = named(() => import('@/features/financeiro/pages/LancamentosListPage'), 'LancamentosListPage');
 const PagamentosPage = named(() => import('@/features/financeiro/pages/PagamentosPage'), 'PagamentosPage');
 const ContasBancariasPage = named(() => import('@/features/financeiro/pages/ContasBancariasPage'), 'ContasBancariasPage');
@@ -168,6 +169,7 @@ export const router = createBrowserRouter([
               { path: 'juridico/sala-do-advogado', element: <JuridicoSalaAdvogadoPage /> },
               { path: 'juridico/pacote-advogado', element: <JuridicoPacoteAdvogadoPage /> },
               { path: 'juridico/retornos', element: <JuridicoRetornosPage /> },
+              { path: 'financeiro', element: <FinanceiroResumoPage /> },
               { path: 'financeiro/lancamentos', element: <LancamentosListPage /> },
               { path: 'financeiro/pagamentos', element: <PagamentosPage /> },
               { path: 'financeiro/contas-bancarias', element: <ContasBancariasPage /> },

@@ -34,26 +34,28 @@ export function KpiCard({
   to?: string;
 }) {
   const classeCard = cn(
-    'flex min-w-[168px] flex-1 flex-col gap-2 rounded-2xl border border-neutral-200 bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/[0.05]',
+    'flex min-w-[168px] flex-1 flex-col gap-2.5 rounded-2xl border border-[#DFECFF] bg-white p-4 shadow-[0_1px_2px_rgba(23,91,176,0.04)] transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(35,137,255,0.09)]',
     pending && 'opacity-70',
-    to && !pending && 'cursor-pointer hover:border-brand-300 dark:hover:border-brand-800'
+    to && !pending && 'cursor-pointer hover:border-[#9EC6FF]'
   );
 
   const conteudo = (
     <>
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-neutral-500">
-          <Icon className="h-3.5 w-3.5" />
-          <span className="text-[11px] font-medium uppercase tracking-wide">{label}</span>
+        <div className="flex items-center gap-2 text-[#526680]">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EDF5FF] text-[#1D7AFC]">
+            <Icon className="h-3.5 w-3.5" />
+          </span>
+          <span className="text-xs font-medium leading-tight">{label}</span>
         </div>
         {origem && !pending && <SeloOrigemDado origem={origem} />}
       </div>
       {pending ? (
-        <span className="text-xs font-medium text-neutral-400">Em breve</span>
+        <span className="text-xs font-medium text-[#7E95B3]">Em breve</span>
       ) : (
-        <span className="text-xl font-semibold text-neutral-900 dark:text-neutral-100">{value}</span>
+        <span className="tabular-nums text-2xl font-bold tracking-tight text-[#0F1D33]">{value}</span>
       )}
-      {hint && !pending && <span className="text-[11px] text-neutral-400">{hint}</span>}
+      {hint && !pending && <span className="text-xs text-[#647B99]">{hint}</span>}
     </>
   );
 

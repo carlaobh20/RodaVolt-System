@@ -13,24 +13,24 @@ export function Tabs({ items, defaultValue }: { items: TabItem[]; defaultValue?:
 
   return (
     <div>
-      <div className="flex gap-1 border-b border-neutral-200 dark:border-neutral-800">
+      <div className="flex gap-1 overflow-x-auto border-b border-[#DFECFF] pb-px">
         {items.map((item) => (
           <button
             key={item.value}
             type="button"
             onClick={() => setActive(item.value)}
             className={cn(
-              'border-b-2 px-3 py-2 text-sm font-medium transition-colors',
+              'shrink-0 whitespace-nowrap rounded-t-lg border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors',
               active === item.value
-                ? 'border-brand-600 text-brand-700 dark:text-brand-400'
-                : 'border-transparent text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
+                ? 'border-brand-600 bg-[#EDF5FF]/70 text-brand-700'
+                : 'border-transparent text-[#526680] hover:bg-[#F5F9FF] hover:text-[#0F1D33]'
             )}
           >
             {item.label}
           </button>
         ))}
       </div>
-      <div className="pt-4">{activeItem?.content}</div>
+      <div className="pt-5">{activeItem?.content}</div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, ChevronLeft, Copy, Download, Eye, FileStack, Gavel, Pencil, Upload } from 'lucide-react';
+import { BookOpen, Copy, Download, Eye, FileStack, Gavel, Pencil, Upload } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Dialog } from '@/shared/components/ui/dialog';
@@ -40,6 +40,7 @@ import { avaliarPublicacao } from '../qa';
 import { extrairPendenciasJuridicas } from '../pendenciasMinuta';
 import { diffLinhas, resumoDiff } from '../diff';
 import { DocumentoView } from '../components/DocumentoView';
+import { ContratosNavBar } from '../../components/ContratosNavBar';
 import type { ContratoTemplate } from '../types';
 
 // BIBLIOTECA CONTRATUAL (Fase 5). A lista agrupa por categoria; cada template abre com visão,
@@ -200,32 +201,31 @@ export function JuridicoTemplatesPage() {
   ];
 
   return (
-    <div className="p-8">
-      <Link to="/juridico" className="mb-4 inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200">
-        <ChevronLeft className="h-4 w-4" aria-hidden /> Jurídico
-      </Link>
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold text-neutral-900 dark:text-neutral-100">
-            <FileStack className="h-6 w-6 text-emerald-600" aria-hidden /> Biblioteca Contratual
+          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-[#0F1D33]">
+            <FileStack className="h-6 w-6 text-brand-600" aria-hidden /> Biblioteca Contratual
           </h1>
-          <p className="mt-1 max-w-3xl text-sm text-neutral-500">
+          <p className="mt-1 max-w-3xl text-sm text-[#5B7290]">
             {BIBLIOTECA.length} minutas oficiais da RodaVolt, todas SUJEITAS À VALIDAÇÃO JURÍDICA. Editar ou importar nunca
             altera contratos já gerados nem apaga redações anteriores.
           </p>
         </div>
-        <div className="flex gap-2">
-          <Link to="/juridico/retornos" className="inline-flex h-9 items-center gap-2 rounded-md border border-neutral-300 px-4 text-sm font-medium hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800">
+        <div className="flex flex-wrap gap-2">
+          <Link to="/juridico/retornos" className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#D3E4FF] bg-white px-4 text-sm font-medium text-[#1E3354] hover:bg-[#F5F9FF]">
             Retornos do Advogado
           </Link>
-          <Link to="/juridico/pacote-advogado" className="inline-flex h-9 items-center gap-2 rounded-md border border-neutral-300 px-4 text-sm font-medium hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800">
-            <Gavel className="h-4 w-4" aria-hidden /> Pacote para Advogado
+          <Link to="/juridico/pacote-advogado" className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#D3E4FF] bg-white px-4 text-sm font-medium text-[#1E3354] hover:bg-[#F5F9FF]">
+            <Gavel className="h-4 w-4 text-brand-600" aria-hidden /> Pacote para Advogado
           </Link>
           <Button onClick={() => instalar.mutate()} disabled={instalar.isPending || !empresaId || isLoading}>
             <BookOpen className="h-4 w-4" aria-hidden /> {instalar.isPending ? 'Instalando…' : 'Instalar biblioteca'}
           </Button>
         </div>
       </div>
+
+      <ContratosNavBar />
 
       {isLoading && <p className="mt-6 text-sm text-neutral-500">Carregando…</p>}
       {!isLoading && (templates ?? []).length === 0 && (

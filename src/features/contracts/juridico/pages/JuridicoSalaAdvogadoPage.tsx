@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { CheckCircle2, ChevronLeft, Gavel, Save } from 'lucide-react';
+import { CheckCircle2, Gavel, Save } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -10,6 +9,7 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { toast, extrairMensagemDeErro } from '@/shared/components/ui/toast';
 import { formatDataSimples } from '@/shared/lib/format';
 import { useCurrentUsuario } from '@/shared/hooks/useCurrentUsuario';
+import { ContratosNavBar } from '../../components/ContratosNavBar';
 import { corpoMinutaMaster } from '../minutaMaster';
 import { extrairPendenciasJuridicas, type PendenciaJuridicaMinuta } from '../pendenciasMinuta';
 import { useTemplatesJuridico } from '../hooks';
@@ -135,16 +135,13 @@ export function JuridicoSalaAdvogadoPage() {
   const resolvidas = pendencias.filter((p) => decisaoDe(p.ordem).status === 'resolvida').length;
 
   return (
-    <div className="p-8">
-      <Link to="/juridico" className="mb-4 inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200">
-        <ChevronLeft className="h-4 w-4" aria-hidden /> Jurídico
-      </Link>
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold text-neutral-900 dark:text-neutral-100">
-            <Gavel className="h-6 w-6 text-emerald-600" aria-hidden /> Sala do Advogado
+          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-[#0F1D33]">
+            <Gavel className="h-6 w-6 text-brand-600" aria-hidden /> Sala do Advogado
           </h1>
-          <p className="mt-1 max-w-3xl text-sm text-neutral-500">
+          <p className="mt-1 max-w-3xl text-sm text-[#5B7290]">
             Cada marcação da minuta master vira um item de decisão. Registrar aqui documenta a decisão — o texto da minuta só
             muda quando o advogado reescrever e o template for republicado (contratos antigos permanecem congelados).
           </p>
@@ -154,8 +151,10 @@ export function JuridicoSalaAdvogadoPage() {
         </Badge>
       </div>
 
+      <ContratosNavBar />
+
       {/* ===== Índice de completude documental (Fase 6) — métrica OPERACIONAL, não score jurídico ===== */}
-      <div className="mt-6 max-w-4xl rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
+      <div className="max-w-4xl rounded-2xl border border-[#DFECFF] bg-white p-5 shadow-[0_1px_2px_rgba(23,91,176,0.04)]">
         <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">Índice de completude documental</p>
         <p className="mt-0.5 text-[11px] text-neutral-500">
           Mede organização do material para revisão (cobertura de temas, variáveis, estrutura). NÃO mede segurança jurídica —

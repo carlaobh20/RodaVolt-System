@@ -1,60 +1,113 @@
-import { useEffect, useState } from 'react';
-import { Suspense } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
-import { BarChart3, Car, ClipboardList, Compass, FileSignature, Landmark, PieChart, Radar, Headset, LogOut, Receipt, Scale, Search, Users, UserCog, Wallet, ShoppingBag, Package, PackageOpen } from 'lucide-react';
+import { Suspense, useEffect, useState, type ComponentType } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import {
+  BarChart3,
+  Car,
+  ChevronDown,
+  ClipboardList,
+  Compass,
+  FileSignature,
+  Headset,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Plus,
+  Search,
+  ShoppingBag,
+  UserCog,
+  Users,
+  Wallet,
+  X,
+} from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { supabase } from '@/shared/lib/supabase';
 import { clearDevDemoSession } from '@/shared/lib/devDemoAuth';
 import { useCurrentUsuario } from '@/shared/hooks/useCurrentUsuario';
 import { GlobalSearchPalette } from '@/features/search/components/GlobalSearchPalette';
+import rodavoltLogoLight from '@/features/auth/assets/rodavolt-logo-preto.svg';
 
-// Central de Comando foi a Home da Sprint 5 até o Épico 1 (Operação Perfeita, DEC-024 ainda
-// válida pro resto) — renomeada pra Centro de Operações porque a página deixou de ser só
-// leitura (Alertas/Riscos/Oportunidades) e passou a ser a fila de trabalho principal (12
-// filas clicáveis, ver CentroDeOperacoesPage.tsx) — "Central de Comando" media bem uma tela
-// de monitoramento, não uma tela onde se trabalha o dia inteiro. "Contratos" entra na Sprint 7,
-// entre Motoristas e Dashboard — segue a ordem do funil (Veículo → Motorista → Contrato) em
-// vez de ordem alfabética. Financeiro (Sprint 8) entra em 3 itens planos, não 1 só — não
-// existe um "Cockpit Financeiro" único a linkar (DEC-052), então a navegação reflete isso com
-// honestidade em vez de forçar uma rota-índice artificial. Ações Operacionais (Sprint 9)
-// segue o mesmo raciocínio (DEC-054/055) — é fila de trabalho, não Cockpit.
-const NAV_ITEMS = [
-  { to: '/', label: 'Centro de Operações', icon: Radar, end: true },
-  { to: '/veiculos', label: 'Frota', icon: Car, end: false },
-  { to: '/motoristas', label: 'Motoristas', icon: Users, end: false },
-  { to: '/contratos', label: 'Contratos', icon: FileSignature, end: false },
-  // Centro Jurídico (Fase 2) — logo após Contratos: é a visão DOCUMENTAL do mesmo objeto
-  // (documento/versões/assinaturas), enquanto /contratos segue sendo a visão financeira/operacional.
-  { to: '/juridico', label: 'Jurídico', icon: Scale, end: false },
-  { to: '/operacoes/acoes', label: 'Ações Operacionais', icon: ClipboardList, end: false },
-  { to: '/atendimento', label: 'Atendimento Motorista', icon: Headset, end: false },
-  // Épico 12 — Lojinha administrativa (Fase 3). Pedidos primeiro (fila de trabalho diária),
-  // depois catálogo e estoque (cadastro/reposição).
-  { to: '/lojinha/pedidos', label: 'Pedidos (Lojinha)', icon: ShoppingBag, end: false },
-  { to: '/lojinha/produtos', label: 'Produtos', icon: Package, end: false },
-  { to: '/lojinha/estoque', label: 'Estoque', icon: PackageOpen, end: false },
-  { to: '/financeiro/lancamentos', label: 'Lançamentos', icon: Wallet, end: false },
-  { to: '/financeiro/pagamentos', label: 'Pagamentos', icon: Receipt, end: false },
-  { to: '/financeiro/contas-bancarias', label: 'Contas Bancárias', icon: Landmark, end: false },
-  { to: '/financeiro/centros-custo', label: 'Centros de Custo', icon: PieChart, end: false },
-  // Épico 2 — só aparece pra quem o RequireOwner (router.tsx) deixaria entrar mesmo (ver
-  // `ownerOnly` abaixo). Não é a barreira de segurança em si (isso é o RequireOwner /
-  // useCurrentUsuario) — é só não anunciar no menu uma porta que a pessoa não pode abrir.
-  { to: '/estrategia', label: 'Centro de Estratégia', icon: Compass, end: true, ownerOnly: true },
-  { to: '/dashboard', label: 'Dashboard', icon: BarChart3, end: true },
-  { to: '/usuarios', label: 'Usuários', icon: UserCog, end: true },
+type NavItem = {
+  to: string;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+  end?: boolean;
+  ownerOnly?: boolean;
+  matchPrefixes?: string[];
+};
+
+const PRIMARY_NAV: NavItem[] = [
+  { to: '/', label: 'Início', icon: LayoutDashboard, end: true },
+  { to: '/veiculos', label: 'Frota', icon: Car, matchPrefixes: ['/veiculos'] },
+  { to: '/motoristas', label: 'Motoristas', icon: Users, matchPrefixes: ['/motoristas'] },
+  {
+    to: '/contratos',
+    label: 'Contratos e Jurídico',
+    icon: FileSignature,
+    matchPrefixes: ['/contratos', '/juridico'],
+  },
+  {
+    to: '/financeiro',
+    label: 'Financeiro',
+    icon: Wallet,
+    matchPrefixes: ['/financeiro'],
+  },
+  { to: '/estrategia', label: 'Estratégia', icon: Compass, ownerOnly: true, matchPrefixes: ['/estrategia'] },
 ];
 
-// Movido de shared/components/layout/ para app/layout/ na Missão 5 (Fase 3, Busca Global) —
-// AppLayout é a casca autenticada única, montada direto pelo router (não um componente de UI
-// reutilizável por várias features), e agora precisa compor a Busca Global, que agrega dado de
-// 3 features (Veículos/Motoristas/Contratos). `shared/` nunca importa de `features/` (só o
-// inverso) em nenhum outro lugar do repo — mover este arquivo para `app/`, a mesma camada de
-// composição que já importa toda página de toda feature em `router.tsx`, evita abrir uma
-// exceção nova à regra de ouro (DEC-008) só para este componente.
+const SECONDARY_NAV: NavItem[] = [
+  { to: '/dashboard', label: 'Saúde e Patrimônio', icon: BarChart3, end: true, matchPrefixes: ['/dashboard'] },
+  { to: '/atendimento', label: 'Atendimento Motorista', icon: Headset, matchPrefixes: ['/atendimento'] },
+  { to: '/operacoes/acoes', label: 'Ações Operacionais', icon: ClipboardList, matchPrefixes: ['/operacoes'] },
+  { to: '/lojinha/pedidos', label: 'Lojinha', icon: ShoppingBag, matchPrefixes: ['/lojinha'] },
+  { to: '/usuarios', label: 'Usuários', icon: UserCog, end: true, matchPrefixes: ['/usuarios'] },
+];
+
+function itemEstaAtivo(item: NavItem, pathname: string): boolean {
+  if (item.end) return pathname === item.to;
+  if (item.matchPrefixes && item.matchPrefixes.length > 0) {
+    return item.matchPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  }
+  return pathname === item.to || pathname.startsWith(`${item.to}/`);
+}
+
+function tituloDaRota(pathname: string): string {
+  if (pathname === '/') return 'Início';
+  if (pathname.startsWith('/veiculos')) return 'Frota';
+  if (pathname.startsWith('/motoristas')) return 'Motoristas';
+  if (pathname.startsWith('/contratos') || pathname.startsWith('/juridico')) return 'Contratos e Jurídico';
+  if (pathname.startsWith('/financeiro')) return 'Financeiro';
+  if (pathname.startsWith('/estrategia')) return 'Estratégia e Simulações';
+  if (pathname.startsWith('/dashboard')) return 'Saúde e Patrimônio';
+  if (pathname.startsWith('/atendimento')) return 'Atendimento Motorista';
+  if (pathname.startsWith('/operacoes')) return 'Ações Operacionais';
+  if (pathname.startsWith('/lojinha')) return 'Lojinha';
+  if (pathname.startsWith('/usuarios')) return 'Usuários';
+  return 'RodaVolt';
+}
+
+function iniciaisDoNome(nome: string | null | undefined, email: string | null | undefined): string {
+  const base = (nome || email || 'RV').trim();
+  const partes = base.split(/\s+/).filter(Boolean);
+  if (partes.length >= 2) return `${partes[0][0]}${partes[1][0]}`.toUpperCase();
+  return base.slice(0, 2).toUpperCase();
+}
+
 export function AppLayout() {
   const { data: usuario } = useCurrentUsuario();
+  const location = useLocation();
   const [buscaAberta, setBuscaAberta] = useState(false);
+  const [menuMobileAberto, setMenuMobileAberto] = useState(false);
+
+  const emSecundario = SECONDARY_NAV.some((item) => itemEstaAtivo(item, location.pathname));
+  const [maisAberto, setMaisAberto] = useState(emSecundario);
+
+  useEffect(() => {
+    if (emSecundario) setMaisAberto(true);
+  }, [emSecundario]);
+
+  useEffect(() => {
+    setMenuMobileAberto(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
@@ -67,81 +120,188 @@ export function AppLayout() {
     return () => document.removeEventListener('keydown', handleKey);
   }, []);
 
-  return (
-    <div className="flex min-h-screen bg-neutral-50 dark:bg-neutral-950">
-      <aside className="flex w-60 flex-col border-r border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
-        <div className="px-4 py-5">
-          <span className="text-lg font-semibold text-brand-600 dark:text-brand-400">RodaVolt</span>
-        </div>
+  const isOwner = usuario?.role === 'owner' || usuario?.role === 'super_admin';
+  const itensPrincipais = PRIMARY_NAV.filter((item) => !item.ownerOnly || isOwner);
+  const tituloAtual = tituloDaRota(location.pathname);
 
-        <div className="px-2 pb-2">
+  function renderNavItem(item: NavItem) {
+    const ativo = itemEstaAtivo(item, location.pathname);
+    return (
+      <NavLink
+        key={item.to}
+        to={item.to}
+        end={item.end}
+        className={cn(
+          'group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
+          ativo
+            ? 'bg-[#EAF3FF] text-brand-700 shadow-[inset_0_0_0_1px_#CFE3FF]'
+            : 'text-[#4B617E] hover:bg-[#F5F9FF] hover:text-[#0F1D33]'
+        )}
+      >
+        {ativo && <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-brand-600" aria-hidden="true" />}
+        <item.icon className={cn('h-4 w-4 shrink-0', ativo ? 'text-brand-600' : 'text-[#738CA9] group-hover:text-brand-600')} />
+        <span className="truncate">{item.label}</span>
+      </NavLink>
+    );
+  }
+
+  const sidebarConteudo = (
+    <div className="flex h-full flex-col bg-white">
+      <div className="flex items-center justify-between border-b border-[#EAF2FF] px-5 py-4">
+        <Link to="/" className="flex items-center gap-2 focus:outline-none">
+          <img src={rodavoltLogoLight} alt="RodaVolt" className="h-8 w-auto object-contain" />
+        </Link>
+        <button
+          type="button"
+          onClick={() => setMenuMobileAberto(false)}
+          aria-label="Fechar menu"
+          className="rounded-lg p-1.5 text-[#526680] hover:bg-[#EDF5FF] lg:hidden"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+
+      <div className="px-3.5 pt-4 pb-2">
+        <button
+          type="button"
+          onClick={() => {
+            setMenuMobileAberto(false);
+            setBuscaAberta(true);
+          }}
+          className="flex w-full items-center gap-2 rounded-xl border border-[#DCEBFF] bg-[#F6FAFF] px-3 py-2 text-xs text-[#617896] transition-colors hover:border-[#B6D4FF] hover:bg-[#EDF5FF]"
+        >
+          <Search className="h-3.5 w-3.5 text-brand-600" />
+          <span>Buscar no sistema…</span>
+          <kbd className="ml-auto rounded-md border border-[#D3E4FF] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#5B7290]">
+            Ctrl K
+          </kbd>
+        </button>
+      </div>
+
+      <nav className="flex-1 overflow-y-auto px-3 py-2" aria-label="Navegação principal">
+        <p className="px-3 pb-1.5 text-[11px] font-semibold text-[#7A92B0]">Operação</p>
+        <div className="space-y-1">{itensPrincipais.map(renderNavItem)}</div>
+
+        <div className="mt-5 border-t border-[#EDF4FF] pt-4">
           <button
             type="button"
-            onClick={() => setBuscaAberta(true)}
-            className="flex w-full items-center gap-2 rounded-md border border-neutral-200 px-3 py-2 text-xs text-neutral-500 transition-colors hover:bg-neutral-100 dark:border-white/10 dark:text-neutral-400 dark:hover:bg-neutral-800"
+            onClick={() => setMaisAberto((prev) => !prev)}
+            aria-expanded={maisAberto}
+            className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-[#647B99] transition-colors hover:bg-[#F5F9FF] hover:text-[#0F1D33]"
           >
-            <Search className="h-3.5 w-3.5" />
-            Buscar…
-            <kbd className="ml-auto rounded border border-neutral-200 px-1 text-[10px] dark:border-white/10">Ctrl K</kbd>
+            <span>Mais ferramentas</span>
+            <ChevronDown className={cn('h-3.5 w-3.5 transition-transform duration-200', maisAberto && 'rotate-180')} />
           </button>
+
+          {maisAberto && <div className="mt-1 space-y-1">{SECONDARY_NAV.map(renderNavItem)}</div>}
         </div>
+      </nav>
 
-        <nav className="flex-1 space-y-1 px-2">
-          {NAV_ITEMS.filter(
-            (item) => !item.ownerOnly || usuario?.role === 'owner' || usuario?.role === 'super_admin'
-          ).map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                cn(
-                  'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                  isActive
-                    ? 'bg-brand-50 text-brand-700 dark:bg-brand-950/40 dark:text-brand-400'
-                    : 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800'
-                )
-              }
-            >
-              <item.icon className="h-4 w-4" />
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="border-t border-neutral-200 p-3 dark:border-neutral-800">
-          <p className="truncate text-xs text-neutral-500">{usuario?.nome_completo || usuario?.email}</p>
+      <div className="border-t border-[#EAF2FF] p-3.5">
+        <div className="flex items-center gap-2.5 rounded-xl border border-[#E3EFFF] bg-[#F7FAFF] px-3 py-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
+            {iniciaisDoNome(usuario?.nome_completo, usuario?.email)}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-semibold text-[#0F1D33]">
+              {usuario?.nome_completo || usuario?.email || 'Administrador'}
+            </p>
+            <p className="truncate text-[11px] text-[#647B99]">{isOwner ? 'Proprietário' : 'Equipe RodaVolt'}</p>
+          </div>
           <button
             type="button"
+            title="Sair"
+            aria-label="Sair da conta"
             onClick={() => {
               clearDevDemoSession();
               void supabase.auth.signOut();
             }}
-            className="mt-2 flex items-center gap-2 text-xs text-neutral-500 hover:text-red-600"
+            className="rounded-lg p-1.5 text-[#647B99] transition-colors hover:bg-red-50 hover:text-red-600"
           >
-            <LogOut className="h-3.5 w-3.5" />
-            Sair
+            <LogOut className="h-4 w-4" />
           </button>
         </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-screen bg-[#F4F8FF] text-[#0F1D33]">
+      {/* Sidebar fixa no desktop */}
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-[#DFECFF] bg-white lg:block">
+        {sidebarConteudo}
       </aside>
 
-      {/* min-w-0 é essencial aqui: sem ele, um item de flex row (este <main>, ao lado do
-          <aside>) usa min-width:auto por padrão, e qualquer conteúdo interno com rolagem
-          horizontal própria (overflow-x-auto — Kanban do CRM, Épico 6) força esse item a
-          crescer pra caber tudo em vez de rolar, esticando a página inteira. Achado ao
-          verificar a Fase 1 do Kanban em produção — corrigido na raiz (aqui) em vez de em cada
-          componente que algum dia tiver uma faixa de rolagem própria. */}
-      <main className="min-w-0 flex-1">
-        <Suspense fallback={<div className="p-8 text-sm text-neutral-500">Carregando…</div>}>
-          <Outlet />
-        </Suspense>
-      </main>
+      {/* Drawer lateral no celular/tablet */}
+      {menuMobileAberto && (
+        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Menu de navegação">
+          <div
+            className="fixed inset-0 bg-[#0F1D33]/25 backdrop-blur-[2px]"
+            onClick={() => setMenuMobileAberto(false)}
+          />
+          <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-[#DFECFF] bg-white shadow-xl">
+            {sidebarConteudo}
+          </aside>
+        </div>
+      )}
 
-      {/* Achado da Fase 9 (auditoria geral): antes ficava sempre montada, então
-          useGlobalSearch buscava Veículos/Motoristas/Contratos inteiros em toda página
-          autenticada, mesmo sem o usuário nunca abrir a busca — exatamente o anti-padrão que
-          a Fase 1 (DEC-108) corrigiu em outro lugar. Montagem condicional evita o fetch até o
-          primeiro Ctrl/Cmd+K real. */}
+      {/* Área principal */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[#DFECFF] bg-white/90 px-4 backdrop-blur-md lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMenuMobileAberto(true)}
+              aria-label="Abrir menu"
+              className="rounded-lg border border-[#DCEBFF] bg-[#F6FAFF] p-1.5 text-[#1E3354] hover:bg-[#EAF3FF] lg:hidden"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <img src={rodavoltLogoLight} alt="RodaVolt" className="h-6 w-auto object-contain lg:hidden" />
+            <span className="hidden truncate text-sm font-semibold text-[#0F1D33] lg:inline">{tituloAtual}</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setBuscaAberta(true)}
+              aria-label="Buscar"
+              className="rounded-lg border border-[#DCEBFF] bg-[#F6FAFF] p-2 text-[#4B617E] hover:bg-[#EAF3FF] lg:hidden"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+
+            <Link
+              to="/veiculos/novo"
+              className="hidden items-center gap-1.5 rounded-lg border border-[#D3E4FF] bg-[#F6FAFF] px-3 py-1.5 text-xs font-medium text-brand-700 transition-colors hover:border-[#A8CCFF] hover:bg-[#EAF3FF] sm:inline-flex"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Veículo
+            </Link>
+            <Link
+              to="/motoristas/novo"
+              className="hidden items-center gap-1.5 rounded-lg border border-[#D3E4FF] bg-[#F6FAFF] px-3 py-1.5 text-xs font-medium text-brand-700 transition-colors hover:border-[#A8CCFF] hover:bg-[#EAF3FF] md:inline-flex"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Motorista
+            </Link>
+            <Link
+              to="/contratos/novo"
+              className="hidden items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-medium text-white shadow-[0_1px_2px_rgba(27,111,219,0.22)] transition-colors hover:bg-brand-700 md:inline-flex"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Contrato
+            </Link>
+          </div>
+        </header>
+
+        <main className="min-w-0 flex-1">
+          <Suspense fallback={<div className="p-8 text-sm text-[#5B7290]">Carregando…</div>}>
+            <Outlet />
+          </Suspense>
+        </main>
+      </div>
+
       {buscaAberta && <GlobalSearchPalette open onOpenChange={setBuscaAberta} />}
     </div>
   );

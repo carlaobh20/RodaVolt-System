@@ -74,16 +74,16 @@ export function AcoesListPage() {
   }
 
   return (
-    <div className="p-8">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">Ações Operacionais</h1>
-          <p className="mt-1 text-sm text-neutral-500">
-            O que precisa acontecer, quem precisa agir, o que está atrasado — em um só lugar.
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1D33]">Ações Operacionais</h1>
+          <p className="mt-1 text-sm text-[#5B7290]">
+            O que precisa acontecer, quem precisa agir e o que está atrasado — em um só lugar.
           </p>
         </div>
-        <div className="flex gap-3">
-          <Button variant="ghost" onClick={handleSincronizar} disabled={sincronizar.isPending}>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={handleSincronizar} disabled={sincronizar.isPending}>
             <RefreshCw className="h-4 w-4" />
             {sincronizar.isPending ? 'Atualizando…' : 'Atualizar ações'}
           </Button>

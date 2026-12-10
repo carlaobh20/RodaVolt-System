@@ -59,7 +59,7 @@ export function FrotaDashboardPage() {
               <Link
                 key={s.status}
                 to={`/veiculos?status=${s.status}`}
-                className="flex min-w-[120px] flex-1 flex-col gap-1 rounded-xl border border-neutral-200 bg-white p-3 transition-colors hover:border-emerald-300 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-emerald-800"
+                className="flex min-w-[120px] flex-1 flex-col gap-1 rounded-2xl border border-[#DFECFF] bg-white p-3.5 transition-colors hover:border-brand-300 hover:bg-[#F7FAFF]"
               >
                 <span className="text-xl font-semibold text-neutral-900 dark:text-neutral-100">{s.total}</span>
                 <span className="text-[11px] text-neutral-500">{s.label}</span>

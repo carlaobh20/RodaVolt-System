@@ -12,6 +12,7 @@ import { useContasBancarias, useCreateContaBancaria } from '../hooks/useContasBa
 import { usePagamentosPorEmpresa } from '../hooks/usePagamentos';
 import { calcularSaldoPorConta } from '../intelligence/resumoFinanceiro';
 import { contaBancariaSchema, type ContaBancariaFormInput, type ContaBancariaFormValues } from '../schemas/contaBancaria.schema';
+import { FinanceiroNavBar } from '../components/FinanceiroNavBar';
 
 export function ContasBancariasPage() {
   const { data: usuario } = useCurrentUsuario();
@@ -59,11 +60,15 @@ export function ContasBancariasPage() {
   }
 
   return (
-    <div className="p-8">
-      <h1 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">Contas Bancárias</h1>
-      <p className="mt-1 text-sm text-neutral-500">Origem/destino real dos Pagamentos.</p>
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-[#0F1D33]">Contas Bancárias</h1>
+        <p className="mt-1 text-sm text-[#5B7290]">Origem e destino real das movimentações financeiras.</p>
+      </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="mt-6 grid max-w-2xl grid-cols-2 gap-4 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
+      <FinanceiroNavBar />
+
+      <form onSubmit={handleSubmit(onSubmit)} className="grid max-w-2xl grid-cols-1 gap-4 rounded-2xl border border-[#DFECFF] bg-white p-5 shadow-[0_1px_2px_rgba(23,91,176,0.04)] sm:grid-cols-2">
         <div>
           <Label>Nome *</Label>
           <Input {...register('nome')} placeholder="Ex.: Conta principal PJ" />
@@ -92,9 +97,9 @@ export function ContasBancariasPage() {
         </div>
       </form>
 
-      <div className="mt-6 overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-800">
+      <div className="overflow-x-auto rounded-2xl border border-[#DFECFF] bg-white shadow-[0_1px_2px_rgba(23,91,176,0.04)]">
         <table className="w-full text-left text-sm">
-          <thead className="bg-neutral-50 text-xs uppercase text-neutral-500 dark:bg-neutral-900">
+          <thead className="bg-[#F5F9FF] text-xs font-semibold text-[#4A6282]">
             <tr>
               <th className="px-4 py-3">Nome</th>
               <th className="px-4 py-3">Banco</th>

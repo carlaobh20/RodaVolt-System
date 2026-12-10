@@ -5,15 +5,15 @@ import { formatMoeda } from '@/shared/lib/format';
 import type { FilaDeTrabalho } from '../hooks/useFilasDeTrabalho';
 
 const PRIORIDADE_COR: Record<'critica' | 'alta' | 'media', string> = {
-  critica: 'border-red-200 bg-red-50 dark:border-red-900/50 dark:bg-red-950/20',
-  alta: 'border-amber-200 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-950/20',
-  media: 'border-neutral-200 bg-white dark:border-white/10 dark:bg-white/[0.03]',
+  critica: 'border-red-200 bg-red-50/70',
+  alta: 'border-amber-200 bg-amber-50/70',
+  media: 'border-[#DFECFF] bg-white',
 };
 
 const PRIORIDADE_BADGE: Record<'critica' | 'alta' | 'media', string> = {
-  critica: 'bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300',
-  alta: 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300',
-  media: 'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300',
+  critica: 'bg-red-100 text-red-700',
+  alta: 'bg-amber-100 text-amber-800',
+  media: 'bg-[#E7F2FF] text-brand-700',
 };
 
 // Card de fila de trabalho do Centro de Operações (Épico 1). Achado da auditoria: cada card
@@ -32,7 +32,7 @@ export function QueueCard({
   contextoDias?: (dias: number) => string;
 }) {
   const vazio = fila.quantidade === 0;
-  const cor = fila.prioridade ? PRIORIDADE_COR[fila.prioridade] : 'border-neutral-200 bg-white dark:border-white/10 dark:bg-white/[0.03]';
+  const cor = fila.prioridade ? PRIORIDADE_COR[fila.prioridade] : 'border-[#DFECFF] bg-white';
 
   const conteudo = (
     <div className={cn('flex h-full flex-col gap-2 rounded-2xl border p-4 transition-colors', cor, !vazio && 'hover:opacity-90')}>

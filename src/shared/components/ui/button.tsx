@@ -3,23 +3,23 @@ import { forwardRef, type ButtonHTMLAttributes } from 'react';
 import { cn } from '@/shared/lib/utils';
 
 export const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2',
   {
     variants: {
       variant: {
-        default: 'bg-brand-600 text-white hover:bg-brand-700',
+        default: 'bg-brand-600 text-white shadow-[0_1px_2px_rgba(27,111,219,0.22)] hover:bg-brand-700',
         secondary:
-          'bg-neutral-100 text-neutral-900 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-100 dark:hover:bg-neutral-700',
+          'bg-[#EDF5FF] text-brand-800 hover:bg-[#DCEBFF]',
         outline:
-          'border border-neutral-300 bg-transparent hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800',
-        ghost: 'hover:bg-neutral-100 dark:hover:bg-neutral-800',
+          'border border-[#D3E4FF] bg-white text-[#1E3354] hover:border-[#A8CCFF] hover:bg-[#F5F9FF]',
+        ghost: 'text-[#445C7A] hover:bg-[#EDF5FF] hover:text-brand-700',
         destructive: 'bg-red-600 text-white hover:bg-red-700',
         link: 'text-brand-600 underline-offset-4 hover:underline p-0 h-auto',
       },
       size: {
         default: 'h-9 px-4 py-2',
-        sm: 'h-8 rounded-md px-3 text-xs',
-        lg: 'h-10 rounded-md px-8',
+        sm: 'h-8 rounded-lg px-3 text-xs',
+        lg: 'h-10 rounded-lg px-6',
         icon: 'h-9 w-9',
       },
     },

@@ -8,6 +8,7 @@ import { EmptyState } from '@/shared/components/ui/empty-state';
 import { formatMoeda, formatDataHora } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import { usePedidosAdmin, useItensDoPedido, useMoverPedido } from '../hooks/useLojinhaAdmin';
+import { LojinhaNavBar } from '../components/LojinhaNavBar';
 import type { PedidoAdmin, PedidoAdminStatus } from '../api/lojinhaAdmin';
 
 // Transições válidas (state machine espelhada do banco; o banco é a fonte da verdade).
@@ -169,14 +170,16 @@ export function PedidosAdminPage() {
   const lista = (pedidos ?? []).filter((p) => filtro === 'todos' || p.status === filtro);
 
   return (
-    <div className="p-8">
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
       <div>
-        <h1 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">Pedidos</h1>
-        <p className="mt-1 text-sm text-neutral-500">Fila operacional da lojinha. Aprove, separe e entregue.</p>
+        <h1 className="text-2xl font-bold tracking-tight text-[#0F1D33]">Lojinha — Pedidos</h1>
+        <p className="mt-1 text-sm text-[#5B7290]">Fila operacional da lojinha. Aprove, separe e entregue.</p>
       </div>
 
+      <LojinhaNavBar />
+
       {/* Chips de filtro por status */}
-      <div className="mt-6 flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2">
         {FILTROS.map((f) => {
           const ativo = filtro === f.key;
           const count = f.key === 'todos' ? pedidos?.length ?? 0 : (pedidos ?? []).filter((p) => p.status === f.key).length;
