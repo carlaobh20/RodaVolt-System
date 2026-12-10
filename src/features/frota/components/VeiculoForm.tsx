@@ -28,6 +28,7 @@ export function VeiculoForm({
   submitLabel?: string;
   isEdit?: boolean;
 }) {
+  const anoAtual = new Date().getFullYear();
   const {
     register,
     handleSubmit,
@@ -37,9 +38,11 @@ export function VeiculoForm({
   } = useForm<VeiculoFormInput, unknown, VeiculoFormValues>({
     resolver: zodResolver(veiculoSchema),
     defaultValues: {
-      categoria: 'outro',
+      ano_fabricacao: anoAtual,
+      ano_modelo: anoAtual,
+      categoria: 'suv',
       tipo_aquisicao: 'compra_direta',
-      status: 'novo',
+      status: 'disponivel',
       quilometragem: 0,
       ...defaultValues,
     },

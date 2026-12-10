@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { BookMarked, ChevronLeft, Pencil, Plus } from 'lucide-react';
+import { BookMarked, Pencil, Plus } from 'lucide-react';
+import { ContratosNavBar } from '../../components/ContratosNavBar';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Dialog } from '@/shared/components/ui/dialog';
@@ -98,16 +98,13 @@ export function JuridicoPoliticasPage() {
   };
 
   return (
-    <div className="p-8">
-      <Link to="/juridico" className="mb-4 inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200">
-        <ChevronLeft className="h-4 w-4" /> Jurídico
-      </Link>
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold text-neutral-900 dark:text-neutral-100">
-            <BookMarked className="h-6 w-6 text-emerald-600" /> Políticas contratuais
+          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-[#0F1D33]">
+            <BookMarked className="h-6 w-6 text-brand-600" /> Políticas contratuais
           </h1>
-          <p className="mt-1 text-sm text-neutral-500">
+          <p className="mt-1 text-sm text-[#5B7290]">
             Cada política define template, campos obrigatórios, anexos e regras — parametrizado, nada de regra jurídica em código.
           </p>
         </div>
@@ -115,6 +112,8 @@ export function JuridicoPoliticasPage() {
           <Plus className="h-4 w-4" /> Nova política
         </Button>
       </div>
+
+      <ContratosNavBar />
 
       {isLoading && <p className="mt-6 text-sm text-neutral-500">Carregando…</p>}
       {!isLoading && (politicas ?? []).length === 0 && (

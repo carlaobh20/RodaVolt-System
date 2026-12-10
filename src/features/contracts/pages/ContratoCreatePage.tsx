@@ -1,4 +1,7 @@
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ChevronLeft } from 'lucide-react';
+import { Card, CardContent } from '@/shared/components/ui/card';
+import { toast } from '@/shared/components/ui/toast';
 import { useCurrentUsuario } from '@/shared/hooks/useCurrentUsuario';
 import { ContratoForm } from '../components/ContratoForm';
 import { useCreateContrato } from '../hooks/useContratos';
@@ -44,22 +47,37 @@ export function ContratoCreatePage() {
         },
       },
       {
-        onSuccess: (contrato) => navigate(`/contratos/${contrato.id}`),
+        onSuccess: (contrato) => {
+          toast.success('Contrato criado', 'Agora você pode gerar a minuta jurídica e acompanhar as cobranças.');
+          navigate(`/contratos/${contrato.id}`);
+        },
+        onError: (e) => toast.error('Erro ao cadastrar contrato', (e as Error).message),
       }
     );
   }
 
   return (
-    <div className="p-8">
-      <h1 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">Novo contrato</h1>
-      <p className="mt-1 text-sm text-neutral-500">Locação entre a RodaVolt, o veículo e o motorista.</p>
-
-      <div className="mt-6 max-w-3xl">
-        <ContratoForm defaultValues={defaultValues} onSubmit={handleSubmit} isSubmitting={createContrato.isPending} submitLabel="Cadastrar contrato" />
-        {createContrato.isError && (
-          <p className="mt-3 text-sm text-red-600">Erro ao cadastrar contrato: {(createContrato.error as Error).message}</p>
-        )}
+    <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div>
+        <Link to="/contratos" className="mb-3 inline-flex items-center gap-1 text-xs font-medium text-[#5B7290] hover:text-brand-700">
+          <ChevronLeft className="h-3.5 w-3.5" /> Voltar para Contratos
+        </Link>
+        <h1 className="text-2xl font-bold tracking-tight text-[#0F1D33]">Novo contrato</h1>
+        <p className="mt-1 text-sm text-[#5B7290]">
+          Vincule o veículo e o motorista, defina o valor semanal e depois gere o documento jurídico em 1 clique.
+        </p>
       </div>
+
+      <Card>
+        <CardContent className="pt-6">
+          <ContratoForm defaultValues={defaultValues} onSubmit={handleSubmit} isSubmitting={createContrato.isPending} submitLabel="Cadastrar contrato" />
+          {createContrato.isError && (
+            <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              Erro ao cadastrar contrato: {(createContrato.error as Error).message}
+            </p>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

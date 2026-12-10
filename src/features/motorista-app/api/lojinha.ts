@@ -83,9 +83,26 @@ export async function criarPedido(
   if (itens.length === 0) throw new Error('Carrinho vazio.');
   if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoCriarPedido(itens, contratoId, observacoes);
 
+  const { data: auth, error: authErr } = await supabase.auth.getUser();
+  if (authErr || !auth.user?.id) throw new Error('Sessão expirada. Faça login novamente.');
+  const { data: usuario, error: usrErr } = await supabase
+    .from('usuarios')
+    .select('empresa_id, motorista_id')
+    .eq('id', auth.user.id)
+    .single();
+  if (usrErr || !usuario?.empresa_id || !usuario?.motorista_id) {
+    throw new Error('Cadastro de motorista não vinculado a esta conta.');
+  }
+
   const { data: pedido, error: erroPedido } = await supabase
     .from('pedidos')
-    .insert({ status: 'rascunho', contrato_id: contratoId, observacoes })
+    .insert({
+      empresa_id: usuario.empresa_id,
+      motorista_id: usuario.motorista_id,
+      status: 'rascunho',
+      contrato_id: contratoId,
+      observacoes,
+    })
     .select('id')
     .single();
   if (erroPedido) throw erroPedido;

@@ -77,13 +77,26 @@ export function ProdutosPage() {
       toast.error('Informe o nome do produto.');
       return;
     }
+    if (!Number.isFinite(form.preco_venda) || form.preco_venda < 0) {
+      toast.error('Informe um preço de venda válido.');
+      return;
+    }
+    if (!Number.isFinite(form.estoque_minimo) || form.estoque_minimo < 0) {
+      toast.error('Informe um estoque mínimo válido.');
+      return;
+    }
     try {
+      const payload: ProdutoInput = {
+        ...form,
+        nome: form.nome.trim(),
+        unidade: form.unidade.trim() || 'un',
+      };
       if (editando) {
-        await atualizar.mutateAsync({ id: editando.id, input: form });
+        await atualizar.mutateAsync({ id: editando.id, input: payload });
         toast.success('Produto atualizado.');
       } else {
-        await criar.mutateAsync(form);
-        toast.success('Produto criado.');
+        await criar.mutateAsync(payload);
+        toast.success('Produto criado com sucesso.');
       }
       setFormOpen(false);
     } catch (e) {
@@ -287,7 +300,7 @@ export function ProdutosPage() {
               type="checkbox"
               checked={form.ativo}
               onChange={(e) => setForm({ ...form, ativo: e.target.checked })}
-              className="h-4 w-4 rounded border-neutral-300 text-emerald-600 focus:ring-emerald-500"
+              className="h-4 w-4 rounded border-[#D3E4FF] text-brand-600 focus:ring-brand-500"
             />
             <Label htmlFor="produto-ativo" className="mb-0">
               Produto ativo (visível na lojinha)

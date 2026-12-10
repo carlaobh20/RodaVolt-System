@@ -79,20 +79,17 @@ export function ContratoSidebar({
         </Link>
       </div>
 
-      <div className="space-y-2 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-white/10 dark:bg-white/[0.03]">
+      <div className="space-y-2 rounded-2xl border border-[#DFECFF] bg-white p-4 shadow-[0_1px_2px_rgba(23,91,176,0.04)]">
         <Button type="button" variant="default" size="sm" className="w-full justify-start" onClick={onScrollToActions}>
           <Sparkles className="h-4 w-4" />
           Nova ação
         </Button>
-        {/* Épico 1 (Operação Perfeita): rótulo alinhado com ContratoCommandActions, que já
-            renderia "Gerar relatório" pra este mesmo `relatorio` — eram dois rótulos pro
-            mesmo dead-click, agora é um só. */}
         <Button type="button" variant="outline" size="sm" className="w-full justify-start" onClick={() => onAction('relatorio')}>
           <FileDown className="h-4 w-4" />
-          Gerar relatório
+          Minuta jurídica e PDF
         </Button>
         <Button type="button" variant="outline" size="sm" className="w-full justify-start" onClick={copiar}>
-          {copiado ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+          {copiado ? <Check className="h-4 w-4 text-brand-600" /> : <Copy className="h-4 w-4" />}
           {copiado ? 'Link copiado!' : 'Compartilhar'}
         </Button>
       </div>

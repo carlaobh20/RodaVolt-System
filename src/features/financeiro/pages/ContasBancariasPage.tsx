@@ -55,7 +55,13 @@ export function ContasBancariasPage() {
           ativa: values.ativa,
         },
       },
-      { onSuccess: () => { reset(); toast.success('Conta bancária adicionada'); } }
+      {
+        onSuccess: () => {
+          reset();
+          toast.success('Conta bancária adicionada');
+        },
+        onError: (e) => toast.error('Erro ao adicionar conta bancária', (e as Error).message),
+      }
     );
   }
 

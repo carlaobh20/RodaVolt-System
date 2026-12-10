@@ -32,6 +32,50 @@ export async function instalarBiblioteca(empresaId: string, existentes: Contrato
   return { criados, jaExistiam: BIBLIOTECA.length - faltantes.length };
 }
 
+/**
+ * Garante que a biblioteca RodaVolt está instalada e que o Contrato Master está publicado,
+ * devolvendo o template pronto para gerar a minuta v1.0 em 1 clique.
+ */
+export async function instalarEPublicarContratoMaster(empresaId: string): Promise<ContratoTemplate> {
+  const { data: existentesData, error: listErr } = await supabase
+    .from('contrato_templates')
+    .select('*')
+    .order('criado_em', { ascending: false });
+  if (listErr) throw listErr;
+  const existentes = (existentesData ?? []) as ContratoTemplate[];
+
+  await instalarBiblioteca(empresaId, existentes);
+
+  const { data: atualizadosData, error: listErr2 } = await supabase
+    .from('contrato_templates')
+    .select('*')
+    .order('criado_em', { ascending: false });
+  if (listErr2) throw listErr2;
+  const atualizados = (atualizadosData ?? []) as ContratoTemplate[];
+
+  const master =
+    atualizados.find((t) => t.tipo === 'contrato' && t.status === 'publicado') ??
+    atualizados.find((t) => t.tipo === 'contrato') ??
+    atualizados[0];
+
+  if (!master) {
+    throw new Error('Não foi possível localizar o Contrato Master após instalar a biblioteca.');
+  }
+
+  if (master.status !== 'publicado') {
+    const { data: publicado, error: pubErr } = await supabase
+      .from('contrato_templates')
+      .update({ status: 'publicado' })
+      .eq('id', master.id)
+      .select('*')
+      .single();
+    if (pubErr) throw pubErr;
+    return publicado as ContratoTemplate;
+  }
+
+  return master;
+}
+
 // ============================ HISTÓRICO (0046) ============================
 export type TemplateVersaoHistorico = {
   id: string;

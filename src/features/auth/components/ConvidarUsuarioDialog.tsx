@@ -37,6 +37,7 @@ export function ConvidarUsuarioDialog({ open, onOpenChange }: { open: boolean; o
           toast.success('Convite criado', 'Copie o link e envie para a pessoa convidada.');
           setLinkGerado(`${window.location.origin}/aceitar-convite?token=${convite.token}`);
         },
+        onError: (e) => toast.error('Não foi possível gerar o convite', (e as Error).message),
       }
     );
   }

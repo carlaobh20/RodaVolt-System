@@ -43,6 +43,7 @@ export function CriarAcessoMotoristaDialog({
           toast.success('Acesso criado', 'Copie o link e envie para o motorista.');
           setLinkGerado(`${window.location.origin}/aceitar-convite?token=${convite.token}`);
         },
+        onError: (e) => toast.error('Não foi possível gerar o acesso', (e as Error).message),
       }
     );
   }

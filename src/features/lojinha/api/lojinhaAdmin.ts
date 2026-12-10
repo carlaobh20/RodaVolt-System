@@ -49,8 +49,25 @@ export async function listProdutosComSaldo(): Promise<ProdutoComSaldo[]> {
   return (produtos ?? []).map((p) => ({ ...(p as Produto), saldo: saldoPorProduto.get(p.id) ?? 0 }));
 }
 
+async function obterEmpresaIdAtual(): Promise<string> {
+  const { data: auth, error: authErr } = await supabase.auth.getUser();
+  if (authErr || !auth.user?.id) throw new Error('Sessão expirada. Faça login novamente.');
+  const { data: usuario, error: usrErr } = await supabase
+    .from('usuarios')
+    .select('empresa_id')
+    .eq('id', auth.user.id)
+    .single();
+  if (usrErr || !usuario?.empresa_id) throw new Error('Empresa do usuário não identificada.');
+  return usuario.empresa_id as string;
+}
+
 export async function criarProduto(input: ProdutoInput): Promise<string> {
-  const { data, error } = await supabase.from('produtos').insert(input).select('id').single();
+  const empresaId = await obterEmpresaIdAtual();
+  const { data, error } = await supabase
+    .from('produtos')
+    .insert({ ...input, empresa_id: empresaId })
+    .select('id')
+    .single();
   if (error) throw error;
   return data.id as string;
 }
@@ -63,10 +80,9 @@ export async function atualizarProduto(id: string, input: Partial<ProdutoInput>)
 // Entrada de estoque = movimentação de entrada no ledger. Quantidade sempre positiva aqui;
 // o CHECK do banco garante que 'entrada_compra' seja > 0.
 export async function darEntradaEstoque(produtoId: string, quantidade: number, motivo: string | null): Promise<void> {
-  const { data: auth } = await supabase.auth.getUser();
-  const { data: usuario } = await supabase.from('usuarios').select('empresa_id').eq('id', auth.user?.id ?? '').single();
+  const empresaId = await obterEmpresaIdAtual();
   const { error } = await supabase.from('movimentacoes_estoque').insert({
-    empresa_id: usuario?.empresa_id,
+    empresa_id: empresaId,
     produto_id: produtoId,
     tipo: 'entrada_compra',
     quantidade: Math.abs(quantidade),

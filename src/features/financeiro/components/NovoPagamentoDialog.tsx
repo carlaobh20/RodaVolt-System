@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Dialog } from '@/shared/components/ui/dialog';
 import { Label } from '@/shared/components/ui/label';
 import { Input } from '@/shared/components/ui/input';
@@ -79,6 +80,7 @@ export function NovoPagamentoDialog({ open, onOpenChange }: { open: boolean; onO
           toast.success('Pagamento registrado como pendente');
           handleClose();
         },
+        onError: (e) => toast.error('Não foi possível registrar o pagamento', (e as Error).message),
       }
     );
   }
@@ -95,13 +97,19 @@ export function NovoPagamentoDialog({ open, onOpenChange }: { open: boolean; onO
     >
       <div className="space-y-4">
         {semLancamentos && (
-          <p className="text-sm text-amber-600">
-            Nenhum lançamento disponível. Crie um lançamento (receita/despesa) em Lançamentos antes de registrar um pagamento.
+          <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+            Nenhum lançamento disponível.{' '}
+            <Link to="/financeiro/lancamentos" onClick={handleClose} className="font-semibold underline">
+              Crie um lançamento primeiro →
+            </Link>
           </p>
         )}
         {semContas && (
-          <p className="text-sm text-amber-600">
-            Nenhuma conta bancária cadastrada. Crie uma em Contas Bancárias antes de registrar um pagamento.
+          <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+            Nenhuma conta bancária cadastrada.{' '}
+            <Link to="/financeiro/contas-bancarias" onClick={handleClose} className="font-semibold underline">
+              Cadastrar conta bancária →
+            </Link>
           </p>
         )}
 

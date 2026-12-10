@@ -1,4 +1,7 @@
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ChevronLeft } from 'lucide-react';
+import { Card, CardContent } from '@/shared/components/ui/card';
+import { toast } from '@/shared/components/ui/toast';
 import { useCurrentUsuario } from '@/shared/hooks/useCurrentUsuario';
 import { VeiculoForm } from '../components/VeiculoForm';
 import { useCreateVeiculo } from '../hooks/useVeiculos';
@@ -49,31 +52,42 @@ export function VeiculoCreatePage() {
         },
       },
       {
-        onSuccess: (veiculo) => navigate(`/veiculos/${veiculo.id}`),
+        onSuccess: (veiculo) => {
+          toast.success('Veículo cadastrado', `${veiculo.placa} adicionado à frota.`);
+          navigate(`/veiculos/${veiculo.id}`);
+        },
+        onError: (e) => toast.error('Erro ao cadastrar veículo', (e as Error).message),
       }
     );
   }
 
   return (
-    <div className="p-8">
-      <h1 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">Novo veículo</h1>
-      <p className="mt-1 text-sm text-neutral-500">
-        {origemPlaca ? `Duplicando dados de ${origemPlaca} — confira e preencha chassi, RENAVAM e placa novos.` : 'Cadastro completo do veículo na frota.'}
-      </p>
-
-      <div className="mt-6 max-w-3xl">
-        <VeiculoForm
-          onSubmit={handleSubmit}
-          isSubmitting={createVeiculo.isPending}
-          submitLabel="Cadastrar veículo"
-          defaultValues={defaultValues}
-        />
-        {createVeiculo.isError && (
-          <p className="mt-3 text-sm text-red-600">
-            Erro ao cadastrar veículo: {(createVeiculo.error as Error).message}
-          </p>
-        )}
+    <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div>
+        <Link to="/veiculos" className="mb-3 inline-flex items-center gap-1 text-xs font-medium text-[#5B7290] hover:text-brand-700">
+          <ChevronLeft className="h-3.5 w-3.5" /> Voltar para Frota
+        </Link>
+        <h1 className="text-2xl font-bold tracking-tight text-[#0F1D33]">Novo veículo</h1>
+        <p className="mt-1 text-sm text-[#5B7290]">
+          {origemPlaca ? `Duplicando dados de ${origemPlaca} — confira e preencha chassi, RENAVAM e placa novos.` : 'Cadastre o veículo na frota para vincular a contratos, manutenções e financeiro.'}
+        </p>
       </div>
+
+      <Card>
+        <CardContent className="pt-6">
+          <VeiculoForm
+            onSubmit={handleSubmit}
+            isSubmitting={createVeiculo.isPending}
+            submitLabel="Cadastrar veículo"
+            defaultValues={defaultValues}
+          />
+          {createVeiculo.isError && (
+            <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              Erro ao cadastrar veículo: {(createVeiculo.error as Error).message}
+            </p>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

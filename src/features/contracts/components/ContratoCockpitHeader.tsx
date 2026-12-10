@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Car, Check, Copy, FileSignature, MoreHorizontal, Pencil, Plus, User } from 'lucide-react';
+import { Car, Check, Copy, FileSignature, MoreHorizontal, Pencil, Plus, Scale, User } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Badge } from '@/shared/components/ui/badge';
 import { FavoritoButton } from '@/shared/capabilities/components/FavoritoButton';
@@ -30,10 +30,10 @@ export function ContratoCockpitHeader({
   const [menuAberto, setMenuAberto] = useState(false);
 
   return (
-    <header className="animate-cockpit-fade-in overflow-hidden rounded-3xl border border-neutral-200 bg-gradient-to-br from-white to-neutral-50 dark:border-white/10 dark:from-neutral-900 dark:to-neutral-950">
+    <header className="animate-cockpit-fade-in overflow-hidden rounded-3xl border border-[#DFECFF] bg-gradient-to-br from-white via-white to-[#F2F7FF] shadow-[0_1px_2px_rgba(23,91,176,0.04)]">
       <div className="flex flex-col gap-6 p-6 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-1 items-start gap-4">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100 text-neutral-400 dark:border-white/10 dark:bg-white/5 dark:text-neutral-600">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#DCEBFF] bg-[#EAF3FF] text-brand-600">
             <FileSignature className="h-8 w-8" />
           </div>
 
@@ -66,7 +66,7 @@ export function ContratoCockpitHeader({
               <button
                 type="button"
                 onClick={() => onAction('tag')}
-                className="inline-flex items-center gap-1 rounded-full border border-dashed border-neutral-300 px-2.5 py-0.5 text-xs text-neutral-400 transition-colors hover:border-emerald-400 hover:text-emerald-600 dark:border-white/15 dark:hover:border-emerald-600 dark:hover:text-emerald-400"
+                className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#C7DFFF] px-2.5 py-0.5 text-xs text-[#5B7290] transition-colors hover:border-brand-400 hover:text-brand-600"
               >
                 <Plus className="h-3 w-3" />
                 Tag
@@ -75,8 +75,14 @@ export function ContratoCockpitHeader({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap shrink-0 items-center gap-2">
           <FavoritoButton entidadeTipo="contrato" entidadeId={contrato.id} usuarioId={usuarioId} empresaId={empresaId} />
+          <Link to={`/juridico/contratos/${contrato.id}`}>
+            <Button type="button" size="sm">
+              <Scale className="h-4 w-4" />
+              Minuta e PDF
+            </Button>
+          </Link>
           <Link to={`/contratos/${contrato.id}/editar`}>
             <Button type="button" variant="outline" size="sm">
               <Pencil className="h-4 w-4" />
