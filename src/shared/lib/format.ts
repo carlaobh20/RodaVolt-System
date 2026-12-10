@@ -38,7 +38,7 @@ export function diasAte(dataIso: string | null | undefined) {
 // Sprint 6 (Motoristas), genérica para qualquer campo de data-sem-horário futuro.
 export function formatDataSimples(dataIso: string | null | undefined) {
   if (!dataIso) return '—';
-  const [ano, mes, dia] = dataIso.split('-');
+  const [ano, mes, dia] = dataIso.slice(0, 10).split('-');
   if (!ano || !mes || !dia) return '—';
   return `${dia}/${mes}/${ano}`;
 }

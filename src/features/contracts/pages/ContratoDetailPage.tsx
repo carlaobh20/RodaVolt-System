@@ -117,7 +117,10 @@ export function ContratoDetailPage() {
     }
     updateStatus.mutate(
       { id, status },
-      { onSuccess: () => toast.success(`Status alterado para "${CONTRATO_STATUS_LABEL[status]}"`) }
+      {
+        onSuccess: () => toast.success(`Status alterado para "${CONTRATO_STATUS_LABEL[status]}"`),
+        onError: (err) => toast.error(err instanceof Error ? err.message : 'Erro ao alterar status'),
+      }
     );
   }
 
@@ -130,6 +133,7 @@ export function ContratoDetailPage() {
           toast.success('Contrato renovado');
           setActiveAction(null);
         },
+        onError: (err) => toast.error(err instanceof Error ? err.message : 'Erro ao renovar contrato'),
       }
     );
   }
@@ -141,6 +145,7 @@ export function ContratoDetailPage() {
         toast.success('Contrato excluído');
         navigate('/contratos');
       },
+      onError: (err) => toast.error(err instanceof Error ? err.message : 'Erro ao excluir contrato'),
     });
   }
 
