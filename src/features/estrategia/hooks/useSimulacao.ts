@@ -15,8 +15,8 @@ const CENARIOS_KEY = ['estrategia', 'cenarios-simulacao'];
 const MARCOS_KEY = ['estrategia', 'marcos-crescimento'];
 
 // N cenários por empresa desde a v2 (Central de Decisão) — ver migration 0017.
-export function useCenarios() {
-  return useQuery({ queryKey: CENARIOS_KEY, queryFn: listCenarios });
+export function useCenarios(enabled = true) {
+  return useQuery({ queryKey: CENARIOS_KEY, queryFn: listCenarios, enabled });
 }
 
 export function useCriarCenario(empresaId: string | undefined, usuarioId: string | undefined) {

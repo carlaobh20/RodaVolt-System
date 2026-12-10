@@ -14,6 +14,7 @@ import {
   useUpdateLancamentoStatus,
 } from '../hooks/useLancamentos';
 import { LancamentoFormDialog } from '../components/LancamentoFormDialog';
+import { FinanceiroNavBar } from '../components/FinanceiroNavBar';
 import {
   LANCAMENTO_STATUS_LABEL,
   LANCAMENTO_STATUS_TRANSITIONS,
@@ -58,16 +59,16 @@ export function LancamentosListPage() {
   }
 
   return (
-    <div className="p-8">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">Lançamentos</h1>
-          <p className="mt-1 text-sm text-neutral-500">
-            Receitas e despesas — uma Provisão é um lançamento com status "Prevista" ainda sem pagamento.
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1D33]">Lançamentos</h1>
+          <p className="mt-1 text-sm text-[#5B7290]">
+            Receitas e despesas — provisões ficam com status &quot;Prevista&quot; até serem confirmadas.
           </p>
         </div>
-        <div className="flex gap-3">
-          <Button variant="ghost" onClick={handleGerarCobrancas} disabled={gerarCobrancas.isPending}>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={handleGerarCobrancas} disabled={gerarCobrancas.isPending}>
             <RefreshCw className="h-4 w-4" />
             {gerarCobrancas.isPending ? 'Gerando…' : 'Gerar cobranças do mês'}
           </Button>
@@ -78,7 +79,9 @@ export function LancamentosListPage() {
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-3">
+      <FinanceiroNavBar />
+
+      <div className="flex flex-wrap gap-3">
         <Select value={tipo} onChange={(e) => setTipo(e.target.value as LancamentoTipo | 'todos')} className="max-w-xs">
           <option value="todos">Todos os tipos</option>
           {Object.entries(LANCAMENTO_TIPO_LABEL).map(([value, label]) => (
@@ -97,9 +100,9 @@ export function LancamentosListPage() {
         </Select>
       </div>
 
-      <div className="mt-6 overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-800">
+      <div className="overflow-x-auto rounded-2xl border border-[#DFECFF] bg-white shadow-[0_1px_2px_rgba(23,91,176,0.04)]">
         <table className="w-full text-left text-sm">
-          <thead className="bg-neutral-50 text-xs uppercase text-neutral-500 dark:bg-neutral-900">
+          <thead className="bg-[#F5F9FF] text-xs font-semibold text-[#4A6282]">
             <tr>
               <th className="px-4 py-3">Descrição</th>
               <th className="px-4 py-3">Tipo</th>

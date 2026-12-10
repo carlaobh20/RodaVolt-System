@@ -7,6 +7,7 @@ import { Input } from '@/shared/components/ui/input';
 import { Select } from '@/shared/components/ui/select';
 import { formatDataSimples, formatMoeda } from '@/shared/lib/format';
 import { StatusBadge } from '../../components/StatusBadge';
+import { ContratosNavBar } from '../../components/ContratosNavBar';
 import { CONTRATO_STATUS_LABEL, type ContratoStatus } from '../../types';
 import { usePanoramaJuridico } from '../hooks';
 import { CONTRATO_VERSAO_STATUS_LABEL, type ContratoVersaoStatus } from '../types';
@@ -69,18 +70,20 @@ export function JuridicoContratosPage() {
   }, [panorama, busca, status, statusVersao, assinatura, vigencia, inicioDe, inicioAte]);
 
   return (
-    <div className="p-8">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">Contratos — Jurídico</h1>
-          <p className="mt-1 text-sm text-neutral-500">Documento, versão e assinatura de cada contrato.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1D33]">Minutas e Assinaturas</h1>
+          <p className="mt-1 text-sm text-[#5B7290]">Documento, versão e assinatura de cada contrato.</p>
         </div>
         <Link to="/juridico/contratos/novo" className={buttonVariants({})}>
-          <Plus className="h-4 w-4" /> Novo contrato
+          <Plus className="h-4 w-4" /> Novo contrato jurídico
         </Link>
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-3">
+      <ContratosNavBar />
+
+      <div className="flex flex-wrap gap-3">
         <div className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
           <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por motorista, CPF ou placa…" className="pl-9" />

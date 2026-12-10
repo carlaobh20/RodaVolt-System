@@ -52,9 +52,9 @@ export function VeiculosListPage() {
         </Select>
       </div>
 
-      <div className="mt-6 overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-800">
+      <div className="mt-6 overflow-x-auto rounded-2xl border border-[#DFECFF] bg-white shadow-[0_1px_2px_rgba(23,91,176,0.04)]">
         <table className="w-full text-left text-sm">
-          <thead className="bg-neutral-50 text-xs uppercase text-neutral-500 dark:bg-neutral-900">
+          <thead className="bg-[#F5F9FF] text-xs font-semibold text-[#4A6282]">
             <tr>
               <th className="px-4 py-3">Placa</th>
               <th className="px-4 py-3">Marca / Modelo</th>
@@ -81,15 +81,22 @@ export function VeiculosListPage() {
             )}
             {!isLoading && veiculos?.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-neutral-500">
-                  Nenhum veículo cadastrado ainda.
+                <td colSpan={6} className="px-6 py-10 text-center">
+                  <p className="text-sm font-semibold text-[#0F1D33]">Nenhum veículo cadastrado ainda</p>
+                  <p className="mt-1 text-xs text-[#5B7290]">
+                    Cadastre seu GAC AION UT ou Leapmotor B03X para começar a controlar a frota e criar contratos.
+                  </p>
+                  <Link to="/veiculos/novo" className={buttonVariants({ size: 'sm', className: 'mt-4' })}>
+                    <Plus className="h-3.5 w-3.5" />
+                    Cadastrar primeiro veículo
+                  </Link>
                 </td>
               </tr>
             )}
             {veiculos?.map((veiculo) => (
-              <tr key={veiculo.id} className="hover:bg-neutral-50 dark:hover:bg-neutral-900/50">
+              <tr key={veiculo.id} className="hover:bg-[#F7FAFF]">
                 <td className="px-4 py-3">
-                  <Link to={`/veiculos/${veiculo.id}`} className="font-medium text-emerald-700 hover:underline dark:text-emerald-400">
+                  <Link to={`/veiculos/${veiculo.id}`} className="font-semibold text-brand-700 hover:underline">
                     {veiculo.placa}
                   </Link>
                 </td>

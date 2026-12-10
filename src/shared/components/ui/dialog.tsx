@@ -33,7 +33,7 @@ export function Dialog({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 animate-cockpit-fade-in bg-neutral-950/60 backdrop-blur-sm"
+        className="absolute inset-0 animate-cockpit-fade-in bg-[#0F1D33]/35 backdrop-blur-[3px]"
         onClick={() => onOpenChange(false)}
       />
       <div
@@ -41,22 +41,22 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby="dialog-title"
         className={cn(
-          'relative w-full max-w-md animate-cockpit-scale-in rounded-2xl border border-neutral-200 bg-white p-5 shadow-2xl dark:border-white/10 dark:bg-neutral-900',
+          'relative w-full max-w-md animate-cockpit-scale-in rounded-2xl border border-[#DFECFF] bg-white p-5 shadow-2xl',
           className
         )}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id="dialog-title" className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+            <h2 id="dialog-title" className="text-base font-semibold text-[#0F1D33]">
               {title}
             </h2>
-            {description && <p className="mt-1 text-xs text-neutral-500">{description}</p>}
+            {description && <p className="mt-1 text-xs text-[#5B7290]">{description}</p>}
           </div>
           <button
             type="button"
             onClick={() => onOpenChange(false)}
             aria-label="Fechar"
-            className="rounded-md p-1 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-white/10 dark:hover:text-neutral-200"
+            className="rounded-lg p-1 text-[#647B99] transition-colors hover:bg-[#EDF5FF] hover:text-[#0F1D33]"
           >
             <X className="h-4 w-4" />
           </button>

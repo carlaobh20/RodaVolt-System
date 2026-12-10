@@ -91,13 +91,15 @@ export function CentralAtendimentoPage() {
   ];
 
   return (
-    <div className="p-8">
-      <h1 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">
-        Central de Atendimento ao Motorista
-      </h1>
-      <p className="mt-1 text-sm text-neutral-500">
-        Filas do que o motorista envia pelo app — priorizadas do mais antigo pro mais novo.
-      </p>
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-[#0F1D33]">
+          Atendimento ao Motorista
+        </h1>
+        <p className="mt-1 text-sm text-[#5B7290]">
+          Vistorias, documentos e chamados enviados pelo motorista no aplicativo.
+        </p>
+      </div>
 
       {/* Abas simples */}
       <div className="mt-6 flex gap-1 border-b border-neutral-200 dark:border-neutral-800">

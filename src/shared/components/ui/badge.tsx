@@ -7,13 +7,13 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: 'border-transparent bg-neutral-900 text-neutral-50 dark:bg-neutral-100 dark:text-neutral-900',
-        secondary: 'border-transparent bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
-        success: 'border-transparent bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
-        warning: 'border-transparent bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
-        info: 'border-transparent bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
-        destructive: 'border-transparent bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
-        outline: 'text-neutral-700 dark:text-neutral-300',
+        default: 'border-transparent bg-brand-600 text-white',
+        secondary: 'border-transparent bg-[#EDF5FF] text-[#35527A]',
+        success: 'border-transparent bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/80',
+        warning: 'border-transparent bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200/80',
+        info: 'border-transparent bg-[#E6F1FF] text-brand-800 ring-1 ring-inset ring-[#C5DFFF]',
+        destructive: 'border-transparent bg-red-50 text-red-700 ring-1 ring-inset ring-red-200/80',
+        outline: 'border-[#D3E4FF] bg-white text-[#35527A]',
       },
     },
     defaultVariants: { variant: 'default' },

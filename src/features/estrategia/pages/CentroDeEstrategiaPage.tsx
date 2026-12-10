@@ -22,21 +22,21 @@ import { ExpansaoDaFrota } from '../expansao/components/ExpansaoDaFrota';
 // não ser repetido página por página.
 export function CentroDeEstrategiaPage() {
   return (
-    <div className="mx-auto max-w-[1680px] space-y-6 p-6">
+    <div className="mx-auto max-w-[1680px] space-y-6 p-4 sm:p-6 lg:p-8">
       <div>
-        <h1 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">Centro de Estratégia</h1>
-        <p className="mt-1 text-sm text-neutral-500">
-          A central de decisão financeira da RodaVolt — e as regras que toda decisão futura deve respeitar.
+        <h1 className="text-2xl font-bold tracking-tight text-[#0F1D33]">Estratégia e Simulações</h1>
+        <p className="mt-1 text-sm text-[#5B7290]">
+          Simule custos fixos, financiamento, fluxo de caixa e o melhor momento para comprar o próximo carro.
         </p>
       </div>
 
       <Tabs
         defaultValue="simulacao"
         items={[
-          { value: 'simulacao', label: 'Central de Decisão', content: <SimulacaoEmpresarial /> },
+          { value: 'simulacao', label: 'Simulador Financeiro', content: <SimulacaoEmpresarial /> },
           {
             value: 'master-plan',
-            label: 'Planejamento Mestre',
+            label: 'Plano de Crescimento',
             content: (
               <div className="space-y-6">
                 <MasterPlanForm />
@@ -45,9 +45,9 @@ export function CentroDeEstrategiaPage() {
               </div>
             ),
           },
-          { value: 'capital', label: 'Capital Allocation Center', content: <CapitalAllocationCenter /> },
+          { value: 'capital', label: 'Alocação de Capital', content: <CapitalAllocationCenter /> },
           { value: 'expansao', label: 'Expansão da Frota', content: <ExpansaoDaFrota /> },
-          { value: 'politicas', label: 'Políticas', content: <PoliticasForm /> },
+          { value: 'politicas', label: 'Regras da Empresa', content: <PoliticasForm /> },
         ]}
       />
     </div>

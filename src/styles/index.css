@@ -34,6 +34,10 @@
   --color-brand-800: #175bb0;
   --color-brand-900: #154a8c;
   --color-brand-950: #0f2e57;
+  --color-ice-50: #f4f8ff;
+  --color-ice-100: #ebf3ff;
+  --color-ice-200: #dcebff;
+  --color-ice-300: #c5dfff;
 }
 
 /* "light dark" aqui é o motivo real do fundo ainda aparecer preto na verificação: mesmo com
@@ -48,8 +52,23 @@
 
 body {
   margin: 0;
-  background-color: #fafafa;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background-color: #f4f8ff;
+  color: #0f1d33;
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-cockpit-fade-in,
+  .animate-cockpit-scale-in,
+  .animate-cockpit-slide-in-right,
+  .cockpit-shimmer {
+    animation: none !important;
+  }
 }
 
 /* Microinterações — Cockpit do Ativo (Sprint 2, DEC-021). Sem dependência nova de animação:

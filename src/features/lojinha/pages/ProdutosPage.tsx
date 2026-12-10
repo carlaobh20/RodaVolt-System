@@ -15,6 +15,7 @@ import {
   useDarEntradaEstoque,
 } from '../hooks/useLojinhaAdmin';
 import type { ProdutoComSaldo, ProdutoInput } from '../api/lojinhaAdmin';
+import { LojinhaNavBar } from '../components/LojinhaNavBar';
 
 // Estado inicial do form de produto (novo).
 const FORM_VAZIO: ProdutoInput = {
@@ -118,20 +119,22 @@ export function ProdutosPage() {
   }
 
   return (
-    <div className="p-8">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">Produtos</h1>
-          <p className="mt-1 text-sm text-neutral-500">Catálogo da lojinha. Preço, custo e nível mínimo de estoque.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1D33]">Lojinha — Produtos</h1>
+          <p className="mt-1 text-sm text-[#5B7290]">Catálogo da lojinha. Preço, custo e nível mínimo de estoque.</p>
         </div>
         <Button onClick={abrirNovo}>
           <Plus className="h-4 w-4" /> Novo produto
         </Button>
       </div>
 
-      <div className="mt-6 overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-800">
+      <LojinhaNavBar />
+
+      <div className="overflow-x-auto rounded-2xl border border-[#DFECFF] bg-white shadow-[0_1px_2px_rgba(23,91,176,0.04)]">
         <table className="w-full text-left text-sm">
-          <thead className="bg-neutral-50 text-xs uppercase text-neutral-500 dark:bg-neutral-900">
+          <thead className="bg-[#F5F9FF] text-xs font-semibold text-[#4A6282]">
             <tr>
               <th className="px-4 py-3">Produto</th>
               <th className="px-4 py-3">Categoria</th>

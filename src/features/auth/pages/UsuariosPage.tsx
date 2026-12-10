@@ -25,11 +25,11 @@ export function UsuariosPage() {
   const [convitePararevogar, setConvitePararevogar] = useState<string | null>(null);
 
   return (
-    <div className="p-8">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">Usuários</h1>
-          <p className="mt-1 text-sm text-neutral-500">Quem tem acesso à sua empresa, e quem ainda falta convidar.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1D33]">Usuários</h1>
+          <p className="mt-1 text-sm text-[#5B7290]">Quem tem acesso à sua empresa e convites pendentes.</p>
         </div>
         <Button onClick={() => setDialogAberto(true)}>
           <UserPlus className="h-4 w-4" />
@@ -37,13 +37,13 @@ export function UsuariosPage() {
         </Button>
       </div>
 
-      <div className="mt-8">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">Com acesso</h2>
+      <div>
+        <h2 className="text-xs font-semibold text-[#526680]">Com acesso</h2>
         {loadingUsuarios && <div className="mt-3 h-24 cockpit-shimmer rounded-2xl" />}
         {!loadingUsuarios && (
-          <div className="mt-3 overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-800">
+          <div className="mt-3 overflow-x-auto rounded-2xl border border-[#DFECFF] bg-white shadow-[0_1px_2px_rgba(23,91,176,0.04)]">
             <table className="w-full text-left text-sm">
-              <thead className="bg-neutral-50 text-xs uppercase text-neutral-500 dark:bg-neutral-900">
+              <thead className="bg-[#F5F9FF] text-xs font-semibold text-[#4A6282]">
                 <tr>
                   <th className="px-4 py-3">Nome</th>
                   <th className="px-4 py-3">E-mail</th>

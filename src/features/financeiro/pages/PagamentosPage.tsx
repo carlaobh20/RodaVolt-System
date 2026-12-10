@@ -8,6 +8,7 @@ import { diasDesde, formatDataSimples, formatMoeda } from '@/shared/lib/format';
 import { toast } from '@/shared/components/ui/toast';
 import { usePagamentos, usePagamentosPendentesPorEmpresa, useUpdatePagamentoStatus } from '../hooks/usePagamentos';
 import { NovoPagamentoDialog } from '../components/NovoPagamentoDialog';
+import { FinanceiroNavBar } from '../components/FinanceiroNavBar';
 import {
   FORMA_PAGAMENTO_LABEL,
   PAGAMENTO_STATUS_LABEL,
@@ -52,12 +53,12 @@ export function PagamentosPage() {
   }, [pagamentos, apenasAtrasados]);
 
   return (
-    <div className="p-8">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">Pagamentos</h1>
-          <p className="mt-1 text-sm text-neutral-500">
-            Movimentação real de dinheiro — cada pagamento nasce vinculado a um Lançamento e, ao ser marcado como "Pago", confirma o lançamento automaticamente.
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1D33]">Pagamentos</h1>
+          <p className="mt-1 text-sm text-[#5B7290]">
+            Movimentação bancária real — ao marcar como &quot;Pago&quot;, o lançamento vinculado é confirmado automaticamente.
           </p>
         </div>
         <Button onClick={() => setDialogAberto(true)}>
@@ -65,6 +66,8 @@ export function PagamentosPage() {
           Novo pagamento
         </Button>
       </div>
+
+      <FinanceiroNavBar />
 
       {atrasados.length > 0 && (
         <button
@@ -115,9 +118,9 @@ export function PagamentosPage() {
         )}
       </div>
 
-      <div className="mt-6 overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-800">
+      <div className="overflow-x-auto rounded-2xl border border-[#DFECFF] bg-white shadow-[0_1px_2px_rgba(23,91,176,0.04)]">
         <table className="w-full text-left text-sm">
-          <thead className="bg-neutral-50 text-xs uppercase text-neutral-500 dark:bg-neutral-900">
+          <thead className="bg-[#F5F9FF] text-xs font-semibold text-[#4A6282]">
             <tr>
               <th className="px-4 py-3">Lançamento</th>
               <th className="px-4 py-3">Valor</th>
