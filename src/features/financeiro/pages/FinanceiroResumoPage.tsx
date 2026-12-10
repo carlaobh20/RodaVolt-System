@@ -197,72 +197,72 @@ export function FinanceiroResumoPage() {
               <div className="rounded-2xl border border-[#E1EEFF] bg-[#F8FBFF] p-4">
                 <p className="text-xs font-semibold text-brand-800">Custos fixos por carro (mês)</p>
                 <dl className="mt-3 space-y-2 text-sm">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <dt className="text-[#526680]">Seguro mensal</dt>
-                    <dd className="tabular-nums font-medium text-[#0F1D33]">{formatMoeda(custosModelo.seguroMensal)}</dd>
+                    <dd className="shrink-0 whitespace-nowrap tabular-nums font-medium text-[#0F1D33]">{formatMoeda(custosModelo.seguroMensal)}</dd>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <dt className="text-[#526680]">IPVA (rateio mensal)</dt>
-                    <dd className="tabular-nums font-medium text-[#0F1D33]">{formatMoeda(custosModelo.ipvaMensal)}</dd>
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-[#526680]">IPVA (rateio/mês)</dt>
+                    <dd className="shrink-0 whitespace-nowrap tabular-nums font-medium text-[#0F1D33]">{formatMoeda(custosModelo.ipvaMensal)}</dd>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <dt className="text-[#526680]">Rastreador / telemetria</dt>
-                    <dd className="tabular-nums font-medium text-[#0F1D33]">{formatMoeda(custosModelo.rastreadorMensal)}</dd>
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-[#526680]">Rastreador</dt>
+                    <dd className="shrink-0 whitespace-nowrap tabular-nums font-medium text-[#0F1D33]">{formatMoeda(custosModelo.rastreadorMensal)}</dd>
                   </div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <dt className="text-[#526680]">Licenciamento (mês)</dt>
-                    <dd className="tabular-nums font-medium text-[#0F1D33]">{formatMoeda(custosModelo.licenciamentoMensal)}</dd>
+                    <dd className="shrink-0 whitespace-nowrap tabular-nums font-medium text-[#0F1D33]">{formatMoeda(custosModelo.licenciamentoMensal)}</dd>
                   </div>
                 </dl>
-                <div className="mt-3 flex items-center justify-between border-t border-[#DCEBFF] pt-2.5 text-sm">
-                  <span className="font-semibold text-[#1E3354]">Subtotal fixo / carro</span>
-                  <span className="tabular-nums font-bold text-brand-700">{formatMoeda(custosModelo.custoFixoPorCarro)}</span>
+                <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#DCEBFF] pt-2.5 text-sm">
+                  <span className="font-semibold text-[#1E3354]">Subtotal fixo</span>
+                  <span className="shrink-0 whitespace-nowrap tabular-nums font-bold text-brand-700">{formatMoeda(custosModelo.custoFixoPorCarro)}</span>
                 </div>
               </div>
 
               <div className="rounded-2xl border border-[#E1EEFF] bg-[#F8FBFF] p-4">
                 <p className="text-xs font-semibold text-brand-800">Custos estimados e estrutura (mês)</p>
                 <dl className="mt-3 space-y-2 text-sm">
-                  <div className="flex items-center justify-between">
-                    <dt className="text-[#526680]">Manutenção preventiva</dt>
-                    <dd className="tabular-nums font-medium text-[#0F1D33]">{formatMoeda(custosModelo.manutencaoMensal)}</dd>
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-[#526680]">Manutenção estimada</dt>
+                    <dd className="shrink-0 whitespace-nowrap tabular-nums font-medium text-[#0F1D33]">{formatMoeda(custosModelo.manutencaoMensal)}</dd>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <dt className="text-[#526680]">Lavagem e conservação</dt>
-                    <dd className="tabular-nums font-medium text-[#0F1D33]">{formatMoeda(custosModelo.lavagemMensal)}</dd>
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-[#526680]">Lavagem e cuidados</dt>
+                    <dd className="shrink-0 whitespace-nowrap tabular-nums font-medium text-[#0F1D33]">{formatMoeda(custosModelo.lavagemMensal)}</dd>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <dt className="text-[#526680]">Contador (fixo empresa)</dt>
-                    <dd className="tabular-nums font-medium text-[#0F1D33]">{formatMoeda(custosModelo.contadorMensal)}</dd>
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-[#526680]">Contador (empresa)</dt>
+                    <dd className="shrink-0 whitespace-nowrap tabular-nums font-medium text-[#0F1D33]">{formatMoeda(custosModelo.contadorMensal)}</dd>
                   </div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <dt className="text-[#526680]">Aluguel ref. semanal</dt>
-                    <dd className="tabular-nums font-medium text-emerald-700">{formatMoeda(custosModelo.aluguelSemanal)}/sem</dd>
+                    <dd className="shrink-0 whitespace-nowrap tabular-nums font-medium text-emerald-700">{formatMoeda(custosModelo.aluguelSemanal)}/sem</dd>
                   </div>
                 </dl>
-                <div className="mt-3 flex items-center justify-between border-t border-[#DCEBFF] pt-2.5 text-sm">
-                  <span className="font-semibold text-[#1E3354]">Subtotal estimado / carro</span>
-                  <span className="tabular-nums font-bold text-brand-700">{formatMoeda(custosModelo.custoEstimadoPorCarro)}</span>
+                <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#DCEBFF] pt-2.5 text-sm">
+                  <span className="font-semibold text-[#1E3354]">Subtotal estimado</span>
+                  <span className="shrink-0 whitespace-nowrap tabular-nums font-bold text-brand-700">{formatMoeda(custosModelo.custoEstimadoPorCarro)}</span>
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#CFE3FF] bg-[#EDF5FF]/80 p-4 sm:grid-cols-3">
-              <div>
-                <p className="text-xs text-[#4A6282]">Receita estimada ({custosModelo.qtdBase} carro{custosModelo.qtdBase > 1 ? 's' : ''})</p>
-                <p className="mt-1 tabular-nums text-lg font-bold text-[#0F1D33]">
+            <div className="grid grid-cols-1 gap-4 rounded-2xl border border-[#CFE3FF] bg-[#EDF5FF]/80 p-4 sm:grid-cols-3">
+              <div className="flex flex-col justify-between">
+                <p className="text-xs text-[#4A6282]">Receita ({custosModelo.qtdBase} carro{custosModelo.qtdBase > 1 ? 's' : ''})</p>
+                <p className="mt-1.5 whitespace-nowrap tabular-nums text-base font-bold text-[#0F1D33] xl:text-lg">
                   {formatMoeda(custosModelo.receitaEstimadaPorCarro * custosModelo.qtdBase)}/mês
                 </p>
               </div>
-              <div>
+              <div className="flex flex-col justify-between">
                 <p className="text-xs text-[#4A6282]">Custo fixo + estimado</p>
-                <p className="mt-1 tabular-nums text-lg font-bold text-[#1E3354]">
+                <p className="mt-1.5 whitespace-nowrap tabular-nums text-base font-bold text-[#1E3354] xl:text-lg">
                   {formatMoeda(custosModelo.custoTotalEmpresa)}/mês
                 </p>
               </div>
-              <div>
-                <p className="text-xs text-[#4A6282]">Sobra operacional estimada</p>
-                <p className="mt-1 tabular-nums text-lg font-bold text-emerald-700">
+              <div className="flex flex-col justify-between">
+                <p className="text-xs text-[#4A6282]">Sobra mensal estimada</p>
+                <p className="mt-1.5 whitespace-nowrap tabular-nums text-base font-bold text-emerald-700 xl:text-lg">
                   {formatMoeda(custosModelo.margemEstimadaEmpresa)}/mês
                 </p>
               </div>
