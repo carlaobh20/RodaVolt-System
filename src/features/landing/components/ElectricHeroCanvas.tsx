@@ -24,25 +24,26 @@ interface LightningBolt {
   maxLife: number;
 }
 
-function createBranchingBolt(startX: number, startY: number, endX: number, endY: number, width: number, depth: number): BoltSegment[] {
+function createBranchingBolt(startX: number, startY: number, endX: number, endY: number, width: number, depth: number, compact = false): BoltSegment[] {
   const segments: BoltSegment[] = [];
-  const steps = depth === 0 ? 11 : 5;
+  const steps = depth === 0 ? (compact ? 9 : 11) : 5;
   let prevX = startX;
   let prevY = startY;
 
   for (let i = 1; i <= steps; i++) {
     const t = i / steps;
-    const jitter = (depth === 0 ? 36 : 18) * Math.sin(t * Math.PI);
+    const baseJitter = depth === 0 ? (compact ? 24 : 36) : compact ? 12 : 18;
+    const jitter = baseJitter * Math.sin(t * Math.PI);
     const nx = startX + (endX - startX) * t + (Math.random() - 0.5) * jitter;
     const ny = startY + (endY - startY) * t + (Math.random() - 0.5) * jitter;
     segments.push({ x1: prevX, y1: prevY, x2: nx, y2: ny, width });
 
     if (depth === 0 && i > 2 && i < steps - 1 && Math.random() < 0.34) {
       const branchAngle = (Math.random() - 0.5) * 1.1;
-      const branchLen = 45 + Math.random() * 75;
+      const branchLen = (compact ? 26 : 45) + Math.random() * (compact ? 42 : 75);
       const bx = nx + Math.cos(branchAngle) * branchLen * (Math.random() > 0.5 ? 1 : -1);
-      const by = ny + Math.abs(Math.sin(branchAngle)) * branchLen + 25;
-      segments.push(...createBranchingBolt(nx, ny, bx, by, width * 0.55, 1));
+      const by = ny + Math.abs(Math.sin(branchAngle)) * branchLen + (compact ? 16 : 25);
+      segments.push(...createBranchingBolt(nx, ny, bx, by, width * 0.55, 1, compact));
     }
     prevX = nx;
     prevY = ny;
@@ -71,7 +72,7 @@ const ElectricHeroCanvas = () => {
 
     const particles: Particle[] = [];
     const bolts: LightningBolt[] = [];
-    let nextBoltAt = performance.now() + 900;
+    let nextBoltAt = performance.now() + 450;
 
     const seedParticles = () => {
       particles.length = 0;
@@ -102,13 +103,14 @@ const ElectricHeroCanvas = () => {
     };
 
     const spawnBolt = () => {
-      if (width < 420) return;
-      const startX = width * (0.48 + Math.random() * 0.42);
-      const startY = height * (0.04 + Math.random() * 0.16);
-      const endX = startX + (Math.random() - 0.5) * (width * 0.18);
-      const endY = height * (0.42 + Math.random() * 0.28);
+      if (width < 200 || height < 200) return;
+      const isMobile = width < 768;
+      const startX = isMobile ? width * (0.14 + Math.random() * 0.72) : width * (0.48 + Math.random() * 0.42);
+      const startY = isMobile ? height * (0.02 + Math.random() * 0.06) : height * (0.04 + Math.random() * 0.16);
+      const endX = startX + (Math.random() - 0.5) * (width * (isMobile ? 0.3 : 0.18));
+      const endY = isMobile ? height * (0.38 + Math.random() * 0.2) : height * (0.42 + Math.random() * 0.28);
       bolts.push({
-        segments: createBranchingBolt(startX, startY, endX, endY, 1.9, 0),
+        segments: createBranchingBolt(startX, startY, endX, endY, isMobile ? 1.55 : 1.9, 0, isMobile),
         life: 0,
         maxLife: 24 + Math.random() * 14,
       });
@@ -116,9 +118,12 @@ const ElectricHeroCanvas = () => {
 
     const drawStatic = () => {
       ctx.clearRect(0, 0, width, height);
-      const glow = ctx.createRadialGradient(width * 0.72, height * 0.45, 20, width * 0.72, height * 0.45, width * 0.42);
-      glow.addColorStop(0, 'rgba(0, 212, 255, 0.14)');
-      glow.addColorStop(0.5, 'rgba(35, 137, 255, 0.08)');
+      const isMobile = width < 768;
+      const cx = isMobile ? width * 0.5 : width * 0.72;
+      const cy = isMobile ? height * 0.55 : height * 0.45;
+      const glow = ctx.createRadialGradient(cx, cy, 20, cx, cy, Math.max(width * (isMobile ? 0.65 : 0.42), 260));
+      glow.addColorStop(0, 'rgba(0, 212, 255, 0.16)');
+      glow.addColorStop(0.5, 'rgba(35, 137, 255, 0.09)');
       glow.addColorStop(1, 'rgba(4, 8, 18, 0)');
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, width, height);
@@ -133,9 +138,10 @@ const ElectricHeroCanvas = () => {
       ctx.clearRect(0, 0, width, height);
 
       // Interactive ambient electric field glow
-      const gx = width * (0.62 + (mouseX - 0.5) * 0.14);
-      const gy = height * (0.46 + (mouseY - 0.5) * 0.12);
-      const field = ctx.createRadialGradient(gx, gy, 10, gx, gy, Math.max(width * 0.42, 320));
+      const isMobile = width < 768;
+      const gx = isMobile ? width * 0.5 : width * (0.62 + (mouseX - 0.5) * 0.14);
+      const gy = isMobile ? height * 0.56 : height * (0.46 + (mouseY - 0.5) * 0.12);
+      const field = ctx.createRadialGradient(gx, gy, 10, gx, gy, Math.max(width * (isMobile ? 0.65 : 0.42), 280));
       field.addColorStop(0, 'rgba(0, 212, 255, 0.16)');
       field.addColorStop(0.42, 'rgba(35, 137, 255, 0.09)');
       field.addColorStop(1, 'rgba(4, 8, 18, 0)');
@@ -155,9 +161,9 @@ const ElectricHeroCanvas = () => {
         if (p.y < -10) p.y = height + 10;
         if (p.y > height + 10) p.y = -10;
 
-        // Concentrate brilliance on the car/right side so headline copy stays razor sharp
-        const rightBias = Math.min(1, Math.max(0.22, (p.x / Math.max(width, 1)) * 1.15));
-        const finalAlpha = p.alpha * rightBias;
+        // Concentrate brilliance on the car/right side on desktop, evenly across mobile electric field
+        const spatialBias = isMobile ? 0.72 : Math.min(1, Math.max(0.22, (p.x / Math.max(width, 1)) * 1.15));
+        const finalAlpha = p.alpha * spatialBias;
 
         const color =
           p.hue === 'cyan'

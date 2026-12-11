@@ -116,6 +116,10 @@
   }
 }
 
+.rodavolt-landing .rv-mobile-bolt-crest {
+  animation: rv-bolt-pulse 3.2s ease-in-out infinite;
+}
+
 .rodavolt-landing .rv-electric-canvas {
   position: absolute;
   inset: 0;
@@ -1182,6 +1186,13 @@
   .rodavolt-landing .pc-hero {
     min-height: 0;
     padding-bottom: 0;
+    background:
+      radial-gradient(ellipse 92% 52% at 50% 40%, rgba(29, 132, 255, 0.26) 0%, rgba(0, 212, 255, 0.09) 46%, transparent 74%),
+      linear-gradient(180deg, #040812 0%, #060e1f 68%, #040812 100%);
+  }
+  .rodavolt-landing .pc-hero h1 {
+    font-size: clamp(32px, 8.8vw, 40px);
+    line-height: 1.04;
   }
   .rodavolt-landing .pc-vehicle-section {
     padding-block: 28px 44px;
