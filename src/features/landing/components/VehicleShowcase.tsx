@@ -106,7 +106,7 @@ const fleetVehicles: FleetVehicle[] = [
       {
         src: aionExterior,
         label: 'Exterior',
-        alt: 'GAC AION UT Elite visto de frente e de lado',
+        alt: 'GAC AION UT Elite branco visto de frente e de lado com placa RodaVolt',
         isExterior: true,
       },
       {
