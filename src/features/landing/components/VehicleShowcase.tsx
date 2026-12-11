@@ -58,14 +58,8 @@ const fleetVehicles: FleetVehicle[] = [
     meta: '100% Elétrico · Automático · SUV compacto (bateria LFP 53 kWh)',
     descricao:
       'Posição de dirigir elevada, cabine de piso plano com teto panorâmico e recarga rápida DC para rodar mais horas nos aplicativos com conforto de SUV.',
-    thumb: b03xFrente,
+    thumb: b03xTraseira,
     photos: [
-      {
-        src: b03xFrente,
-        label: 'Frente',
-        alt: 'Leapmotor B03X branco visto de frente e de lado com placa RodaVolt',
-        isExterior: true,
-      },
       {
         src: b03xTraseira,
         label: 'Traseira',
@@ -81,6 +75,12 @@ const fleetVehicles: FleetVehicle[] = [
         src: b03xEspaco,
         label: 'Espaço e teto',
         alt: 'Bancos traseiros amplos e teto panorâmico do Leapmotor B03X',
+      },
+      {
+        src: b03xFrente,
+        label: 'Frente',
+        alt: 'Leapmotor B03X branco visto de frente e de lado com placa RodaVolt',
+        isExterior: true,
       },
     ],
     specs: [

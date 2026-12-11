@@ -26,9 +26,12 @@ export function LandingPage() {
       <Header />
       <main id="main-content">
         <HeroSection />
-        <VehicleShowcase />
+        <EnergyConduit />
+        <WhyUs />
         <EnergyConduit />
         <PlansSection />
+        <EnergyConduit />
+        <VehicleShowcase />
         <EnergyConduit />
         <div className="pc-comparison-wrap">
           <ScrollReveal>
@@ -72,8 +75,6 @@ export function LandingPage() {
         </div>
         <EnergyConduit />
         <DriverAppSection />
-        <EnergyConduit />
-        <WhyUs />
         <TrustStrip />
         <DriverPhases />
         <GoldBlock />
