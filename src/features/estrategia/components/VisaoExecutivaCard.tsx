@@ -54,9 +54,13 @@ export function VisaoExecutivaCard({ mesAtual, payback }: { mesAtual: MesSimulad
           />
           <KpiCard
             icon={mesAtual.lucroMensal >= 0 ? TrendingUp : TrendingDown}
-            label="Lucro líquido"
+            label="Geração de caixa mensal"
             value={formatMoeda(mesAtual.lucroMensal)}
-            hint={semFrota ? 'nenhum veículo adquirido ainda — este número é só o rendimento do caixa parado, não lucro de operação' : 'o que sobrou neste mês depois de pagar despesas, parcela do financiamento e imposto'}
+            hint={
+              semFrota
+                ? 'nenhum veículo adquirido ainda — apenas rendimento do caixa'
+                : `após despesas, parcela e imposto · Lucro econômico real (pós-depreciação de ${formatMoeda(mesAtual.depreciacaoMensal)}): ${formatMoeda(mesAtual.lucroEconomicoMensal)}`
+            }
           />
           <KpiCard
             icon={Gauge}

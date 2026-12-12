@@ -98,8 +98,12 @@ function saldoDevedorFimDoMes(v: VeiculoCiclo, mes: number): number {
 }
 
 export function simularCicloDeVenda(cenario: CenarioDecisaoVenda, opcoes: OpcoesCicloDeVenda): ResultadoCicloDeVenda {
-  const custoMensal = cenario.seguroMensalPorVeiculo + cenario.ipvaAnualPorVeiculo / 12 + cenario.rastreadorMensalPorVeiculo + cenario.manutencaoPorKm * cenario.kmMensal;
   const receitaMensal = cenario.aluguelSemanalPorVeiculo * SEMANAS_POR_MES * (cenario.ocupacaoPct / 100);
+  const tributosMensal = receitaMensal * ((cenario.aliquotaTributosPct ?? 0) / 100);
+  const custoMensal = cenario.seguroMensalPorVeiculo + cenario.ipvaAnualPorVeiculo / 12 + cenario.rastreadorMensalPorVeiculo + cenario.manutencaoPorKm * cenario.kmMensal + tributosMensal;
+  const depTaxa = Math.max(0, cenario.depreciacaoAmPct ?? 0) / 100;
+  const valorAtivo = (mesesDecorridos: number) =>
+    depTaxa === 0 || mesesDecorridos <= 0 ? cenario.precoVeiculo : cenario.precoVeiculo * Math.pow(1 - depTaxa, mesesDecorridos);
   const valorFinanciadoPadrao = Math.max(0, cenario.precoVeiculo - cenario.entrada);
   const tabelaPadrao = () => gerarTabelaAmortizacao(valorFinanciadoPadrao, cenario.taxaJurosAmPct, cenario.prazoFinanciamentoMeses, cenario.sistemaAmortizacao);
 
@@ -146,9 +150,9 @@ export function simularCicloDeVenda(cenario: CenarioDecisaoVenda, opcoes: Opcoes
     for (const v of candidatos) {
       const saldoDevedor = saldoDevedorAntesDoMes(v, mes);
       const custosVenda = cenario.valorVenda * (cenario.vendaCustosPct / 100);
-      const liquido = Math.max(0, cenario.valorVenda - saldoDevedor - custosVenda);
+      const liquido = cenario.valorVenda - saldoDevedor - custosVenda;
       caixa += liquido;
-      capitalLiberadoTotal += liquido;
+      capitalLiberadoTotal += Math.max(0, liquido);
       v.vendido = true;
       idsVendidosAgora.push(v.id);
       eventos.push({
@@ -225,22 +229,26 @@ export function simularCicloDeVenda(cenario: CenarioDecisaoVenda, opcoes: Opcoes
     }
 
     const listaAtivos = ativos();
-    const receita = listaAtivos.length * receitaMensal;
-    const custosOperacionais = listaAtivos.length * custoMensal;
+    const operantes = listaAtivos.filter((v) => mes > v.mesCompra);
+    const receita = operantes.length * receitaMensal;
+    const custosOperacionais = operantes.length * custoMensal;
     let jurosDoMes = 0;
     let amortizacaoDoMes = 0;
-    for (const v of listaAtivos) {
+    let depreciacaoDoMes = 0;
+    for (const v of operantes) {
       const p = parcelaNoMes(v, mes);
       jurosDoMes += p.juros;
       amortizacaoDoMes += p.amortizacao;
+      depreciacaoDoMes += valorAtivo(mes - 1 - v.mesCompra) - valorAtivo(mes - v.mesCompra);
     }
     caixa += receita - custosOperacionais - (jurosDoMes + amortizacaoDoMes);
 
     const saldoDevedorTotal = listaAtivos.reduce((s, v) => s + saldoDevedorFimDoMes(v, mes), 0);
-    const equity = listaAtivos.length * cenario.precoVeiculo - saldoDevedorTotal;
+    const valorAtivosTotal = listaAtivos.reduce((s, v) => s + valorAtivo(Math.max(0, mes - v.mesCompra)), 0);
+    const equity = valorAtivosTotal - saldoDevedorTotal;
     const patrimonio = caixa + equity;
 
-    meses.push({ mes, frotaAtiva: listaAtivos.length, receita, custosOperacionais, jurosDoMes, amortizacaoDoMes, saldoDevedor: saldoDevedorTotal, caixa, equity, patrimonio });
+    meses.push({ mes, frotaAtiva: listaAtivos.length, receita, custosOperacionais, jurosDoMes, amortizacaoDoMes, depreciacaoDoMes, saldoDevedor: saldoDevedorTotal, caixa, equity, patrimonio });
   }
 
   const mesFinal = meses[meses.length - 1];

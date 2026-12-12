@@ -73,7 +73,10 @@ function simularOpcaoMesAMes(
 
   let caixa = cenario.capital_disponivel - cenario.custo_abertura_empresa;
   const veiculos: VeiculoSim[] = [];
-  for (let i = 0; i < cenario.veiculos_iniciais; i++) {
+  const veiculosIniciaisDesejados = Math.min(cenario.veiculos_iniciais, cenario.objetivo_veiculos);
+  for (let i = 0; i < veiculosIniciaisDesejados; i++) {
+    if (caixa < custoMinimoParaComprar) break;
+    caixa -= desembolsoEntrada;
     veiculos.push({
       mesCompra: 0,
       valorOriginal: custoTotalPorVeiculo,
@@ -130,9 +133,11 @@ function simularOpcaoMesAMes(
     }
 
     const lucroOp = receita - despesaOp - parcelas;
-    caixa += jurosInvest - imposto;
-    if (lucroOp < 0 || cenario.reinvestir_lucro) {
-      caixa += lucroOp;
+    const lucroLiquido = lucroOp + jurosInvest - imposto;
+    if (cenario.reinvestir_lucro) {
+      caixa += lucroLiquido;
+    } else if (lucroLiquido < 0) {
+      caixa += lucroLiquido;
     }
 
     if (tentarComprarNovo && mes === mesesDeEspera) {
@@ -182,6 +187,7 @@ export function compararMomentoDeCompra(
     };
   });
 
+  const baselineSemComprar = simularOpcaoMesAMes(cenario, opcoesAvancadas, 0, HORIZONTE_COMPARACAO_MESES, false);
   const opcoesViaveis = opcoes.filter((o) => o.podeComprarNoMomento);
   let melhorOpcaoMesesDeEspera: number | null = null;
   let justificativa: string;
@@ -189,27 +195,33 @@ export function compararMomentoDeCompra(
   let selo: SeloMomentoCompra = 'nao_compre';
 
   if (opcoesViaveis.length === 0) {
-    justificativa = `Nem hoje, nem em 3 ou 6 meses o caixa projetado cobre o desembolso inicial de ${formatMoedaSimples(desembolsoEntrada)} — antes de pensar no próximo veículo, o cenário precisa de mais capital ou de uma frota atual mais lucrativa.`;
+    justificativa = `Nem hoje, nem em 3 ou 6 meses o caixa livre após a frota inicial cobre o desembolso de ${formatMoedaSimples(desembolsoEntrada)} mantendo a reserva de ${formatMoedaSimples(cenario.reserva_de_seguranca)}.`;
     selo = 'nao_compre';
   } else {
     const melhor = opcoesViaveis.reduce((a, b) => (b.patrimonioLiquidoNoHorizonte > a.patrimonioLiquidoNoHorizonte ? b : a));
-    melhorOpcaoMesesDeEspera = melhor.mesesDeEspera;
-    const agora = opcoes.find((o) => o.mesesDeEspera === 0);
-
-    if (melhor.mesesDeEspera === 0) {
-      selo = 'compre';
-      const segundaMelhor = opcoesViaveis
-        .filter((o) => o.mesesDeEspera !== 0)
-        .sort((a, b) => b.patrimonioLiquidoNoHorizonte - a.patrimonioLiquidoNoHorizonte)[0];
-      const diferenca = segundaMelhor ? melhor.patrimonioLiquidoNoHorizonte - segundaMelhor.patrimonioLiquidoNoHorizonte : 0;
-      diferencaVsAlternativa = segundaMelhor ? diferenca : null;
-      justificativa = agora?.podeComprarNoMomento
-        ? `Comprar agora projeta ${formatMoedaSimples(melhor.patrimonioLiquidoNoHorizonte)} de patrimônio líquido em ${HORIZONTE_COMPARACAO_MESES} meses${segundaMelhor ? `, ${formatMoedaSimples(diferenca)} a mais do que esperar ${segundaMelhor.mesesDeEspera} meses` : ''} — cada mês de espera é um mês a menos de aluguel desse veículo dentro do horizonte.`
-        : `Comprar agora não é viável (caixa insuficiente para a entrada), mas ainda assim é a opção com maior patrimônio projetado entre as testadas.`;
+    if (melhor.patrimonioLiquidoNoHorizonte < baselineSemComprar.patrimonioLiquidoNoHorizonte) {
+      selo = 'nao_compre';
+      diferencaVsAlternativa = baselineSemComprar.patrimonioLiquidoNoHorizonte - melhor.patrimonioLiquidoNoHorizonte;
+      justificativa = `Com os juros e custos atuais, NÃO comprar mais um veículo projeta ${formatMoedaSimples(baselineSemComprar.patrimonioLiquidoNoHorizonte)} em ${HORIZONTE_COMPARACAO_MESES} meses (${formatMoedaSimples(diferencaVsAlternativa)} acima da melhor janela de compra). Melhore taxa/entrada ou reduza custos antes de expandir.`;
     } else {
-      selo = 'espere';
-      diferencaVsAlternativa = agora ? melhor.patrimonioLiquidoNoHorizonte - agora.patrimonioLiquidoNoHorizonte : null;
-      justificativa = `Esperar ${melhor.mesesDeEspera} meses projeta ${formatMoedaSimples(melhor.patrimonioLiquidoNoHorizonte)} de patrimônio líquido em ${HORIZONTE_COMPARACAO_MESES} meses — ${agora?.podeComprarNoMomento ? 'melhor do que comprar agora, porque a frota atual ainda não gera caixa suficiente pra sustentar a entrada com folga' : 'comprar agora nem é viável com o caixa atual (falta pra entrada)'}.`;
+      melhorOpcaoMesesDeEspera = melhor.mesesDeEspera;
+      const agora = opcoes.find((o) => o.mesesDeEspera === 0);
+
+      if (melhor.mesesDeEspera === 0) {
+        selo = 'compre';
+        const segundaMelhor = opcoesViaveis
+          .filter((o) => o.mesesDeEspera !== 0)
+          .sort((a, b) => b.patrimonioLiquidoNoHorizonte - a.patrimonioLiquidoNoHorizonte)[0];
+        const diferenca = segundaMelhor ? melhor.patrimonioLiquidoNoHorizonte - segundaMelhor.patrimonioLiquidoNoHorizonte : 0;
+        diferencaVsAlternativa = segundaMelhor ? diferenca : null;
+        justificativa = agora?.podeComprarNoMomento
+          ? `Comprar agora projeta ${formatMoedaSimples(melhor.patrimonioLiquidoNoHorizonte)} de patrimônio líquido em ${HORIZONTE_COMPARACAO_MESES} meses${segundaMelhor ? `, ${formatMoedaSimples(diferenca)} a mais do que esperar ${segundaMelhor.mesesDeEspera} meses` : ''} — superando manter o caixa aplicado (${formatMoedaSimples(baselineSemComprar.patrimonioLiquidoNoHorizonte)}).`
+          : `Comprar agora não é viável (caixa insuficiente para a entrada), mas ainda assim é a opção com maior patrimônio projetado entre as testadas.`;
+      } else {
+        selo = 'espere';
+        diferencaVsAlternativa = agora ? melhor.patrimonioLiquidoNoHorizonte - agora.patrimonioLiquidoNoHorizonte : null;
+        justificativa = `Esperar ${melhor.mesesDeEspera} meses projeta ${formatMoedaSimples(melhor.patrimonioLiquidoNoHorizonte)} de patrimônio líquido em ${HORIZONTE_COMPARACAO_MESES} meses — ${agora?.podeComprarNoMomento ? 'melhor do que comprar agora, preservando caixa e juros' : 'hoje ainda falta caixa livre após a frota inicial e a reserva de segurança'}.`;
+      }
     }
   }
 

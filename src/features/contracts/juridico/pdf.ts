@@ -34,7 +34,7 @@ function formatDataHoraBR(iso: string): string {
 export function montarDocDefinition(dados: DadosPdfContrato): Record<string, unknown> {
   const conteudo: NoPdf[] = [
     // Cabeçalho institucional
-    { text: 'PRIMECHARGE', style: 'marca' },
+    { text: 'RODAVOLT', style: 'marca' },
     { text: dados.tituloDocumento ?? 'Contrato de Locação de Veículo Automotor', style: 'subtitulo' },
     {
       columns: [

@@ -19,6 +19,7 @@ import { formatDataSimples, formatMoeda } from '@/shared/lib/format';
 import { useCurrentUsuario } from '@/shared/hooks/useCurrentUsuario';
 import { useVeiculos } from '@/features/frota/hooks/useVeiculos';
 import { useCenarios } from '@/features/estrategia/hooks/useSimulacao';
+import { SEMANAS_POR_MES } from '@/features/estrategia/intelligence/simulacaoEmpresarial';
 import { useContasBancarias } from '../hooks/useContasBancarias';
 import { useLancamentosPorEmpresa } from '../hooks/useLancamentos';
 import { usePagamentosPorEmpresa } from '../hooks/usePagamentos';
@@ -29,13 +30,18 @@ import { LANCAMENTO_STATUS_LABEL } from '../types';
 
 const PREMISSAS_BASE_PR = {
   aluguelSemanal: 1400,
-  seguroMensal: 500,
-  ipvaAnual: 2500,
+  ocupacaoPct: 90,
+  inadimplenciaPct: 4,
+  taxaIrPct: 4,
+  seguroMensal: 640,
+  ipvaAnual: 1400,
   rastreadorMensal: 79,
-  licenciamentoAnual: 100,
-  manutencaoMensal: 120,
-  lavagemMensal: 80,
-  contadorMensal: 350,
+  licenciamentoAnual: 95,
+  manutencaoMensal: 450,
+  lavagemMensal: 100,
+  contadorMensal: 400,
+  valorVeiculoRef: 139900,
+  depreciacaoAmPct: 1.5,
 };
 
 export function FinanceiroResumoPage() {
@@ -80,6 +86,9 @@ export function FinanceiroResumoPage() {
   const cenarioAtivo = cenarios && cenarios.length > 0 ? cenarios[0] : null;
   const custosModelo = useMemo(() => {
     const aluguelSemanal = cenarioAtivo?.aluguel_esperado_semanal_por_veiculo ?? PREMISSAS_BASE_PR.aluguelSemanal;
+    const ocupacaoPct = cenarioAtivo?.ocupacao_esperada_pct ?? PREMISSAS_BASE_PR.ocupacaoPct;
+    const inadimplenciaPct = cenarioAtivo?.inadimplencia_esperada_pct ?? PREMISSAS_BASE_PR.inadimplenciaPct;
+    const taxaIrPct = cenarioAtivo?.taxa_ir_pct ?? PREMISSAS_BASE_PR.taxaIrPct;
     const seguroMensal = cenarioAtivo?.seguro_mensal_por_veiculo ?? PREMISSAS_BASE_PR.seguroMensal;
     const ipvaMensal = (cenarioAtivo?.ipva_anual_por_veiculo ?? PREMISSAS_BASE_PR.ipvaAnual) / 12;
     const rastreadorMensal = cenarioAtivo?.rastreador_mensal_por_veiculo ?? PREMISSAS_BASE_PR.rastreadorMensal;
@@ -87,22 +96,46 @@ export function FinanceiroResumoPage() {
     const manutencaoMensal = cenarioAtivo?.manutencao_mensal_por_veiculo ?? PREMISSAS_BASE_PR.manutencaoMensal;
     const lavagemMensal = cenarioAtivo?.lavagem_mensal_por_veiculo ?? PREMISSAS_BASE_PR.lavagemMensal;
     const contadorMensal = cenarioAtivo?.contador_mensal ?? PREMISSAS_BASE_PR.contadorMensal;
+    const depreciacaoAmPct = cenarioAtivo?.depreciacao_am_pct ?? PREMISSAS_BASE_PR.depreciacaoAmPct;
+
+    const listaVeiculosAtivos = (veiculos ?? []).filter((v) => v.status !== 'encerrado' && v.status !== 'venda');
+    const veiculosAtivos = listaVeiculosAtivos.length;
+    const qtdBase = Math.max(1, veiculosAtivos);
+
+    const valoresFrota = listaVeiculosAtivos.map((v) => v.valor_compra ?? 0).filter((v) => v > 0);
+    const precoCenario = cenarioAtivo
+      ? (cenarioAtivo.valor_entrada_por_veiculo ?? 0) + (cenarioAtivo.valor_financiado_por_veiculo ?? 0)
+      : 0;
+    const valorVeiculoMedio =
+      valoresFrota.length > 0
+        ? valoresFrota.reduce((a, b) => a + b, 0) / valoresFrota.length
+        : precoCenario > 0
+          ? precoCenario
+          : PREMISSAS_BASE_PR.valorVeiculoRef;
 
     const custoFixoPorCarro = seguroMensal + ipvaMensal + rastreadorMensal + licenciamentoMensal;
     const custoEstimadoPorCarro = manutencaoMensal + lavagemMensal;
-    const totalPorCarro = custoFixoPorCarro + custoEstimadoPorCarro;
-    const receitaEstimadaPorCarro = aluguelSemanal * 4.33;
-    const veiculosAtivos = (veiculos ?? []).filter((v) => v.status !== 'encerrado' && v.status !== 'venda').length;
-    const qtdBase = Math.max(1, veiculosAtivos);
+    const receitaBrutaPorCarro = aluguelSemanal * SEMANAS_POR_MES;
+    const receitaEstimadaPorCarro = receitaBrutaPorCarro * (ocupacaoPct / 100) * (1 - inadimplenciaPct / 100);
+    const tributoMensalPorCarro = receitaEstimadaPorCarro * (taxaIrPct / 100);
+    const totalPorCarro = custoFixoPorCarro + custoEstimadoPorCarro + tributoMensalPorCarro;
     const custoTotalEmpresa = totalPorCarro * qtdBase + contadorMensal;
-    const margemEstimadaEmpresa = receitaEstimadaPorCarro * qtdBase - custoTotalEmpresa;
+    const receitaTotalEmpresa = receitaEstimadaPorCarro * qtdBase;
+    const margemEstimadaEmpresa = receitaTotalEmpresa - custoTotalEmpresa;
+    const depreciacaoMensalEmpresa = valorVeiculoMedio * (depreciacaoAmPct / 100) * qtdBase;
+    const lucroEconomicoEmpresa = margemEstimadaEmpresa - depreciacaoMensalEmpresa;
 
     return {
       origemSalva: Boolean(cenarioAtivo),
       veiculosAtivos,
       qtdBase,
       aluguelSemanal,
+      ocupacaoPct,
+      inadimplenciaPct,
+      taxaIrPct,
       receitaEstimadaPorCarro,
+      receitaTotalEmpresa,
+      tributoMensalPorCarro,
       seguroMensal,
       ipvaMensal,
       rastreadorMensal,
@@ -115,6 +148,9 @@ export function FinanceiroResumoPage() {
       totalPorCarro,
       custoTotalEmpresa,
       margemEstimadaEmpresa,
+      depreciacaoAmPct,
+      depreciacaoMensalEmpresa,
+      lucroEconomicoEmpresa,
     };
   }, [cenarioAtivo, veiculos]);
 
@@ -236,6 +272,10 @@ export function FinanceiroResumoPage() {
                     <dd className="shrink-0 whitespace-nowrap tabular-nums font-medium text-[#0F1D33]">{formatMoeda(custosModelo.contadorMensal)}</dd>
                   </div>
                   <div className="flex items-center justify-between gap-3">
+                    <dt className="text-[#526680]">Impostos ({custosModelo.taxaIrPct}% s/ rec.)</dt>
+                    <dd className="shrink-0 whitespace-nowrap tabular-nums font-medium text-[#0F1D33]">{formatMoeda(custosModelo.tributoMensalPorCarro)}</dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
                     <dt className="text-[#526680]">Aluguel ref. semanal</dt>
                     <dd className="shrink-0 whitespace-nowrap tabular-nums font-medium text-emerald-700">{formatMoeda(custosModelo.aluguelSemanal)}/sem</dd>
                   </div>
@@ -247,24 +287,45 @@ export function FinanceiroResumoPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 rounded-2xl border border-[#CFE3FF] bg-[#EDF5FF]/80 p-4 sm:grid-cols-3">
-              <div className="flex flex-col justify-between">
-                <p className="text-xs text-[#4A6282]">Receita ({custosModelo.qtdBase} carro{custosModelo.qtdBase > 1 ? 's' : ''})</p>
-                <p className="mt-1.5 whitespace-nowrap tabular-nums text-base font-bold text-[#0F1D33] xl:text-lg">
-                  {formatMoeda(custosModelo.receitaEstimadaPorCarro * custosModelo.qtdBase)}/mês
-                </p>
+            <div className="space-y-3 rounded-2xl border border-[#CFE3FF] bg-[#EDF5FF]/80 p-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="flex flex-col justify-between">
+                  <p className="text-xs text-[#4A6282]">
+                    Receita efetiva ({custosModelo.qtdBase} carro{custosModelo.qtdBase > 1 ? 's' : ''})
+                  </p>
+                  <p className="mt-1.5 whitespace-nowrap tabular-nums text-base font-bold text-[#0F1D33] xl:text-lg">
+                    {formatMoeda(custosModelo.receitaTotalEmpresa)}/mês
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#5B7290]">
+                    {custosModelo.ocupacaoPct}% ocupação · {custosModelo.inadimplenciaPct}% inadimpl.
+                  </p>
+                </div>
+                <div className="flex flex-col justify-between">
+                  <p className="text-xs text-[#4A6282]">Custos + impostos</p>
+                  <p className="mt-1.5 whitespace-nowrap tabular-nums text-base font-bold text-[#1E3354] xl:text-lg">
+                    {formatMoeda(custosModelo.custoTotalEmpresa)}/mês
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#5B7290]">
+                    Inclui contador ({formatMoeda(custosModelo.contadorMensal)})
+                  </p>
+                </div>
+                <div className="flex flex-col justify-between">
+                  <p className="text-xs text-[#4A6282]">Caixa operacional livre</p>
+                  <p className={`mt-1.5 whitespace-nowrap tabular-nums text-base font-bold xl:text-lg ${custosModelo.margemEstimadaEmpresa >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+                    {formatMoeda(custosModelo.margemEstimadaEmpresa)}/mês
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#5B7290]">
+                    Antes de parcelas de financiamento
+                  </p>
+                </div>
               </div>
-              <div className="flex flex-col justify-between">
-                <p className="text-xs text-[#4A6282]">Custo fixo + estimado</p>
-                <p className="mt-1.5 whitespace-nowrap tabular-nums text-base font-bold text-[#1E3354] xl:text-lg">
-                  {formatMoeda(custosModelo.custoTotalEmpresa)}/mês
-                </p>
-              </div>
-              <div className="flex flex-col justify-between">
-                <p className="text-xs text-[#4A6282]">Sobra mensal estimada</p>
-                <p className="mt-1.5 whitespace-nowrap tabular-nums text-base font-bold text-emerald-700 xl:text-lg">
-                  {formatMoeda(custosModelo.margemEstimadaEmpresa)}/mês
-                </p>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#CFE3FF] pt-2.5 text-xs text-[#4A6282]">
+                <span>
+                  Lucro econômico real (após depreciação de {custosModelo.depreciacaoAmPct.toFixed(1).replace('.', ',')}% a.m. ≈ {formatMoeda(custosModelo.depreciacaoMensalEmpresa)}/mês):
+                </span>
+                <strong className={custosModelo.lucroEconomicoEmpresa >= 0 ? 'tabular-nums text-[#0F1D33]' : 'tabular-nums text-amber-700'}>
+                  {formatMoeda(custosModelo.lucroEconomicoEmpresa)}/mês
+                </strong>
               </div>
             </div>
           </CardContent>

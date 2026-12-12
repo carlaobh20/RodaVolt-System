@@ -63,6 +63,10 @@ export type CenarioDecisaoVenda = {
   valorVenda: number;
   vendaCustosPct: number;
   horizonteMeses: number;
+  /** Tributos sobre a receita bruta (ex.: Simples Nacional 4% ou Lucro Presumido 11,33%). Default 0 para retrocompatibilidade. */
+  aliquotaTributosPct?: number;
+  /** Depreciação econômica mensal do ativo (% a.m. sobre o valor residual, ex.: 1,5% a.m. ≈ 16,6%/ano). Default 0 para retrocompatibilidade. */
+  depreciacaoAmPct?: number;
 };
 
 export type MesDecisaoVenda = {
@@ -72,6 +76,8 @@ export type MesDecisaoVenda = {
   custosOperacionais: number;
   jurosDoMes: number;
   amortizacaoDoMes: number;
+  /** Depreciação econômica do mês aplicada sobre o valor dos veículos operantes. */
+  depreciacaoDoMes?: number;
   saldoDevedor: number;
   caixa: number;
   equity: number;
@@ -79,7 +85,7 @@ export type MesDecisaoVenda = {
 };
 
 export type EventoDecisaoVenda =
-  | { tipo: 'venda'; mes: number; valorVenda: number; saldoDevedor: number; custosVenda: number; liquido: number }
+  | { tipo: 'venda'; mes: number; valorVenda: number; saldoDevedor: number; custosVenda: number; liquido: number; valorAtivoAntes?: number }
   | { tipo: 'reinvestimento'; mes: number; entradaUtilizada: number }
   | { tipo: 'bloqueio_reserva'; mes: number; caixaDisponivel: number; custoMinimo: number }
   | { tipo: 'bloqueio_dscr'; mes: number; dscrProjetado: number; dscrMinimoAtencao: number };
@@ -122,6 +128,18 @@ function receitaMensalPorVeiculo(c: CenarioDecisaoVenda): number {
   return c.aluguelSemanalPorVeiculo * SEMANAS_POR_MES * (c.ocupacaoPct / 100);
 }
 
+function custoTotalOperacionalMensal(c: CenarioDecisaoVenda): number {
+  const receita = receitaMensalPorVeiculo(c);
+  const tributos = receita * ((c.aliquotaTributosPct ?? 0) / 100);
+  return custoOperacionalMensal(c) + tributos;
+}
+
+function valorAtivoNoMes(precoInicial: number, mesesDecorridos: number, depreciacaoAmPct: number): number {
+  const taxa = Math.max(0, depreciacaoAmPct) / 100;
+  if (taxa === 0 || mesesDecorridos <= 0) return precoInicial;
+  return precoInicial * Math.pow(1 - taxa, mesesDecorridos);
+}
+
 type VeiculoSimulado = { mesCompra: number; tabela: LinhaAmortizacao[] };
 
 function parcelaNoMes(v: VeiculoSimulado, mes: number): { juros: number; amortizacao: number; parcela: number } {
@@ -158,8 +176,9 @@ function saldoDevedorFimDoMes(v: VeiculoSimulado, mes: number): number {
 export function simularMomentoDeVenda(cenario: CenarioDecisaoVenda, mesVenda: number | null, reinvestir: boolean = true): ResultadoMomentoDeVenda {
   const valorFinanciadoOriginal = Math.max(0, cenario.precoVeiculo - cenario.entrada);
   const tabelaOriginal = gerarTabelaAmortizacao(valorFinanciadoOriginal, cenario.taxaJurosAmPct, cenario.prazoFinanciamentoMeses, cenario.sistemaAmortizacao);
-  const custoMensal = custoOperacionalMensal(cenario);
+  const custoMensal = custoTotalOperacionalMensal(cenario);
   const receitaMensal = receitaMensalPorVeiculo(cenario);
+  const depPct = cenario.depreciacaoAmPct ?? 0;
 
   let veiculoOriginal: VeiculoSimulado | null = { mesCompra: 0, tabela: tabelaOriginal };
   const veiculosReinvestidos: VeiculoSimulado[] = [];
@@ -180,20 +199,17 @@ export function simularMomentoDeVenda(cenario: CenarioDecisaoVenda, mesVenda: nu
     if (veiculoOriginal !== null && mesVenda !== null && mes === mesVenda) {
       const saldoDevedor = saldoDevedorAntesDoMes(veiculoOriginal, mes);
       const custosVenda = cenario.valorVenda * (cenario.vendaCustosPct / 100);
-      const liquido = Math.max(0, cenario.valorVenda - saldoDevedor - custosVenda);
+      // Quitação real da dívida: se venda líquida < saldo devedor, a diferença sai do caixa.
+      const liquido = cenario.valorVenda - saldoDevedor - custosVenda;
+      const valorAtivoAntes = valorAtivoNoMes(cenario.precoVeiculo, Math.max(0, mes - 1 - veiculoOriginal.mesCompra), depPct);
       caixa += liquido;
-      capitalReciclado += liquido;
-      eventos.push({ tipo: 'venda', mes, valorVenda: cenario.valorVenda, saldoDevedor, custosVenda, liquido });
+      capitalReciclado += Math.max(0, liquido);
+      eventos.push({ tipo: 'venda', mes, valorVenda: cenario.valorVenda, saldoDevedor, custosVenda, liquido, valorAtivoAntes });
       veiculoOriginal = null;
 
       // 2) Reinvestimento — só neste mês (rodada única, ver cabeçalho do arquivo): compra, em
       // loop, quantos veículos idênticos couberem sem deixar o caixa abaixo da reserva mínima E
-      // sem furar o DSCR projetado. Fase 2 (item 17 do brief) — `reinvestir=false` isola o
-      // EFEITO PURO da venda, sem reciclagem. Fase 3.2 (auditoria
-      // `relatorio-epico10-fase3.1-auditoria-2026-08-12.md`, categoria C): até aqui só a reserva
-      // travava — o mesmo gate de `cicloDeVenda.ts`/`crescimentoComposto.ts` (extraído pra
-      // `avaliarCapacidadeDeCompra`, única fonte de verdade) agora também trava por DSCR, pra
-      // este motor nunca recomendar um reinvestimento que os outros dois bloqueariam.
+      // sem furar o DSCR projetado.
       const valorFinanciadoNovo = Math.max(0, cenario.precoVeiculo - cenario.entrada);
       const parcelaCandidato = gerarTabelaAmortizacao(valorFinanciadoNovo, cenario.taxaJurosAmPct, cenario.prazoFinanciamentoMeses, cenario.sistemaAmortizacao)[0]?.parcela ?? 0;
       while (reinvestir) {
@@ -225,16 +241,22 @@ export function simularMomentoDeVenda(cenario: CenarioDecisaoVenda, mesVenda: nu
       }
     }
 
-    // 3) Operação do mês — soma sobre todos os veículos ativos (original, se ainda não vendido, + reinvestidos).
+    // 3) Operação do mês — somente veículos adquiridos em meses anteriores (mes > mesCompra)
+    // operam neste mês, eliminando aluguel fantasma no mês 0 ou no mês de compra sem parcela.
     const ativos: VeiculoSimulado[] = [...(veiculoOriginal ? [veiculoOriginal] : []), ...veiculosReinvestidos];
-    const receita = ativos.length * receitaMensal;
-    const custosOperacionais = ativos.length * custoMensal;
+    const operantes = ativos.filter((v) => mes > v.mesCompra);
+    const receita = operantes.length * receitaMensal;
+    const custosOperacionais = operantes.length * custoMensal;
     let jurosDoMes = 0;
     let amortizacaoDoMes = 0;
-    for (const v of ativos) {
+    let depreciacaoDoMes = 0;
+    for (const v of operantes) {
       const p = parcelaNoMes(v, mes);
       jurosDoMes += p.juros;
       amortizacaoDoMes += p.amortizacao;
+      const vAntes = valorAtivoNoMes(cenario.precoVeiculo, mes - 1 - v.mesCompra, depPct);
+      const vDepois = valorAtivoNoMes(cenario.precoVeiculo, mes - v.mesCompra, depPct);
+      depreciacaoDoMes += vAntes - vDepois;
     }
     const parcelaDoMes = jurosDoMes + amortizacaoDoMes;
     caixa += receita - custosOperacionais - parcelaDoMes;
@@ -245,7 +267,8 @@ export function simularMomentoDeVenda(cenario: CenarioDecisaoVenda, mesVenda: nu
     amortizacaoAcumulada += amortizacaoDoMes;
 
     const saldoDevedorTotal = ativos.reduce((s, v) => s + saldoDevedorFimDoMes(v, mes), 0);
-    const equity = ativos.length * cenario.precoVeiculo - saldoDevedorTotal;
+    const valorAtivosTotal = ativos.reduce((s, v) => s + valorAtivoNoMes(cenario.precoVeiculo, Math.max(0, mes - v.mesCompra), depPct), 0);
+    const equity = valorAtivosTotal - saldoDevedorTotal;
     const patrimonio = caixa + equity;
 
     meses.push({
@@ -255,6 +278,7 @@ export function simularMomentoDeVenda(cenario: CenarioDecisaoVenda, mesVenda: nu
       custosOperacionais,
       jurosDoMes,
       amortizacaoDoMes,
+      depreciacaoDoMes,
       saldoDevedor: saldoDevedorTotal,
       caixa,
       equity,

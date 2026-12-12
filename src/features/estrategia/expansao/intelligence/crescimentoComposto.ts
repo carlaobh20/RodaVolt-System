@@ -1,4 +1,4 @@
-import { calcularParcelaPrice, gerarTabelaAmortizacao, type LinhaAmortizacao } from '@/shared/lib/amortizacao';
+import { gerarTabelaAmortizacao, type LinhaAmortizacao } from '@/shared/lib/amortizacao';
 import { calcularResumoFinanciamentoReal } from '@/features/frota/intelligence';
 import { resolverValorAtualVeiculo } from '@/shared/lib/valorAtivo';
 import { calcularReceitaMensalEquivalente } from '@/shared/lib/receitaContrato';
@@ -93,19 +93,23 @@ export function calcularCrescimentoComposto(
   const permiteVenda = cenario.metodo_crescimento === 'caixa_e_venda' && cenario.vender_apos_meses !== null && cenario.valor_venda_por_veiculo !== null;
 
   const capitalInicialAquisicao = cenario.capital_disponivel * mult.fracaoCapitalUsavel;
+  // Parcela do capital próprio mantida fora da expansão (ex.: 50% na Conservadora) continua no caixa total da empresa — nunca some do patrimônio.
+  const capitalForaDaExpansao = Math.max(0, cenario.capital_disponivel - capitalInicialAquisicao);
   const reservaAplicada = cenario.reserva_minima * mult.multiplicadorReserva;
   const custoMinimoParaComprar = cenario.entrada_por_veiculo + reservaAplicada;
 
   const valorFinanciadoPorVeiculo = Math.max(0, cenario.preco_veiculo - cenario.entrada_por_veiculo);
   const tabelaPadrao = gerarTabelaAmortizacao(valorFinanciadoPorVeiculo, cenario.taxa_juros_am_pct, cenario.prazo_financiamento_meses, cenario.sistema_amortizacao);
-  const parcelaPrimeiraMensal = calcularParcelaPrice(valorFinanciadoPorVeiculo, cenario.taxa_juros_am_pct, cenario.prazo_financiamento_meses);
+  const parcelaPrimeiraMensal = tabelaPadrao[0]?.parcela ?? 0;
 
   const aluguelMensalPorVeiculo = cenario.aluguel_semanal_por_veiculo * SEMANAS_POR_MES;
   const ocupacao = cenario.ocupacao_pct / 100;
+  const taxaTributos = Math.max(0, cenario.aliquota_tributos_pct) / 100;
   const ipvaMensalPorVeiculo = cenario.ipva_anual_por_veiculo / 12;
   const custoOperacionalUnitario =
     cenario.seguro_mensal_por_veiculo + ipvaMensalPorVeiculo + cenario.rastreador_mensal_por_veiculo + cenario.manutencao_por_km * cenario.km_mensal_por_veiculo;
   const receitaUnitaria = aluguelMensalPorVeiculo * ocupacao;
+  const noiMarginalUnitario = receitaUnitaria * (1 - taxaTributos) - custoOperacionalUnitario;
 
   // `veiculosComprados` é só o que ESTA simulação compra (retornado em `resultado.veiculos`,
   // mesma semântica da Fase 2 — nunca inclui frota real). `frotaCompleta` é o conjunto de
@@ -181,13 +185,14 @@ export function calcularCrescimentoComposto(
       // Fase 2.1 — NOI por veículo (não mais uniforme): cada veículo real contribui sua própria
       // receita real (contrato ativo, ou 0) menos a mesma premissa de custo operacional; isso é
       // o que torna o DSCR de compra sensível à frota real de verdade, não só à projetada.
-      const noiAtual = veiculosAtivos.reduce((soma, v) => soma + (v.receitaMensal - v.custoOperacionalMensal), 0) - cenario.contador_mensal;
+      const noiAtual =
+        veiculosAtivos.reduce((soma, v) => soma + (v.receitaMensal * (1 - taxaTributos) - v.custoOperacionalMensal), 0) - cenario.contador_mensal;
       const resultado = avaliarCapacidadeDeCompra({
         caixa: caixaExpansao,
         entrada: cenario.entrada_por_veiculo,
         reservaMinima: reservaAplicada,
         noiAtual,
-        noiMarginalCandidato: receitaUnitaria - custoOperacionalUnitario,
+        noiMarginalCandidato: noiMarginalUnitario,
         parcelasAtivasProjetadas,
         parcelaCandidato: parcelaPrimeiraMensal,
         dscrMinimoAtencao: cenario.dscr_minimo_atencao,
@@ -209,7 +214,7 @@ export function calcularCrescimentoComposto(
           }
         } else {
           if (ultimoMotivoBloqueio !== 'limite_de_divida') {
-            const noiProjetado = noiAtual + (receitaUnitaria - custoOperacionalUnitario);
+            const noiProjetado = noiAtual + noiMarginalUnitario;
             const parcelasProjetadas = parcelasAtivasProjetadas + parcelaPrimeiraMensal;
             eventos.push({
               mes,
@@ -257,18 +262,15 @@ export function calcularCrescimentoComposto(
     }
   }
 
-  const DEPRECIACAO_PADRAO_AM = 0.012; // 1,2% a.m. realista para veículos projetados
+  const DEPRECIACAO_PADRAO_AM = 0.015; // 1,5% a.m. (~16,6% a.a.) realista para veículos elétricos de app
 
   for (let mes = 0; mes <= horizonte; mes++) {
     if (mes === 0) caixaExpansao = capitalInicialAquisicao;
 
     const veiculosAtivos = frotaCompleta.filter((v) => v.vendidoNoMes === null);
-    const caixaInicial = caixaExpansao;
+    const caixaInicial = caixaExpansao + capitalForaDaExpansao;
 
-    // 1) Vendas programadas deste mês (seção 11/13) — proventos entram no caixa ANTES da
-    // tentativa de compra do mesmo mês, permitindo reciclagem imediata (venda → caixa → compra
-    // no mesmo mês, se der). Fase 2.1: nunca vende frota real (`origem === 'real'`) — este motor
-    // só compra/vende os veículos que ele mesmo projeta.
+    // 1) Vendas programadas deste mês — proventos entram no caixa ANTES da tentativa de compra do mesmo mês.
     let produtoLiquidoVendas = 0;
     let veiculosVendidosNoMes = 0;
     if (permiteVenda) {
@@ -278,7 +280,8 @@ export function calcularCrescimentoComposto(
         if (r === cenario.vender_apos_meses) {
           const saldoDevedor = saldoDevedorAntes(v, mes);
           const custosVenda = cenario.valor_venda_por_veiculo! * (cenario.venda_custos_pct / 100);
-          const liquido = Math.max(0, cenario.valor_venda_por_veiculo! - saldoDevedor - custosVenda);
+          // Sem perdão artificial de dívida: se saldoDevedor + custos superar o valor de venda, a diferença sai do caixa.
+          const liquido = cenario.valor_venda_por_veiculo! - saldoDevedor - custosVenda;
           v.vendidoNoMes = mes;
           caixaExpansao += liquido;
           produtoLiquidoVendas += liquido;
@@ -303,6 +306,7 @@ export function calcularCrescimentoComposto(
       const dividaTotal0 = veiculosAtivos.reduce((soma, v) => soma + saldoDevedorNoFimDoMes(v, 0, tabelasPorVeiculo, tabelaPadrao), 0);
       const valorFrotaTotal0 = veiculosAtivos.reduce((soma, v) => soma + (v.valorAtual ?? 0), 0);
       const equityTotal0 = valorFrotaTotal0 - dividaTotal0;
+      const caixaTotal0 = caixaExpansao + capitalForaDaExpansao;
       meses.push({
         mes: 0,
         frotaTotal: veiculosAtivos.length,
@@ -315,19 +319,19 @@ export function calcularCrescimentoComposto(
         amortizacaoDoMes: 0,
         fluxoDeCaixa: 0,
         produtoLiquidoVendas: 0,
-        caixaFinal: caixaExpansao,
+        caixaFinal: caixaTotal0,
         dividaTotal: dividaTotal0,
         equityTotal: equityTotal0,
-        patrimonioLiquido: caixaExpansao + equityTotal0,
+        patrimonioLiquido: caixaTotal0 + equityTotal0,
         dscr: null,
       });
       continue;
     }
 
     // 3) Operação do mês (mês >= 1), incluindo tributos configurados (`aliquota_tributos_pct`)
-    //    e depreciação composta realista (1,2% a.m.) sobre veículos projetados.
+    //    e depreciação composta realista (1,5% a.m.) sobre veículos projetados.
     const receita = veiculosAtivos.reduce((soma, v) => soma + v.receitaMensal, 0);
-    const tributosMes = receita * (Math.max(0, cenario.aliquota_tributos_pct) / 100);
+    const tributosMes = receita * taxaTributos;
     const custosOperacionais = veiculosAtivos.reduce((soma, v) => soma + v.custoOperacionalMensal, 0) + cenario.contador_mensal + tributosMes;
     let jurosDoMes = 0;
     let amortizacaoDoMes = 0;
@@ -341,6 +345,7 @@ export function calcularCrescimentoComposto(
 
     const fluxoDeCaixa = receita - custosOperacionais - parcelasDoMes;
     caixaExpansao += fluxoDeCaixa;
+    const caixaTotal = caixaExpansao + capitalForaDaExpansao;
 
     const dividaTotal = veiculosAtivos.reduce((soma, v) => soma + saldoDevedorNoFimDoMes(v, mes, tabelasPorVeiculo, tabelaPadrao), 0);
     const valorFrotaTotal = veiculosAtivos.reduce((soma, v) => {
@@ -367,10 +372,10 @@ export function calcularCrescimentoComposto(
       amortizacaoDoMes,
       fluxoDeCaixa,
       produtoLiquidoVendas,
-      caixaFinal: caixaExpansao,
+      caixaFinal: caixaTotal,
       dividaTotal,
       equityTotal,
-      patrimonioLiquido: caixaExpansao + equityTotal,
+      patrimonioLiquido: caixaTotal + equityTotal,
       dscr,
     });
   }

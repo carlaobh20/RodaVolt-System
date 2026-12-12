@@ -83,11 +83,13 @@ export function DashboardPage() {
             icon={HeartPulse}
             label="Health médio"
             value={health.isLoading ? '—' : (health.frota.healthMedio ?? '—').toString()}
+            to="/veiculos"
           />
           <KpiCard
             icon={ShieldAlert}
             label="Veículos críticos"
             value={health.isLoading ? '—' : String(health.frota.criticos)}
+            to="/veiculos"
           />
         </div>
       </section>

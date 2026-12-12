@@ -56,6 +56,14 @@ export function SaldoDevedorPatrimonioChart({ meses }: { meses: MesSimulado[] })
             No mês <strong className="text-neutral-900 dark:text-neutral-100">{mesDoCruzamento.mes}</strong>, o que a frota vale passa a
             superar o que ainda se deve — o patrimônio líquido vira positivo.
           </p>
+        ) : meses.length > 0 && meses[meses.length - 1].patrimonioLiquido >= 0 ? (
+          <p className="mt-2 text-xs text-neutral-500">
+            O patrimônio líquido nos veículos já nasce positivo e fecha o horizonte em{' '}
+            <strong className="text-neutral-900 dark:text-neutral-100">
+              {formatMoeda(meses[meses.length - 1].patrimonioLiquido)}
+            </strong>{' '}
+            (valor da frota supera o saldo devedor).
+          </p>
         ) : (
           <p className="mt-2 text-xs text-neutral-500">
             Dentro do prazo simulado, o saldo devedor não é superado pelo valor da frota — patrimônio líquido permanece negativo até o

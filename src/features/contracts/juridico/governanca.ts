@@ -350,7 +350,7 @@ export function montarRelatorioGovernanca(d: {
   orfaos: { tipo: string; quantidade: number }[];
 }): string {
   const linhas: string[] = [
-    '# RELATÓRIO DE GOVERNANÇA CONTRATUAL — PRIMECHARGE',
+    '# RELATÓRIO DE GOVERNANÇA CONTRATUAL — RODAVOLT',
     '',
     `Gerado em: ${d.geradoEm}. Retrato OPERACIONAL derivado dos dados vivos do sistema — não é`,
     'parecer jurídico; revisões jurídicas citadas são REGISTROS humanos.',

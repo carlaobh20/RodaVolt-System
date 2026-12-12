@@ -22,7 +22,7 @@ export const CATALOGO_VARIAVEIS: Record<string, VariavelCatalogo> = {
   // ---------------- EMPRESA (LOCADORA) ----------------
   'empresa.razao_social': { origem: 'empresas.nome', tipo: 'texto', obrigatoria: true, descricao: 'Razão social da locadora', exemplo: 'RodaVolt Locadora LTDA' },
   'empresa.cnpj': { origem: 'empresas.cnpj', tipo: 'documento', obrigatoria: false, descricao: 'CNPJ da locadora', exemplo: '00.000.000/0001-00', validacao: 'formato CNPJ' },
-  'empresa.endereco': { origem: 'empresas.endereco (0043) ou campo do wizard', tipo: 'texto', obrigatoria: false, descricao: 'Endereço da sede', exemplo: 'Av. X, 100 — Belo Horizonte/MG' },
+  'empresa.endereco': { origem: 'empresas.endereco (0043) ou campo do wizard', tipo: 'texto', obrigatoria: false, descricao: 'Endereço da sede', exemplo: 'Av. Brasil, 1000 — Maringá/PR' },
 
   // ---------------- MOTORISTA (LOCATÁRIO) ----------------
   'motorista.nome': { origem: 'motoristas.nome_completo', tipo: 'texto', obrigatoria: true, descricao: 'Nome completo do motorista', exemplo: 'João da Silva' },
@@ -30,17 +30,17 @@ export const CATALOGO_VARIAVEIS: Record<string, VariavelCatalogo> = {
   'motorista.cnh': { origem: 'motoristas.cnh_numero + cnh_categoria', tipo: 'documento', obrigatoria: true, descricao: 'CNH com categoria', exemplo: '99887766554 (categoria B)' },
   'motorista.endereco': { origem: 'motoristas.endereco', tipo: 'texto', obrigatoria: false, descricao: 'Endereço do motorista', exemplo: 'Rua Y, 22' },
   'motorista.email': { origem: 'motoristas.email', tipo: 'texto', obrigatoria: false, descricao: 'E-mail de contato', exemplo: 'joao@email.com' },
-  'motorista.telefone': { origem: 'motoristas.telefone', tipo: 'texto', obrigatoria: false, descricao: 'Telefone de contato', exemplo: '(31) 99999-0000' },
+  'motorista.telefone': { origem: 'motoristas.telefone', tipo: 'texto', obrigatoria: false, descricao: 'Telefone de contato', exemplo: '(44) 99999-0000' },
 
   // ---------------- VEÍCULO ----------------
-  'veiculo.marca_modelo': { origem: 'marcas.nome + modelos.nome', tipo: 'texto', obrigatoria: true, descricao: 'Marca e modelo', exemplo: 'BYD Dolphin' },
+  'veiculo.marca_modelo': { origem: 'marcas.nome + modelos.nome', tipo: 'texto', obrigatoria: true, descricao: 'Marca e modelo', exemplo: 'Leapmotor B03X' },
   'veiculo.placa': { origem: 'veiculos.placa', tipo: 'documento', obrigatoria: true, descricao: 'Placa', exemplo: 'ABC1D23' },
   'veiculo.renavam': { origem: 'veiculos.renavam', tipo: 'documento', obrigatoria: true, descricao: 'RENAVAM', exemplo: '01234567890' },
   'veiculo.chassi': { origem: 'veiculos.chassi', tipo: 'documento', obrigatoria: true, descricao: 'Chassi', exemplo: '9BW…' },
   'veiculo.ano': { origem: 'veiculos.ano_fabricacao/ano_modelo', tipo: 'texto', obrigatoria: true, descricao: 'Ano fabricação/modelo', exemplo: '2024/2025' },
   'veiculo.cor': { origem: 'veiculos.cor', tipo: 'texto', obrigatoria: false, descricao: 'Cor', exemplo: 'Branco' },
   'veiculo.quilometragem': { origem: 'veiculos.quilometragem', tipo: 'numero', obrigatoria: false, descricao: 'Km atual do cadastro', exemplo: '42000' },
-  'veiculo.capacidade_bateria': { origem: 'veiculos.capacidade_bateria_kwh', tipo: 'numero', obrigatoria: false, descricao: 'Capacidade da bateria (kWh)', exemplo: '44' },
+  'veiculo.capacidade_bateria': { origem: 'veiculos.capacidade_bateria_kwh', tipo: 'numero', obrigatoria: false, descricao: 'Capacidade da bateria (kWh)', exemplo: '51' },
 
   // ---------------- CONTRATO (condições comerciais) ----------------
   'contrato.numero': { origem: 'contratos.id (8 primeiros caracteres)', tipo: 'texto', obrigatoria: true, descricao: 'Número do contrato', exemplo: 'C7777777' },

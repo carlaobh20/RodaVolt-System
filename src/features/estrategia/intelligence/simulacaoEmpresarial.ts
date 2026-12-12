@@ -34,17 +34,75 @@ export type OpcoesAvancadasSimulacao = {
   custoAtivacaoPorVeiculo?: number;
 };
 
-/** Preset realista para locadora de veículos elétricos no Paraná em 2026:
+/** Preset realista para locadora de veículos elétricos no Paraná em 2026 — Lucro Presumido sem ISS (11,33%):
  *  IPVA 1,0% frota locadora PR (~R$ 1.400/ano em carro de R$ 140k), licenciamento PR R$ 95,
- *  seguro comercial, rastreador, manutenção/pneus, depreciação 1,5% a.m. e Lucro Presumido sem ISS (11,33%). */
+ *  seguro comercial APP EV, rastreador, manutenção/pneus (~6.000 km/mês), depreciação 1,5% a.m. e contador. */
 export const PRESET_LOCADORA_PR_2026: Partial<CenarioSimulacaoInput> = {
+  ocupacao_esperada_pct: 90,
+  inadimplencia_esperada_pct: 4,
   ipva_anual_por_veiculo: 1400,
   licenciamento_anual_por_veiculo: 95,
-  seguro_mensal_por_veiculo: 520,
+  seguro_mensal_por_veiculo: 640,
   rastreador_mensal_por_veiculo: 79,
-  manutencao_mensal_por_veiculo: 220,
+  lavagem_mensal_por_veiculo: 100,
+  manutencao_mensal_por_veiculo: 450,
   depreciacao_am_pct: 1.5,
+  contador_mensal: 450,
   taxa_ir_pct: 11.33,
+  reserva_de_seguranca: 10000,
+  taxa_juros_investimento_aa_pct: 10.5,
+};
+
+/** Preset realista para o GAC AION UT Elite (já quitado / à vista, R$ 139.900) no Simples Nacional Anexo III sem ISS (~4% para 1–2 carros). */
+export const PRESET_AION_QUITADO_PR: Partial<CenarioSimulacaoInput> = {
+  capital_disponivel: 155000,
+  veiculos_iniciais: 1,
+  forma_aquisicao: 'avista',
+  valor_entrada_por_veiculo: 139900,
+  valor_financiado_por_veiculo: 0,
+  taxa_juros_am_pct: 1.85,
+  prazo_financiamento_meses: 48,
+  aluguel_esperado_semanal_por_veiculo: 1400,
+  ocupacao_esperada_pct: 90,
+  inadimplencia_esperada_pct: 4,
+  seguro_mensal_por_veiculo: 640,
+  ipva_anual_por_veiculo: 1400,
+  rastreador_mensal_por_veiculo: 79,
+  lavagem_mensal_por_veiculo: 100,
+  manutencao_mensal_por_veiculo: 450,
+  depreciacao_am_pct: 1.5,
+  licenciamento_anual_por_veiculo: 95,
+  reserva_de_seguranca: 10000,
+  taxa_juros_investimento_aa_pct: 10.5,
+  custo_abertura_empresa: 1500,
+  contador_mensal: 400,
+  taxa_ir_pct: 4.0,
+};
+
+/** Preset realista para o Leapmotor B03X financiado (R$ 150.000 = 30% entrada + 48× 1,85% a.m.) no Simples Anexo III sem ISS (~4%). */
+export const PRESET_B03X_FINANCIADO_PR: Partial<CenarioSimulacaoInput> = {
+  capital_disponivel: 65000,
+  veiculos_iniciais: 1,
+  forma_aquisicao: 'financiado',
+  valor_entrada_por_veiculo: 45000,
+  valor_financiado_por_veiculo: 105000,
+  taxa_juros_am_pct: 1.85,
+  prazo_financiamento_meses: 48,
+  aluguel_esperado_semanal_por_veiculo: 1400,
+  ocupacao_esperada_pct: 90,
+  inadimplencia_esperada_pct: 4,
+  seguro_mensal_por_veiculo: 680,
+  ipva_anual_por_veiculo: 1500,
+  rastreador_mensal_por_veiculo: 79,
+  lavagem_mensal_por_veiculo: 100,
+  manutencao_mensal_por_veiculo: 450,
+  depreciacao_am_pct: 1.5,
+  licenciamento_anual_por_veiculo: 95,
+  reserva_de_seguranca: 10000,
+  taxa_juros_investimento_aa_pct: 10.5,
+  custo_abertura_empresa: 1500,
+  contador_mensal: 400,
+  taxa_ir_pct: 4.0,
 };
 
 export type DespesaBreakdown = {
@@ -70,12 +128,13 @@ export type MesSimulado = {
   receitaMensal: number;
   despesaMensal: number;
   despesaBreakdown: DespesaBreakdown;
-  /** Receita + juros de investimento − despesas (incluindo contador), JÁ LÍQUIDO de IR
-   * (2026-08-10). Antes de existir IR/juros de investimento no motor isso era só
-   * receita − despesa; agora "lucro líquido" significa depois desses dois efeitos, como o nome
-   * sempre devia significar. */
+  /** Geração de caixa operacional líquida do mês (receita + juros de investimento − despesas operacionais − parcela − IR). */
   lucroMensal: number;
   lucroAcumulado: number;
+  /** Depreciação econômica estimada da frota neste mês (perda de valor real dos veículos no mês). */
+  depreciacaoMensal: number;
+  /** Resultado econômico real do mês: receita + juros do caixa − despesas operacionais − juros do financiamento − depreciação − IR (não desconta principal da dívida, mas desconta desgaste patrimonial do carro). */
+  lucroEconomicoMensal: number;
   /** Variação real do caixa no mês — difere do lucro quando o mês inclui a entrada de um veículo comprado (capex) ou amortização extra. */
   fluxoLivreMensal: number;
   /** Juros ganhos neste mês sobre o caixa que estava disponível no início do mês (2026-08-10,
@@ -221,8 +280,12 @@ export function calcularComparacaoAmortizarVsComprar(
       cenario.manutencao_mensal_por_veiculo +
       cenario.licenciamento_anual_por_veiculo / 12);
   const custoTotalPorVeiculo = cenario.valor_entrada_por_veiculo + cenario.valor_financiado_por_veiculo + custoAtivacao;
-  const retornoComprarAaPct = custoTotalPorVeiculo > 0 ? ((receitaLiquidaPorVeiculo * 12) / custoTotalPorVeiculo) * 100 : 0;
-  const economiaAmortizarAaPct = cenario.taxa_juros_am_pct * 12;
+  const depreciacaoAnualPorVeiculo =
+    (cenario.valor_entrada_por_veiculo + cenario.valor_financiado_por_veiculo) *
+    (1 - Math.pow(1 - Math.max(0, cenario.depreciacao_am_pct) / 100, 12));
+  const retornoLiquidoAnual = receitaLiquidaPorVeiculo * 12 - depreciacaoAnualPorVeiculo;
+  const retornoComprarAaPct = custoTotalPorVeiculo > 0 ? (retornoLiquidoAnual / custoTotalPorVeiculo) * 100 : 0;
+  const economiaAmortizarAaPct = (Math.pow(1 + Math.max(0, cenario.taxa_juros_am_pct) / 100, 12) - 1) * 100;
   return { valeAmortizar: economiaAmortizarAaPct >= retornoComprarAaPct, economiaAmortizarAaPct, retornoComprarAaPct };
 }
 
@@ -350,9 +413,12 @@ export function simularCrescimentoEmpresarial(
   const taxaJurosInvestimentoAm = Math.pow(1 + cenario.taxa_juros_investimento_aa_pct / 100, 1 / 12) - 1;
 
   const veiculos: VeiculoSimulado[] = [];
-  let caixaDisponivel = cenario.capital_disponivel - cenario.custo_abertura_empresa;
+  const aberturaAplicada = Math.max(0, cenario.custo_abertura_empresa);
+  let caixaDisponivel = cenario.capital_disponivel - aberturaAplicada;
+  // Rastreia apenas o capital REAL que saiu do bolso do proprietário (nunca infla quando novos carros são comprados com lucro reinvestido da própria empresa).
+  let capitalInicialNaoEmpregado = Math.max(0, cenario.capital_disponivel - aberturaAplicada);
+  let capitalInvestidoAcumulado = Math.min(aberturaAplicada, Math.max(0, cenario.capital_disponivel));
   let lucroAcumulado = 0;
-  let capitalInvestidoAcumulado = 0;
   let amortizacaoExtraAcumulada = 0;
   let jurosInvestimentoAcumulado = 0;
   let irAcumulado = 0;
@@ -366,7 +432,9 @@ export function simularCrescimentoEmpresarial(
       parcela: parcelaPadrao,
     });
     caixaDisponivel -= desembolsoEntradaPorVeiculo;
-    capitalInvestidoAcumulado += desembolsoEntradaPorVeiculo;
+    const parcelaDoBolso = Math.min(desembolsoEntradaPorVeiculo, capitalInicialNaoEmpregado);
+    capitalInicialNaoEmpregado -= parcelaDoBolso;
+    capitalInvestidoAcumulado += parcelaDoBolso;
     comprasPorMes.set(mes, (comprasPorMes.get(mes) ?? 0) + 1);
   }
 
@@ -427,6 +495,8 @@ export function simularCrescimentoEmpresarial(
         despesaBreakdown: zeroBreakdown,
         lucroMensal: 0,
         lucroAcumulado: 0,
+        depreciacaoMensal: 0,
+        lucroEconomicoMensal: 0,
         fluxoLivreMensal: caixaDisponivel - cenario.capital_disponivel,
         jurosInvestimentoMensal: 0,
         jurosInvestimentoAcumulado: 0,
@@ -484,11 +554,18 @@ export function simularCrescimentoEmpresarial(
     const caixaAntesDoMes = caixaDisponivel;
 
     const jurosInvestimentoMensal = caixaAntesDoMes > 0 ? caixaAntesDoMes * taxaJurosInvestimentoAm : 0;
-    caixaDisponivel += jurosInvestimentoMensal;
     jurosInvestimentoAcumulado += jurosInvestimentoMensal;
 
+    // Depreciação econômica real dos veículos que operaram neste mês (antes de eventual compra ao fim do mês)
+    let depreciacaoMensal = 0;
+    for (const v of veiculos) {
+      const mesesAntes = Math.max(0, mes - 1 - v.mesCompra);
+      const valorInicioMes = v.valorOriginal * Math.pow(1 - depreciacaoAm, mesesAntes);
+      depreciacaoMensal += valorInicioMes * depreciacaoAm;
+    }
+
     // Tributação realista para locadora brasileira:
-    // - 'faturamento' (Simples Anexo III / Lucro Presumido sem ISS): incide sobre receita bruta + rendimento financeiro.
+    // - 'faturamento' (Simples Anexo III sem ISS / Lucro Presumido sem ISS): incide sobre receita bruta + rendimento financeiro.
     // - 'lucro_real': deduz despesas operacionais + juros do financiamento + depreciação contábil (20%/ano),
     //   NUNCA deduzindo amortização do principal da dívida.
     let irMensal = 0;
@@ -502,31 +579,37 @@ export function simularCrescimentoEmpresarial(
         irMensal = Math.max(0, baseLucroReal) * (cenario.taxa_ir_pct / 100);
       }
     }
-    caixaDisponivel -= irMensal;
     irAcumulado += irMensal;
 
     const lucroAntesDeIR = lucroOperacionalMensal + jurosInvestimentoMensal;
     const lucroMensal = lucroAntesDeIR - irMensal;
+    const lucroEconomicoMensal =
+      receitaMensal + jurosInvestimentoMensal - despesaSemParcelaMensal - jurosFinanciamentoDoMes - depreciacaoMensal - irMensal;
     lucroAcumulado += lucroMensal;
 
-    if (lucroOperacionalMensal < 0) {
-      caixaDisponivel += lucroOperacionalMensal;
-    } else if (cenario.reinvestir_lucro) {
-      caixaDisponivel += lucroOperacionalMensal;
+    // Quando reinvestir_lucro = true, o resultado líquido (pós-IR) entra no caixa.
+    // Quando reinvestir_lucro = false, o lucro positivo líquido (pós-IR) é distribuído ao dono (sem sangrar o caixa com IR);
+    // prejuízo líquido (lucroMensal < 0) SEMPRE sai do caixa da empresa.
+    if (cenario.reinvestir_lucro) {
+      caixaDisponivel += lucroMensal;
+    } else if (lucroMensal < 0) {
+      caixaDisponivel += lucroMensal;
     }
 
     while (veiculos.length < cenario.objetivo_veiculos && caixaDisponivel >= custoMinimoParaComprar) {
       comprarVeiculo(mes);
     }
 
+    // Amortização extraordinária SEMPRE respeita o piso da reserva de segurança.
     let amortizacaoExtraMensal = 0;
-    if (caixaDisponivel > 0) {
+    const caixaAcimaReserva = Math.max(0, caixaDisponivel - cenario.reserva_de_seguranca);
+    if (caixaAcimaReserva > 0) {
       let valorAlvo = calcularValorAmortizacaoExtra(cenario, mes);
       if (valorAlvo === Infinity) {
-        valorAlvo = veiculos.length >= cenario.objetivo_veiculos ? Math.max(0, caixaDisponivel - cenario.reserva_de_seguranca) : 0;
+        valorAlvo = veiculos.length >= cenario.objetivo_veiculos ? caixaAcimaReserva : 0;
       }
       if (valorAlvo > 0) {
-        amortizacaoExtraMensal = aplicarAmortizacaoExtra(veiculos, Math.min(valorAlvo, caixaDisponivel));
+        amortizacaoExtraMensal = aplicarAmortizacaoExtra(veiculos, Math.min(valorAlvo, caixaAcimaReserva));
         caixaDisponivel -= amortizacaoExtraMensal;
       }
     }
@@ -563,6 +646,8 @@ export function simularCrescimentoEmpresarial(
       despesaBreakdown,
       lucroMensal,
       lucroAcumulado,
+      depreciacaoMensal,
+      lucroEconomicoMensal,
       fluxoLivreMensal,
       jurosInvestimentoMensal,
       jurosInvestimentoAcumulado,
