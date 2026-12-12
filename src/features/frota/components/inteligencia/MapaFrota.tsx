@@ -8,8 +8,9 @@ import type { EstadoFrescorLocalizacao } from '../../lib/localizacaoFrota';
 const MARINGA_CENTER: [number, number] = [-23.4209995, -51.9330558];
 const MARINGA_ZOOM_INICIAL = 13;
 
-const TILE_DARK = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-const TILE_LIGHT = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+// Tiles oficiais OpenStreetMap (sem necessidade de API key). No modo escuro elétrico,
+// aplicamos o filtro CSS .rv-leaflet-dark somente no tile-pane, mantendo os pinos vivos.
+const TILE_OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 const COR_POR_ESTADO: Record<EstadoFrescorLocalizacao, string> = {
   LOCALIZACAO_ATUAL: '#10b981', // esmeralda ao vivo
@@ -84,7 +85,6 @@ export function MapaFrota({
   const { isDark } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapaRef = useRef<L.Map | null>(null);
-  const tileLayerRef = useRef<L.TileLayer | null>(null);
   const marcadoresRef = useRef<Map<string, L.Marker>>(new Map());
   const hubMarkerRef = useRef<L.Marker | null>(null);
   const trilhaRef = useRef<L.Polyline | null>(null);
@@ -94,34 +94,18 @@ export function MapaFrota({
   useEffect(() => {
     if (!containerRef.current || mapaRef.current) return;
     const mapa = L.map(containerRef.current, { zoomControl: true }).setView(MARINGA_CENTER, MARINGA_ZOOM_INICIAL);
-    const layer = L.tileLayer(isDark ? TILE_DARK : TILE_LIGHT, {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
+    L.tileLayer(TILE_OSM, {
+      attribution: '&copy; OpenStreetMap',
       maxZoom: 19,
     }).addTo(mapa);
-    tileLayerRef.current = layer;
     mapaRef.current = mapa;
     return () => {
       mapa.remove();
       mapaRef.current = null;
-      tileLayerRef.current = null;
       hubMarkerRef.current = null;
       trilhaRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- troca de tema tratada no efeito dedicado abaixo
   }, []);
-
-  // Alterna tiles Claro / Escuro dinamicamente ao clicar no toggle de tema
-  useEffect(() => {
-    const mapa = mapaRef.current;
-    if (!mapa) return;
-    if (tileLayerRef.current) {
-      tileLayerRef.current.remove();
-    }
-    tileLayerRef.current = L.tileLayer(isDark ? TILE_DARK : TILE_LIGHT, {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
-      maxZoom: 19,
-    }).addTo(mapa);
-  }, [isDark]);
 
   // Pino de referência do futuro Eletroposto RodaVolt no centro de Maringá/PR
   useEffect(() => {
@@ -220,7 +204,12 @@ export function MapaFrota({
     }
   }, [trilha]);
 
-  return <div ref={containerRef} className="h-full w-full rounded-xl" />;
+  return (
+    <div
+      ref={containerRef}
+      className={`rv-leaflet-map h-full w-full rounded-xl ${isDark ? 'rv-leaflet-dark' : ''}`}
+    />
+  );
 }
 
 export default MapaFrota;
