@@ -171,10 +171,13 @@ export function AppLayout() {
 
   const sidebarConteudo = (
     <div className="rv-chrome-surface flex h-full flex-col bg-white">
-      <div className="relative flex items-center justify-between border-b border-[#EAF2FF] px-5 py-4 dark:border-sky-400/15">
-        <Link to="/" className="flex items-center gap-2 focus:outline-none">
-          <img src={logoAtual} alt="RodaVolt" className="h-8 w-auto object-contain" />
-        </Link>
+      <div className="relative flex items-center justify-between gap-2 border-b border-[#EAF2FF] px-5 py-4 dark:border-sky-400/15">
+        <div className="flex items-center gap-2.5">
+          <Link to="/" className="flex items-center focus:outline-none">
+            <img src={logoAtual} alt="RodaVolt" className="h-8 w-auto object-contain" />
+          </Link>
+          <ThemeToggleButton />
+        </div>
         <button
           type="button"
           onClick={() => setMenuMobileAberto(false)}
@@ -283,6 +286,7 @@ export function AppLayout() {
               <Menu className="h-5 w-5" />
             </button>
             <img src={logoAtual} alt="RodaVolt" className="h-6 w-auto object-contain lg:hidden" />
+            <ThemeToggleButton className="lg:hidden" />
             <span className="hidden items-center gap-2 truncate text-sm font-semibold text-[#0F1D33] lg:inline-flex">
               <Zap
                 className={cn(
@@ -295,8 +299,6 @@ export function AppLayout() {
           </div>
 
           <div className="flex items-center gap-2">
-            <ThemeToggleButton />
-
             <button
               type="button"
               onClick={() => setBuscaAberta(true)}
