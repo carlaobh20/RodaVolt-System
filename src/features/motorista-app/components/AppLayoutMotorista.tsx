@@ -116,9 +116,9 @@ export function AppLayoutMotorista() {
                   className="h-7 w-auto object-contain"
                 />
               </Link>
+              <ThemeToggleButton />
               <div className="ml-auto flex items-center gap-1.5">
                 <IndicadorGpsHeader />
-                <ThemeToggleButton compact />
                 <SinoNotificacoes dark={isDark} />
               </div>
             </div>
