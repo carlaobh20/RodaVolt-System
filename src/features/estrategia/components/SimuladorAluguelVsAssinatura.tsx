@@ -254,10 +254,10 @@ export function SimuladorAluguelVsAssinatura() {
                   key={preset.id}
                   type="button"
                   onClick={() => aplicarPreset(preset.id)}
-                  className={`rounded-xl border px-3 py-2 text-left transition ${
+                  className={`rounded-xl border px-3 py-2.5 text-left transition ${
                     ativo
-                      ? 'border-brand-500 bg-[#EAF3FF] shadow-sm'
-                      : 'border-[#E1EEFF] bg-[#F8FBFF] hover:border-brand-300 hover:bg-[#F0F7FF]'
+                      ? 'border-brand-500 bg-[#EAF3FF] shadow-sm dark:border-[#00D4FF]/70 dark:bg-[#0E2447] dark:shadow-[0_0_16px_rgba(0,212,255,0.16)]'
+                      : 'border-[#E1EEFF] bg-[#F8FBFF] hover:border-brand-300 hover:bg-[#F0F7FF] dark:border-sky-400/20 dark:bg-[#081327] dark:hover:border-sky-400/45 dark:hover:bg-[#0D1E3B]'
                   }`}
                 >
                   <p className={`text-xs font-bold ${ativo ? 'text-brand-700' : 'text-[#0F1D33]'}`}>{preset.nome}</p>
@@ -304,47 +304,50 @@ export function SimuladorAluguelVsAssinatura() {
         </CardHeader>
 
         <CardContent className="space-y-5 pt-5">
-          {/* 3 Cartões Diretos */}
+          {/* 3 Cartões Diretos — alto contraste tanto no Claro quanto no Azul Escuro Elétrico */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             {/* Cartão 1: CDI */}
             <div
-              className={`flex flex-col justify-between rounded-2xl border p-5 ${
+              className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border p-5 transition-all ${
                 melhorCaminho === 'cdi'
-                  ? 'border-amber-300 bg-amber-50/50 ring-1 ring-amber-200'
-                  : 'border-[#E1EEFF] bg-[#F8FBFF]'
+                  ? 'border-amber-400 bg-white shadow-[0_6px_24px_rgba(245,158,11,0.12)] dark:border-amber-400/65 dark:bg-[#0B1933] dark:shadow-[0_0_28px_rgba(251,191,36,0.14)]'
+                  : 'border-[#DCEBFF] bg-[#F8FBFF] dark:border-sky-400/20 dark:bg-[#0A162D]'
               }`}
             >
+              {melhorCaminho === 'cdi' && (
+                <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500" />
+              )}
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 text-sm font-bold text-[#0F1D33]">
-                    <Landmark className="h-4 w-4 text-brand-600" />
+                    <Landmark className="h-4 w-4 text-amber-500" />
                     1. Deixar no CDI
                   </span>
                   <Badge variant={melhorCaminho === 'cdi' ? 'warning' : 'secondary'}>
                     {melhorCaminho === 'cdi' ? 'Ganha hoje' : 'Risco zero'}
                   </Badge>
                 </div>
-                <p className="mt-1 text-xs text-[#5B7290]">
+                <p className="mt-1.5 text-xs text-[#5B7290]">
                   Rendimento de {premissas.cdiLiquidoAaPct}% ao ano líquido, sem motorista e sem risco.
                 </p>
 
                 <div className="mt-4 space-y-2 border-t border-[#E1EEFF] pt-3 text-xs">
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <span className="text-[#526680]">Você coloca hoje</span>
                     <strong className="tabular-nums text-[#0F1D33]">{formatMoeda(capitalColocado)}</strong>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <span className="text-[#526680]">Entra todo mês na conta</span>
                     <span className="tabular-nums text-[#5B7290]">Fica rendendo</span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <span className="text-[#526680]">Total no fim de {premissas.horizonteMeses}m</span>
                     <strong className="tabular-nums text-sm text-[#0F1D33]">{formatMoeda(cdiFinal)}</strong>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-4 rounded-xl bg-white p-3.5">
+              <div className="mt-4 rounded-xl border border-[#E1EEFF] bg-[#F5F9FF] p-3.5 dark:border-sky-400/20 dark:bg-[#050D1E]">
                 <p className="text-[11px] font-medium text-[#5B7290]">Seu lucro limpo em {premissas.horizonteMeses} meses</p>
                 <p className="mt-0.5 tabular-nums text-2xl font-extrabold text-[#0F1D33]">
                   {fmtMoedaSinal(cdiLucro)}
@@ -357,12 +360,15 @@ export function SimuladorAluguelVsAssinatura() {
 
             {/* Cartão 2: Aluguel Tradicional */}
             <div
-              className={`flex flex-col justify-between rounded-2xl border p-5 ${
+              className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border p-5 transition-all ${
                 melhorCaminho === 'tradicional'
-                  ? 'border-brand-500 bg-[#EDF5FF]/70 ring-1 ring-brand-200'
-                  : 'border-[#E1EEFF] bg-[#F8FBFF]'
+                  ? 'border-brand-500 bg-white shadow-[0_6px_24px_rgba(35,137,255,0.14)] dark:border-sky-400/70 dark:bg-[#0B1D3B] dark:shadow-[0_0_28px_rgba(0,212,255,0.18)]'
+                  : 'border-[#DCEBFF] bg-[#F8FBFF] dark:border-sky-400/20 dark:bg-[#0A162D]'
               }`}
             >
+              {melhorCaminho === 'tradicional' && (
+                <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#2389FF] via-[#00D4FF] to-[#2389FF]" />
+              )}
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 text-sm font-bold text-[#0F1D33]">
@@ -373,33 +379,33 @@ export function SimuladorAluguelVsAssinatura() {
                     {melhorCaminho === 'tradicional' ? 'Melhor lucro' : 'Carro fica seu'}
                   </Badge>
                 </div>
-                <p className="mt-1 text-xs text-[#5B7290]">
+                <p className="mt-1.5 text-xs text-[#5B7290]">
                   R$ {premissas.aluguelSemanalTradicional.toLocaleString('pt-BR')}/sem · você paga os custos e vende o carro no mês {premissas.horizonteMeses}.
                 </p>
 
                 <div className="mt-4 space-y-2 border-t border-[#E1EEFF] pt-3 text-xs">
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <span className="text-[#526680]">Você coloca hoje</span>
                     <strong className="tabular-nums text-[#0F1D33]">{formatMoeda(capitalColocado)}</strong>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <span className="text-[#526680]">Sobra livre por mês</span>
                     <strong className={`tabular-nums ${resultado.tradicional.caixaMensalMedio >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
                       {formatMoeda(resultado.tradicional.caixaMensalMedio)}/mês
                     </strong>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <span className="text-[#526680]">Venda líquida do carro (mês {premissas.horizonteMeses})</span>
                     <strong className="tabular-nums text-[#0F1D33]">{formatMoeda(resultado.tradicional.valorFinalLiquidoAtivo)}</strong>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <span className="text-[#526680]">Total no fim de {premissas.horizonteMeses}m</span>
                     <strong className="tabular-nums text-sm text-[#0F1D33]">{formatMoeda(tradFinal)}</strong>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-4 rounded-xl bg-white p-3.5">
+              <div className="mt-4 rounded-xl border border-[#E1EEFF] bg-[#F5F9FF] p-3.5 dark:border-sky-400/20 dark:bg-[#050D1E]">
                 <p className="text-[11px] font-medium text-[#5B7290]">Seu lucro limpo em {premissas.horizonteMeses} meses</p>
                 <p className={`mt-0.5 tabular-nums text-2xl font-extrabold ${tradLucro >= 0 ? 'text-brand-700' : 'text-red-600'}`}>
                   {fmtMoedaSinal(tradLucro)}
@@ -417,38 +423,41 @@ export function SimuladorAluguelVsAssinatura() {
 
             {/* Cartão 3: Plano Assinatura (Fica com o Carro) */}
             <div
-              className={`flex flex-col justify-between rounded-2xl border p-5 ${
+              className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border p-5 transition-all ${
                 melhorCaminho === 'assinatura'
-                  ? 'border-emerald-400 bg-emerald-50/55 ring-1 ring-emerald-200'
-                  : 'border-[#E1EEFF] bg-[#F8FBFF]'
+                  ? 'border-emerald-500 bg-white shadow-[0_6px_24px_rgba(16,185,129,0.14)] dark:border-emerald-400/70 dark:bg-[#09212E] dark:shadow-[0_0_28px_rgba(16,185,129,0.16)]'
+                  : 'border-[#DCEBFF] bg-[#F8FBFF] dark:border-sky-400/20 dark:bg-[#0A162D]'
               }`}
             >
+              {melhorCaminho === 'assinatura' && (
+                <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-emerald-300 to-emerald-500" />
+              )}
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 text-sm font-bold text-[#0F1D33]">
-                    <UserCheck className="h-4 w-4 text-emerald-600" />
+                    <UserCheck className="h-4 w-4 text-emerald-500" />
                     3. Plano Assinatura
                   </span>
                   <Badge variant={melhorCaminho === 'assinatura' ? 'success' : 'secondary'}>
                     {melhorCaminho === 'assinatura' ? 'Melhor lucro' : 'Fica com o carro'}
                   </Badge>
                 </div>
-                <p className="mt-1 text-xs text-[#5B7290]">
+                <p className="mt-1.5 text-xs text-[#5B7290]">
                   R$ {premissas.aluguelSemanalAssinatura.toLocaleString('pt-BR')}/sem · racha {premissas.rachaDespesasMotoristaPct}% despesas · transfere no mês {premissas.horizonteMeses}.
                 </p>
 
                 <div className="mt-4 space-y-2 border-t border-[#E1EEFF] pt-3 text-xs">
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <span className="text-[#526680]">Você coloca hoje</span>
                     <strong className="tabular-nums text-[#0F1D33]">{formatMoeda(capitalColocado)}</strong>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <span className="text-[#526680]">Sobra livre por mês</span>
                     <strong className={`tabular-nums ${resultado.assinatura.caixaMensalMedio >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
                       {formatMoeda(resultado.assinatura.caixaMensalMedio)}/mês
                     </strong>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <span className="text-[#526680]">
                       {premissas.taxaAdesaoEntradaMotorista > 0 || premissas.valorOpcaoCompraFinal > 0
                         ? 'Adesão + opção final − banco'
@@ -460,14 +469,14 @@ export function SimuladorAluguelVsAssinatura() {
                         : 'R$ 0,00 (vai p/ mot.)'}
                     </strong>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <span className="text-[#526680]">Total no fim de {premissas.horizonteMeses}m</span>
                     <strong className="tabular-nums text-sm text-[#0F1D33]">{formatMoeda(assFinal)}</strong>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-4 rounded-xl bg-white p-3.5">
+              <div className="mt-4 rounded-xl border border-[#E1EEFF] bg-[#F5F9FF] p-3.5 dark:border-sky-400/20 dark:bg-[#050D1E]">
                 <p className="text-[11px] font-medium text-[#5B7290]">Seu lucro limpo em {premissas.horizonteMeses} meses</p>
                 <p className={`mt-0.5 tabular-nums text-2xl font-extrabold ${assLucro >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
                   {fmtMoedaSinal(assLucro)}
@@ -480,7 +489,7 @@ export function SimuladorAluguelVsAssinatura() {
                   {assVsCdi >= 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
                   {fmtMoedaSinal(assVsCdi)} {assVsCdi >= 0 ? 'a mais que o CDI' : 'a menos que o CDI'}
                 </div>
-                <p className="mt-1 text-[11px] text-[#5B7290]">
+                <p className="mt-1.5 text-[11px] text-[#5B7290]">
                   Motorista paga {formatMoeda(resultado.assinatura.custoTotalMotoristaSemanalSemEnergia)}/sem (c/ racha) · sobra{' '}
                   <strong className={resultado.assinatura.sobraMensalMotorista >= 2500 ? 'text-emerald-700' : 'text-amber-700'}>
                     {formatMoeda(resultado.assinatura.sobraMensalMotorista)}/mês
@@ -491,7 +500,7 @@ export function SimuladorAluguelVsAssinatura() {
           </div>
 
           {/* Barras Visuais de Ganho Limpo (Bater o olho e entender) */}
-          <div className="space-y-2.5 rounded-2xl border border-[#E1EEFF] bg-[#F8FBFF] p-4">
+          <div className="space-y-3 rounded-2xl border border-[#E1EEFF] bg-[#F8FBFF] p-4 dark:border-sky-400/20 dark:bg-[#0A162D]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-bold text-[#0F1D33]">
                 Resumo visual do lucro limpo em {premissas.horizonteMeses} meses ({usarReaplicado ? 'reaplicando caixa no CDI' : 'dinheiro puro sem reaplicar'})
@@ -503,18 +512,23 @@ export function SimuladorAluguelVsAssinatura() {
               </span>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {[
-                { nome: `CDI (${premissas.cdiLiquidoAaPct}% a.a.)`, valor: cdiLucro, cor: 'bg-slate-400', extra: 'Risco zero' },
-                { nome: 'Aluguel Tradicional', valor: tradLucro, cor: 'bg-brand-600', extra: `${fmtMoedaSinal(tradVsCdi)} vs. CDI` },
-                { nome: `Plano Assinatura (${premissas.horizonteMeses}m)`, valor: assLucro, cor: assLucro >= cdiLucro ? 'bg-emerald-500' : 'bg-amber-500', extra: `${fmtMoedaSinal(assVsCdi)} vs. CDI` },
+                { nome: `CDI (${premissas.cdiLiquidoAaPct}% a.a.)`, valor: cdiLucro, cor: 'bg-gradient-to-r from-slate-400 to-slate-300', extra: 'Risco zero' },
+                { nome: 'Aluguel Tradicional', valor: tradLucro, cor: 'bg-gradient-to-r from-[#2389FF] to-[#00D4FF]', extra: `${fmtMoedaSinal(tradVsCdi)} vs. CDI` },
+                {
+                  nome: `Plano Assinatura (${premissas.horizonteMeses}m)`,
+                  valor: assLucro,
+                  cor: assLucro >= cdiLucro ? 'bg-gradient-to-r from-emerald-500 to-emerald-300' : 'bg-gradient-to-r from-amber-500 to-amber-300',
+                  extra: `${fmtMoedaSinal(assVsCdi)} vs. CDI`,
+                },
               ].map((item) => (
-                <div key={item.nome} className="grid grid-cols-1 items-center gap-1.5 sm:grid-cols-[185px_1fr_175px]">
+                <div key={item.nome} className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[185px_1fr_240px]">
                   <span className="text-xs font-semibold text-[#1E3354]">{item.nome}</span>
-                  <div className="h-3 w-full overflow-hidden rounded-full bg-[#DCEBFF]">
+                  <div className="h-3 w-full overflow-hidden rounded-full border border-transparent bg-[#DCEBFF] dark:border-sky-400/20 dark:bg-[#050D1E]">
                     <div className={`h-full rounded-full transition-all duration-300 ${item.cor}`} style={{ width: pctBarra(item.valor) }} />
                   </div>
-                  <div className="flex items-center justify-between gap-2 text-xs sm:justify-end">
+                  <div className="flex items-center justify-between gap-2 whitespace-nowrap text-xs sm:justify-end">
                     <strong className={`tabular-nums ${item.valor >= 0 ? 'text-[#0F1D33]' : 'text-red-600'}`}>
                       {fmtMoedaSinal(item.valor)}
                     </strong>
@@ -527,15 +541,15 @@ export function SimuladorAluguelVsAssinatura() {
 
           {/* Alertas objetivos somente se houver ponto de atenção real */}
           {resultado.veredito.alertas.length > 0 && (
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-amber-950">
-              <p className="flex items-center gap-2 text-xs font-bold">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-amber-950 dark:border-amber-400/35 dark:bg-amber-500/[0.08] dark:text-amber-200">
+              <p className="flex items-center gap-2 text-xs font-bold text-amber-900 dark:text-amber-300">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
                 Pontos de atenção neste cenário
               </p>
               <ul className="mt-2 space-y-1.5">
                 {resultado.veredito.alertas.map((alerta) => (
-                  <li key={alerta} className="flex items-start gap-2 text-xs">
-                    <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                  <li key={alerta} className="flex items-start gap-2 text-xs text-amber-900 dark:text-amber-100/90">
+                    <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
                     <span>{alerta}</span>
                   </li>
                 ))}
