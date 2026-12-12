@@ -34,7 +34,7 @@ export function KpiCard({
   to?: string;
 }) {
   const classeCard = cn(
-    'flex min-w-[168px] flex-1 flex-col gap-2.5 rounded-2xl border border-[#DFECFF] bg-white p-4 shadow-[0_1px_2px_rgba(23,91,176,0.04)] transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(35,137,255,0.09)]',
+    'rv-card-surface rv-kpi-surface flex min-w-[168px] flex-1 flex-col gap-2.5 rounded-2xl border border-[#DFECFF] bg-white p-4 shadow-[0_1px_2px_rgba(23,91,176,0.04)] transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(35,137,255,0.09)]',
     pending && 'opacity-70',
     to && !pending && 'cursor-pointer hover:border-[#9EC6FF]'
   );

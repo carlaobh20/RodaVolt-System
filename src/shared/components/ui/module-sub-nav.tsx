@@ -11,7 +11,7 @@ export function ModuleSubNav({ items, className }: { items: ModuleSubNavItem[]; 
   return (
     <div
       className={cn(
-        'flex items-center gap-1 overflow-x-auto rounded-2xl border border-[#DFECFF] bg-white p-1.5 shadow-[0_1px_2px_rgba(23,91,176,0.04)]',
+        'rv-card-surface flex items-center gap-1 overflow-x-auto rounded-2xl border border-[#DFECFF] bg-white p-1.5 shadow-[0_1px_2px_rgba(23,91,176,0.04)]',
         className
       )}
     >

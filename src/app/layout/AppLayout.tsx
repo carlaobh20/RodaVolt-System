@@ -18,13 +18,17 @@ import {
   Users,
   Wallet,
   X,
+  Zap,
 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { supabase } from '@/shared/lib/supabase';
 import { clearDevDemoSession } from '@/shared/lib/devDemoAuth';
 import { useCurrentUsuario } from '@/shared/hooks/useCurrentUsuario';
+import { useTheme } from '@/shared/hooks/themeContext';
+import { ThemeToggleButton } from '@/shared/components/ui/theme-toggle';
 import { GlobalSearchPalette } from '@/features/search/components/GlobalSearchPalette';
 import rodavoltLogoLight from '@/features/auth/assets/rodavolt-logo-preto.svg';
+import rodavoltLogoOfficial from '@/features/landing/assets/rodavolt-logo-official.png';
 
 type NavItem = {
   to: string;
@@ -94,7 +98,9 @@ function iniciaisDoNome(nome: string | null | undefined, email: string | null | 
 
 export function AppLayout() {
   const { data: usuario } = useCurrentUsuario();
+  const { isDark } = useTheme();
   const location = useLocation();
+  const logoAtual = isDark ? rodavoltLogoOfficial : rodavoltLogoLight;
   const [buscaAberta, setBuscaAberta] = useState(false);
   const [menuMobileAberto, setMenuMobileAberto] = useState(false);
 
@@ -138,18 +144,30 @@ export function AppLayout() {
             : 'text-[#4B617E] hover:bg-[#F5F9FF] hover:text-[#0F1D33]'
         )}
       >
-        {ativo && <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-brand-600" aria-hidden="true" />}
-        <item.icon className={cn('h-4 w-4 shrink-0', ativo ? 'text-brand-600' : 'text-[#738CA9] group-hover:text-brand-600')} />
+        {ativo && (
+          <span
+            className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-brand-600 dark:bg-gradient-to-b dark:from-[#00D4FF] dark:to-[#2389FF] dark:shadow-[0_0_12px_rgba(0,212,255,0.75)]"
+            aria-hidden="true"
+          />
+        )}
+        <item.icon
+          className={cn(
+            'h-4 w-4 shrink-0',
+            ativo
+              ? 'text-brand-600 dark:text-[#38BDF8]'
+              : 'text-[#738CA9] group-hover:text-brand-600 dark:group-hover:text-[#38BDF8]'
+          )}
+        />
         <span className="truncate">{item.label}</span>
       </NavLink>
     );
   }
 
   const sidebarConteudo = (
-    <div className="flex h-full flex-col bg-white">
-      <div className="flex items-center justify-between border-b border-[#EAF2FF] px-5 py-4">
+    <div className="rv-chrome-surface flex h-full flex-col bg-white">
+      <div className="relative flex items-center justify-between border-b border-[#EAF2FF] px-5 py-4 dark:border-sky-400/15">
         <Link to="/" className="flex items-center gap-2 focus:outline-none">
-          <img src={rodavoltLogoLight} alt="RodaVolt" className="h-8 w-auto object-contain" />
+          <img src={logoAtual} alt="RodaVolt" className="h-8 w-auto object-contain" />
         </Link>
         <button
           type="button"
@@ -159,6 +177,7 @@ export function AppLayout() {
         >
           <X className="h-5 w-5" />
         </button>
+        {isDark && <span aria-hidden className="rv-electric-conduit absolute inset-x-0 bottom-0 h-[1.5px]" />}
       </div>
 
       <div className="px-3.5 pt-4 pb-2">
@@ -226,9 +245,9 @@ export function AppLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F4F8FF] text-[#0F1D33]">
+    <div className="rv-themed-app rv-app-bg flex min-h-screen bg-[#F4F8FF] text-[#0F1D33]">
       {/* Sidebar fixa no desktop */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-[#DFECFF] bg-white lg:block">
+      <aside className="rv-chrome-surface sticky top-0 hidden h-screen w-64 shrink-0 border-r border-[#DFECFF] bg-white lg:block">
         {sidebarConteudo}
       </aside>
 
@@ -236,10 +255,10 @@ export function AppLayout() {
       {menuMobileAberto && (
         <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Menu de navegação">
           <div
-            className="fixed inset-0 bg-[#0F1D33]/25 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#040812]/55 backdrop-blur-[3px]"
             onClick={() => setMenuMobileAberto(false)}
           />
-          <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-[#DFECFF] bg-white shadow-xl">
+          <aside className="rv-chrome-surface relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-[#DFECFF] bg-white shadow-xl">
             {sidebarConteudo}
           </aside>
         </div>
@@ -247,8 +266,8 @@ export function AppLayout() {
 
       {/* Área principal */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[#DFECFF] bg-white/90 px-4 backdrop-blur-md lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="rv-chrome-surface sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[#DFECFF] bg-white/90 px-4 backdrop-blur-md lg:px-8">
+          <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => setMenuMobileAberto(true)}
@@ -257,11 +276,21 @@ export function AppLayout() {
             >
               <Menu className="h-5 w-5" />
             </button>
-            <img src={rodavoltLogoLight} alt="RodaVolt" className="h-6 w-auto object-contain lg:hidden" />
-            <span className="hidden truncate text-sm font-semibold text-[#0F1D33] lg:inline">{tituloAtual}</span>
+            <img src={logoAtual} alt="RodaVolt" className="h-6 w-auto object-contain lg:hidden" />
+            <span className="hidden items-center gap-2 truncate text-sm font-semibold text-[#0F1D33] lg:inline-flex">
+              <Zap
+                className={cn(
+                  'h-3.5 w-3.5 shrink-0',
+                  isDark ? 'rv-bolt-glow fill-[#00D4FF] text-[#00D4FF]' : 'fill-brand-600/20 text-brand-600'
+                )}
+              />
+              <span className="truncate">{tituloAtual}</span>
+            </span>
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeToggleButton />
+
             <button
               type="button"
               onClick={() => setBuscaAberta(true)}
@@ -287,12 +316,13 @@ export function AppLayout() {
             </Link>
             <Link
               to="/contratos/novo"
-              className="hidden items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-medium text-white shadow-[0_1px_2px_rgba(27,111,219,0.22)] transition-colors hover:bg-brand-700 md:inline-flex"
+              className="hidden items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-medium text-white shadow-[0_1px_2px_rgba(27,111,219,0.22)] transition-colors hover:bg-brand-700 dark:shadow-[0_0_16px_rgba(35,137,255,0.4)] md:inline-flex"
             >
               <Plus className="h-3.5 w-3.5" />
               Contrato
             </Link>
           </div>
+          {isDark && <span aria-hidden className="rv-electric-conduit absolute inset-x-0 bottom-0 h-[1.5px]" />}
         </header>
 
         <main className="min-w-0 flex-1">

@@ -9,7 +9,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
         // vários lado a lado) — sem isso, um filho largo (gráfico Recharts, linha do tempo
         // horizontal) estoura o card e empurra a página inteira pro lado (DEC: Central de
         // Decisão Empresarial, Fase 2/3, 2026-08-09).
-        'min-w-0 rounded-2xl border border-[#DFECFF] bg-white shadow-[0_1px_2px_rgba(23,91,176,0.04),0_4px_14px_rgba(35,137,255,0.035)]',
+        'rv-card-surface min-w-0 rounded-2xl border border-[#DFECFF] bg-white shadow-[0_1px_2px_rgba(23,91,176,0.04),0_4px_14px_rgba(35,137,255,0.035)] transition-colors',
         className
       )}
       {...props}
