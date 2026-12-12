@@ -180,6 +180,7 @@ export function SimuladorAluguelVsAssinatura() {
   }
 
   const usarReaplicado = modoComparacao === 'reaplicando_cdi';
+  const anosHorizonte = premissas.horizonteMeses / 12;
   const capitalColocado = resultado.cdi.capitalReferenciaTradicional;
   const cdiFinal = resultado.cdi.patrimonioFinalTradicional;
   const cdiLucro = resultado.cdi.lucroTradicional;
@@ -191,6 +192,21 @@ export function SimuladorAluguelVsAssinatura() {
   const assFinal = usarReaplicado ? resultado.assinatura.patrimonioFinalComCdi : resultado.assinatura.totalNaMaoSemCdi;
   const assLucro = usarReaplicado ? resultado.assinatura.lucroLiquidoComCdi : resultado.assinatura.lucroLiquidoTotal;
   const assVsCdi = usarReaplicado ? resultado.assinatura.diferencaVsCdiComCdi : resultado.assinatura.diferencaVsCdiSemCdi;
+
+  // Rentabilidade anual composta equivalente ao CDI: (Patrimônio Final / Capital Inicial)^(1/anos) - 1
+  const calcRentabilidadeAnualPct = (capital: number, final: number, lucro: number): number | null => {
+    if (capital <= 0 || anosHorizonte <= 0) return null;
+    if (final > 0) {
+      return (Math.pow(final / capital, 1 / anosHorizonte) - 1) * 100;
+    }
+    return (lucro / capital / anosHorizonte) * 100;
+  };
+
+  const cdiRentabAaPct = premissas.cdiLiquidoAaPct;
+  const tradRentabAaPct = calcRentabilidadeAnualPct(capitalColocado, tradFinal, tradLucro);
+  const assRentabAaPct = calcRentabilidadeAnualPct(capitalColocado, assFinal, assLucro);
+  const tradTirAaPct = resultado.tradicional.tirAnualPct;
+  const assTirAaPct = resultado.assinatura.tirAnualPct;
 
   const maiorLucroPositivo = Math.max(1, cdiLucro, tradLucro, assLucro);
   const pctBarra = (lucro: number) => `${Math.max(4, Math.min(100, Math.round((Math.max(0, lucro) / maiorLucroPositivo) * 100)))}%`;
@@ -348,12 +364,24 @@ export function SimuladorAluguelVsAssinatura() {
               </div>
 
               <div className="mt-4 rounded-xl border border-[#E1EEFF] bg-[#F5F9FF] p-3.5 dark:border-sky-400/20 dark:bg-[#050D1E]">
-                <p className="text-[11px] font-medium text-[#5B7290]">Seu lucro limpo em {premissas.horizonteMeses} meses</p>
-                <p className="mt-0.5 tabular-nums text-2xl font-extrabold text-[#0F1D33]">
-                  {fmtMoedaSinal(cdiLucro)}
-                </p>
-                <p className="mt-1 text-[11px] text-[#647B99]">
-                  Base de comparação — qualquer negócio precisa ganhar acima disso.
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-medium text-[#5B7290]">Seu lucro limpo em {premissas.horizonteMeses} meses</p>
+                    <p className="mt-0.5 tabular-nums text-2xl font-extrabold text-[#0F1D33]">
+                      {fmtMoedaSinal(cdiLucro)}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-amber-400/35 bg-amber-50/70 px-2.5 py-1 text-right dark:border-amber-400/30 dark:bg-amber-500/10">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+                      Rentab. anual
+                    </p>
+                    <p className="tabular-nums text-sm font-extrabold text-amber-900 dark:text-amber-200">
+                      {fmtPct(cdiRentabAaPct)} a.a.
+                    </p>
+                  </div>
+                </div>
+                <p className="mt-1.5 text-[11px] text-[#647B99]">
+                  Base de comparação — qualquer negócio precisa ganhar acima de {fmtPct(cdiRentabAaPct)} ao ano.
                 </p>
               </div>
             </div>
@@ -406,17 +434,34 @@ export function SimuladorAluguelVsAssinatura() {
               </div>
 
               <div className="mt-4 rounded-xl border border-[#E1EEFF] bg-[#F5F9FF] p-3.5 dark:border-sky-400/20 dark:bg-[#050D1E]">
-                <p className="text-[11px] font-medium text-[#5B7290]">Seu lucro limpo em {premissas.horizonteMeses} meses</p>
-                <p className={`mt-0.5 tabular-nums text-2xl font-extrabold ${tradLucro >= 0 ? 'text-brand-700' : 'text-red-600'}`}>
-                  {fmtMoedaSinal(tradLucro)}
-                </p>
-                <div
-                  className={`mt-1.5 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                    tradVsCdi >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'
-                  }`}
-                >
-                  {tradVsCdi >= 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
-                  {fmtMoedaSinal(tradVsCdi)} {tradVsCdi >= 0 ? 'a mais que o CDI' : 'a menos que o CDI'}
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-medium text-[#5B7290]">Seu lucro limpo em {premissas.horizonteMeses} meses</p>
+                    <p className={`mt-0.5 tabular-nums text-2xl font-extrabold ${tradLucro >= 0 ? 'text-brand-700' : 'text-red-600'}`}>
+                      {fmtMoedaSinal(tradLucro)}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-[#CFE3FF] bg-[#EAF3FF] px-2.5 py-1 text-right dark:border-sky-400/30 dark:bg-sky-500/15">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-brand-700 dark:text-sky-300">
+                      Rentab. anual
+                    </p>
+                    <p className="tabular-nums text-sm font-extrabold text-brand-800 dark:text-sky-200">
+                      {fmtPct(tradRentabAaPct)} a.a.
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <div
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      tradVsCdi >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'
+                    }`}
+                  >
+                    {tradVsCdi >= 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
+                    {fmtMoedaSinal(tradVsCdi)} {tradVsCdi >= 0 ? 'a mais que o CDI' : 'a menos que o CDI'}
+                  </div>
+                  {tradTirAaPct !== null && (
+                    <span className="text-[11px] text-[#647B99]">TIR real: {fmtPct(tradTirAaPct)} a.a.</span>
+                  )}
                 </div>
               </div>
             </div>
@@ -477,17 +522,52 @@ export function SimuladorAluguelVsAssinatura() {
               </div>
 
               <div className="mt-4 rounded-xl border border-[#E1EEFF] bg-[#F5F9FF] p-3.5 dark:border-sky-400/20 dark:bg-[#050D1E]">
-                <p className="text-[11px] font-medium text-[#5B7290]">Seu lucro limpo em {premissas.horizonteMeses} meses</p>
-                <p className={`mt-0.5 tabular-nums text-2xl font-extrabold ${assLucro >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
-                  {fmtMoedaSinal(assLucro)}
-                </p>
-                <div
-                  className={`mt-1.5 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                    assVsCdi >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'
-                  }`}
-                >
-                  {assVsCdi >= 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
-                  {fmtMoedaSinal(assVsCdi)} {assVsCdi >= 0 ? 'a mais que o CDI' : 'a menos que o CDI'}
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-medium text-[#5B7290]">Seu lucro limpo em {premissas.horizonteMeses} meses</p>
+                    <p className={`mt-0.5 tabular-nums text-2xl font-extrabold ${assLucro >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+                      {fmtMoedaSinal(assLucro)}
+                    </p>
+                  </div>
+                  <div
+                    className={`rounded-lg border px-2.5 py-1 text-right ${
+                      (assRentabAaPct ?? -999) >= cdiRentabAaPct
+                        ? 'border-emerald-300 bg-emerald-50/75 dark:border-emerald-400/35 dark:bg-emerald-500/15'
+                        : 'border-amber-300 bg-amber-50/75 dark:border-amber-400/30 dark:bg-amber-500/10'
+                    }`}
+                  >
+                    <p
+                      className={`text-[10px] font-semibold uppercase tracking-wide ${
+                        (assRentabAaPct ?? -999) >= cdiRentabAaPct
+                          ? 'text-emerald-800 dark:text-emerald-300'
+                          : 'text-amber-800 dark:text-amber-300'
+                      }`}
+                    >
+                      Rentab. anual
+                    </p>
+                    <p
+                      className={`tabular-nums text-sm font-extrabold ${
+                        (assRentabAaPct ?? -999) >= cdiRentabAaPct
+                          ? 'text-emerald-900 dark:text-emerald-200'
+                          : 'text-amber-900 dark:text-amber-200'
+                      }`}
+                    >
+                      {fmtPct(assRentabAaPct)} a.a.
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <div
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      assVsCdi >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'
+                    }`}
+                  >
+                    {assVsCdi >= 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
+                    {fmtMoedaSinal(assVsCdi)} {assVsCdi >= 0 ? 'a mais que o CDI' : 'a menos que o CDI'}
+                  </div>
+                  {assTirAaPct !== null && (
+                    <span className="text-[11px] text-[#647B99]">TIR real: {fmtPct(assTirAaPct)} a.a.</span>
+                  )}
                 </div>
                 <p className="mt-1.5 text-[11px] text-[#5B7290]">
                   Motorista paga {formatMoeda(resultado.assinatura.custoTotalMotoristaSemanalSemEnergia)}/sem (c/ racha) · sobra{' '}
@@ -514,16 +594,29 @@ export function SimuladorAluguelVsAssinatura() {
 
             <div className="space-y-2.5">
               {[
-                { nome: `CDI (${premissas.cdiLiquidoAaPct}% a.a.)`, valor: cdiLucro, cor: 'bg-gradient-to-r from-slate-400 to-slate-300', extra: 'Risco zero' },
-                { nome: 'Aluguel Tradicional', valor: tradLucro, cor: 'bg-gradient-to-r from-[#2389FF] to-[#00D4FF]', extra: `${fmtMoedaSinal(tradVsCdi)} vs. CDI` },
+                {
+                  nome: `CDI (${premissas.cdiLiquidoAaPct}% a.a.)`,
+                  valor: cdiLucro,
+                  rentabAa: cdiRentabAaPct,
+                  cor: 'bg-gradient-to-r from-slate-400 to-slate-300',
+                  extra: 'Risco zero',
+                },
+                {
+                  nome: 'Aluguel Tradicional',
+                  valor: tradLucro,
+                  rentabAa: tradRentabAaPct,
+                  cor: 'bg-gradient-to-r from-[#2389FF] to-[#00D4FF]',
+                  extra: `${fmtMoedaSinal(tradVsCdi)} vs. CDI`,
+                },
                 {
                   nome: `Plano Assinatura (${premissas.horizonteMeses}m)`,
                   valor: assLucro,
+                  rentabAa: assRentabAaPct,
                   cor: assLucro >= cdiLucro ? 'bg-gradient-to-r from-emerald-500 to-emerald-300' : 'bg-gradient-to-r from-amber-500 to-amber-300',
                   extra: `${fmtMoedaSinal(assVsCdi)} vs. CDI`,
                 },
               ].map((item) => (
-                <div key={item.nome} className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[185px_1fr_240px]">
+                <div key={item.nome} className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[185px_1fr_300px]">
                   <span className="text-xs font-semibold text-[#1E3354]">{item.nome}</span>
                   <div className="h-3 w-full overflow-hidden rounded-full border border-transparent bg-[#DCEBFF] dark:border-sky-400/20 dark:bg-[#050D1E]">
                     <div className={`h-full rounded-full transition-all duration-300 ${item.cor}`} style={{ width: pctBarra(item.valor) }} />
@@ -532,6 +625,9 @@ export function SimuladorAluguelVsAssinatura() {
                     <strong className={`tabular-nums ${item.valor >= 0 ? 'text-[#0F1D33]' : 'text-red-600'}`}>
                       {fmtMoedaSinal(item.valor)}
                     </strong>
+                    <span className="rounded-md border border-[#CFE3FF] bg-[#EAF3FF] px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-brand-700 dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-200">
+                      {fmtPct(item.rentabAa)} a.a.
+                    </span>
                     <span className="text-[11px] text-[#5B7290]">({item.extra})</span>
                   </div>
                 </div>
@@ -932,9 +1028,9 @@ export function SimuladorAluguelVsAssinatura() {
                 <tr className="border-b border-[#E1EEFF] text-[11px] uppercase tracking-wide text-[#5B7290]">
                   <th className="py-2 pr-2">Semanal</th>
                   <th className="px-2 py-2 text-right">Aluguel (lucro)</th>
-                  <th className="px-2 py-2 text-right">Assin. (caixa/mês)</th>
-                  <th className="px-2 py-2 text-right">Assin. (lucro puro)</th>
-                  <th className="px-2 py-2 text-right">Rentab. a.a.</th>
+                  <th className="px-2 py-2 text-right">Aluguel % a.a.</th>
+                  <th className="px-2 py-2 text-right">Assin. (lucro)</th>
+                  <th className="px-2 py-2 text-right">Assin. % a.a.</th>
                   <th className="py-2 pl-2 text-right">Sobra Mot.</th>
                 </tr>
               </thead>
@@ -958,8 +1054,8 @@ export function SimuladorAluguelVsAssinatura() {
                       <td className={`px-2 py-2.5 text-right tabular-nums ${row.tradLucroTotal >= cdiLucro ? 'text-brand-700 font-semibold' : 'text-[#0F1D33]'}`}>
                         {fmtMoedaSinal(row.tradLucroTotal)}
                       </td>
-                      <td className="px-2 py-2.5 text-right tabular-nums text-[#0F1D33]">
-                        {formatMoeda(row.assCaixaMes)}
+                      <td className="px-2 py-2.5 text-right tabular-nums text-[#5B7290]">
+                        {fmtPct(row.tradTirAaPct)}
                       </td>
                       <td className={`px-2 py-2.5 text-right tabular-nums font-semibold ${row.assLucroTotal >= cdiLucro ? 'text-emerald-700' : row.assLucroTotal < 0 ? 'text-red-600' : 'text-amber-700'}`}>
                         {fmtMoedaSinal(row.assLucroTotal)}
