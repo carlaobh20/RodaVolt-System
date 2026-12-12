@@ -97,20 +97,20 @@ html.dark body {
   background-color: #0c1b36 !important;
 }
 
-.dark .rv-themed-app :is(.bg-\[\#EDF5FF\], .bg-\[\#EDF5FF\]\/80, .bg-\[\#EDF5FF\]\/70, .bg-\[\#EAF3FF\], .bg-\[\#EAF3FF\]\/80, .bg-\[\#F0F7FF\], .bg-\[\#E6F1FF\]) {
+.dark .rv-themed-app :is(.bg-\[\#EDF5FF\], .bg-\[\#EDF5FF\]\/80, .bg-\[\#EDF5FF\]\/70, .bg-\[\#EAF3FF\], .bg-\[\#EAF3FF\]\/80, .bg-\[\#F0F7FF\], .bg-\[\#E6F1FF\], .bg-\[\#DCEBFF\], .bg-neutral-200) {
   background-color: rgba(29, 123, 255, 0.16) !important;
 }
 
-/* Superfícies semânticas suaves no dark mode */
-.dark .rv-themed-app :is(.bg-emerald-50, .bg-emerald-50\/75, .bg-emerald-50\/60, .bg-emerald-50\/40) {
+/* Superfícies semânticas suaves no dark mode (cobre todas as opacidades /50, /55, /75, /80) */
+.dark .rv-themed-app [class*="bg-emerald-50"] {
   background-color: rgba(16, 185, 129, 0.12) !important;
 }
 
-.dark .rv-themed-app :is(.bg-amber-50, .bg-amber-50\/80, .bg-yellow-50) {
+.dark .rv-themed-app :is([class*="bg-amber-50"], [class*="bg-yellow-50"]) {
   background-color: rgba(245, 158, 11, 0.12) !important;
 }
 
-.dark .rv-themed-app :is(.bg-red-50, .bg-rose-50) {
+.dark .rv-themed-app :is([class*="bg-red-50"], [class*="bg-rose-50"]) {
   background-color: rgba(239, 68, 68, 0.13) !important;
 }
 
