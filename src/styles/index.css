@@ -88,29 +88,29 @@ html.dark body {
   color: #edf4ff;
 }
 
-/* Superfícies internas elevadas (Navy Vidro Elétrico) */
-.dark .rv-themed-app :is(.bg-white, .bg-white\/90, .bg-white\/95, .dark\:bg-neutral-900, .dark\:bg-neutral-950) {
+/* Superfícies internas elevadas (Navy Vidro Elétrico) — respeita dark:bg-* explícitos */
+.dark .rv-themed-app :is(.bg-white, .bg-white\/90, .bg-white\/95, .dark\:bg-neutral-900, .dark\:bg-neutral-950):not([class*="dark:bg-"]) {
   background-color: #09152b !important;
 }
 
-.dark .rv-themed-app :is(.bg-\[\#F4F8FF\], .bg-\[\#F8FBFF\], .bg-\[\#F6FAFF\], .bg-\[\#F7FAFF\], .bg-\[\#F5F9FF\], .bg-neutral-50, .bg-neutral-100, .dark\:bg-neutral-800) {
+.dark .rv-themed-app :is(.bg-\[\#F4F8FF\], .bg-\[\#F8FBFF\], .bg-\[\#F6FAFF\], .bg-\[\#F7FAFF\], .bg-\[\#F5F9FF\], .bg-neutral-50, .bg-neutral-100, .dark\:bg-neutral-800):not([class*="dark:bg-"]) {
   background-color: #0c1b36 !important;
 }
 
-.dark .rv-themed-app :is(.bg-\[\#EDF5FF\], .bg-\[\#EDF5FF\]\/80, .bg-\[\#EDF5FF\]\/70, .bg-\[\#EAF3FF\], .bg-\[\#EAF3FF\]\/80, .bg-\[\#EEF5FF\], .bg-\[\#F0F7FF\], .bg-\[\#E6F1FF\], .bg-\[\#DCEBFF\], .bg-neutral-200) {
+.dark .rv-themed-app :is(.bg-\[\#EDF5FF\], .bg-\[\#EDF5FF\]\/80, .bg-\[\#EDF5FF\]\/70, .bg-\[\#EAF3FF\], .bg-\[\#EAF3FF\]\/80, .bg-\[\#EEF5FF\], .bg-\[\#F0F7FF\], .bg-\[\#E6F1FF\], .bg-\[\#DCEBFF\], .bg-neutral-200):not([class*="dark:bg-"]) {
   background-color: rgba(29, 123, 255, 0.16) !important;
 }
 
 /* Superfícies semânticas suaves no dark mode (cobre todas as opacidades /50, /55, /75, /80) */
-.dark .rv-themed-app [class*="bg-emerald-50"] {
+.dark .rv-themed-app [class*="bg-emerald-50"]:not([class*="dark:bg-"]) {
   background-color: rgba(16, 185, 129, 0.12) !important;
 }
 
-.dark .rv-themed-app :is([class*="bg-amber-50"], [class*="bg-yellow-50"]) {
+.dark .rv-themed-app :is([class*="bg-amber-50"], [class*="bg-yellow-50"]):not([class*="dark:bg-"]) {
   background-color: rgba(245, 158, 11, 0.12) !important;
 }
 
-.dark .rv-themed-app :is([class*="bg-red-50"], [class*="bg-rose-50"]) {
+.dark .rv-themed-app :is([class*="bg-red-50"], [class*="bg-rose-50"]):not([class*="dark:bg-"]) {
   background-color: rgba(239, 68, 68, 0.13) !important;
 }
 
