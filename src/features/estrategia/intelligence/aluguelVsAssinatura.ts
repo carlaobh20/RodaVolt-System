@@ -49,6 +49,9 @@ export type PremissasAluguelVsAssinatura = {
 };
 
 export type ResultadoModeloComparativo = {
+  /** Total desembolsado no dia 0 (entrada do carro + ativação) — base idêntica ao CDI. */
+  capitalTotalInicial: number;
+  /** Capital líquido desembolsado após descontar eventual taxa de adesão recebida no dia 0. */
   capitalDoBolso: number;
   receitaBrutaMensal: number;
   receitaEfetivaMensal: number;
@@ -60,11 +63,21 @@ export type ResultadoModeloComparativo = {
   caixaMensalMes1: number;
   caixaMensalMedio: number;
   caixaAcumuladoOperacional: number;
+  /** Soma de tudo que volta para o seu bolso no período (adesão + caixa mensal + venda/opção − saldo banco), sem reaplicar. */
+  totalNaMaoSemCdi: number;
+  /** Lucro líquido efetivo (totalNaMaoSemCdi − capitalTotalInicial), sem reaplicar o caixa mensal. */
+  lucroLiquidoTotal: number;
+  /** Diferença em R$ do lucro sem reaplicar em relação a deixar capitalTotalInicial no CDI. */
+  diferencaVsCdiSemCdi: number;
+  /** Patrimônio final total reaplicando o caixa mensal (e eventual adesão) no CDI até o mês final. */
+  patrimonioFinalComCdi: number;
+  /** Lucro líquido efetivo (patrimonioFinalComCdi − capitalTotalInicial) reaplicando o caixa mensal no CDI. */
+  lucroLiquidoComCdi: number;
+  /** Diferença em R$ do ganho com reaplicação em relação a deixar capitalTotalInicial no CDI. */
+  diferencaVsCdiComCdi: number;
   saldoDevedorNoFim: number;
   valorFinalLiquidoAtivo: number;
   patrimonioFinalSemCdi: number;
-  patrimonioFinalComCdi: number;
-  lucroLiquidoTotal: number;
   roiTotalPct: number;
   tirAnualPct: number | null;
   breakEvenOcupacaoPct: number | null;
@@ -125,10 +138,10 @@ export type ResultadoAluguelVsAssinatura = {
   };
 };
 
-// Presets prontos alinhados à realidade de Maringá-PR 2026
+// Presets prontos alinhados à realidade de Maringá-PR 2026 (base limpa: R$ 139.900 exatos no AION UT)
 export const PREMISSAS_PADRAO_AION_HIBRIDO_36M: PremissasAluguelVsAssinatura = {
   precoVeiculo: 139900,
-  custoAtivacao: 3000,
+  custoAtivacao: 0,
   formaAquisicao: 'avista',
   valorEntrada: 139900,
   taxaJurosAmPct: 1.85,
@@ -153,8 +166,8 @@ export const PREMISSAS_PADRAO_AION_HIBRIDO_36M: PremissasAluguelVsAssinatura = {
   aluguelSemanalAssinatura: 1400,
   efetividadeAssinaturaPct: 97,
   rachaDespesasMotoristaPct: 50,
-  taxaAdesaoEntradaMotorista: 10000,
-  valorOpcaoCompraFinal: 15000,
+  taxaAdesaoEntradaMotorista: 0,
+  valorOpcaoCompraFinal: 0,
 
   horizonteMeses: 36,
   cdiLiquidoAaPct: 12,
@@ -172,37 +185,35 @@ export type PresetAluguelVsAssinatura = {
 export const PRESETS_ALUGUEL_VS_ASSINATURA: PresetAluguelVsAssinatura[] = [
   {
     id: 'aion-36m-puro',
-    nome: 'AION UT Quitado · 36m Puro',
-    subtitulo: 'Racha 50/50 · Sem entrada · Sem residual',
-    premissas: {
-      ...PREMISSAS_PADRAO_AION_HIBRIDO_36M,
-      taxaAdesaoEntradaMotorista: 0,
-      valorOpcaoCompraFinal: 0,
-      horizonteMeses: 36,
-    },
-  },
-  {
-    id: 'aion-36m-hibrido',
-    nome: 'AION UT Quitado · 36m Híbrido',
-    subtitulo: 'Adesão R$ 10k + Opção R$ 15k (Recomendado)',
+    nome: 'AION R$ 139.900 · 36m Puro',
+    subtitulo: 'Racha 50/50 · Sem entrada · Fica c/ carro',
     premissas: PREMISSAS_PADRAO_AION_HIBRIDO_36M,
   },
   {
     id: 'aion-48m-puro',
-    nome: 'AION UT Quitado · 48m Puro',
-    subtitulo: 'Racha 50/50 · 4 anos · Sem entrada',
+    nome: 'AION R$ 139.900 · 48m Puro',
+    subtitulo: 'Racha 50/50 · 48 meses · Sem entrada',
     premissas: {
       ...PREMISSAS_PADRAO_AION_HIBRIDO_36M,
-      taxaAdesaoEntradaMotorista: 0,
-      valorOpcaoCompraFinal: 0,
       valorResidualVendaPct: 40,
       horizonteMeses: 48,
     },
   },
   {
+    id: 'aion-36m-hibrido',
+    nome: 'AION R$ 139.900 · 36m Híbrido',
+    subtitulo: 'Adesão R$ 10k + Opção final R$ 15k',
+    premissas: {
+      ...PREMISSAS_PADRAO_AION_HIBRIDO_36M,
+      taxaAdesaoEntradaMotorista: 10000,
+      valorOpcaoCompraFinal: 15000,
+      horizonteMeses: 36,
+    },
+  },
+  {
     id: 'b03x-fin-36m',
-    nome: 'B03X Financiado 48× · 36m',
-    subtitulo: '30% entrada · Mostra saldo em aberto',
+    nome: 'B03X Financiado · 36m',
+    subtitulo: 'R$ 45k entrada + 48× 1,85% · Alerta banco',
     premissas: {
       ...PREMISSAS_PADRAO_AION_HIBRIDO_36M,
       precoVeiculo: 150000,
@@ -221,8 +232,8 @@ export const PRESETS_ALUGUEL_VS_ASSINATURA: PresetAluguelVsAssinatura[] = [
   },
   {
     id: 'b03x-fin-48m-hibrido',
-    nome: 'B03X Financiado 48× · 48m Híbrido',
-    subtitulo: 'Quita junto com o banco · Adesão 10k + Opção 15k',
+    nome: 'B03X Financiado · 48m Híbrido',
+    subtitulo: 'Quita c/ o banco · Adesão 10k + Opção 15k',
     premissas: {
       ...PREMISSAS_PADRAO_AION_HIBRIDO_36M,
       precoVeiculo: 150000,
@@ -337,9 +348,14 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
   const parcelaMes1 = parcelasNoHorizonte[0] ?? 0;
   const parcelaMedia = parcelasNoHorizonte.reduce((a, b) => a + b, 0) / horizonte;
 
+  const capitalBase = entrada + ativacao;
+  const fatorCdiHorizonte = Math.pow(1 + taxaCdiAnual, horizonte / 12);
+  const patrimonioCdiBase = capitalBase * fatorCdiHorizonte;
+
   // --- Helper para simular Aluguel Tradicional para um semanal específico ---
   function rodarTradicional(semanal: number): ResultadoModeloComparativo {
-    const capitalDoBolso = entrada + ativacao;
+    const capitalTotalInicial = capitalBase;
+    const capitalDoBolso = capitalBase;
     const ocup = clamp(p.ocupacaoTradicionalPct || 0, 0, 100) / 100;
     const inad = clamp(p.inadimplenciaTradicionalPct || 0, 0, 99) / 100;
     const recBruta = Math.max(0, semanal) * SEMANAS_POR_MES;
@@ -364,10 +380,14 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
       caixaComCdi = caixaComCdi * (1 + taxaCdiMensal) + fx;
     }
 
-    const patrimonioFinalSemCdi = caixaAcumuladoOperacional + valorFinalLiquidoAtivo;
+    const totalNaMaoSemCdi = caixaAcumuladoOperacional + valorFinalLiquidoAtivo;
+    const patrimonioFinalSemCdi = totalNaMaoSemCdi;
     const patrimonioFinalComCdi = caixaComCdi + valorFinalLiquidoAtivo;
-    const lucroLiquidoTotal = patrimonioFinalSemCdi - capitalDoBolso;
-    const roiTotalPct = capitalDoBolso > 0 ? (lucroLiquidoTotal / capitalDoBolso) * 100 : 0;
+    const lucroLiquidoTotal = totalNaMaoSemCdi - capitalTotalInicial;
+    const lucroLiquidoComCdi = patrimonioFinalComCdi - capitalTotalInicial;
+    const diferencaVsCdiSemCdi = totalNaMaoSemCdi - patrimonioCdiBase;
+    const diferencaVsCdiComCdi = patrimonioFinalComCdi - patrimonioCdiBase;
+    const roiTotalPct = capitalTotalInicial > 0 ? (lucroLiquidoTotal / capitalTotalInicial) * 100 : 0;
     const tirAnualPct = calcularTirAnualPct(cfs);
 
     const despFixaMes1 = custoDiretoTotalCarroMensal + contador + parcelaMes1;
@@ -378,6 +398,7 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
     const sobraMensalMotorista = Math.max(0, p.faturamentoBrutoMotoristaMes || 0) - custoTotalMotoristaMensal;
 
     return {
+      capitalTotalInicial,
       capitalDoBolso,
       receitaBrutaMensal: recBruta,
       receitaEfetivaMensal: recEfetiva,
@@ -389,11 +410,15 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
       caixaMensalMes1,
       caixaMensalMedio,
       caixaAcumuladoOperacional,
+      totalNaMaoSemCdi,
+      lucroLiquidoTotal,
+      diferencaVsCdiSemCdi,
+      patrimonioFinalComCdi,
+      lucroLiquidoComCdi,
+      diferencaVsCdiComCdi,
       saldoDevedorNoFim,
       valorFinalLiquidoAtivo,
       patrimonioFinalSemCdi,
-      patrimonioFinalComCdi,
-      lucroLiquidoTotal,
       roiTotalPct,
       tirAnualPct,
       breakEvenOcupacaoPct,
@@ -407,7 +432,8 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
   function rodarAssinatura(semanal: number): ResultadoModeloComparativo {
     const adesao = Math.max(0, p.taxaAdesaoEntradaMotorista || 0);
     const opcaoFinal = Math.max(0, p.valorOpcaoCompraFinal || 0);
-    const capitalDoBolso = Math.max(1, entrada + ativacao - adesao);
+    const capitalTotalInicial = capitalBase;
+    const capitalDoBolso = Math.max(1, capitalBase - adesao);
     const efet = clamp(p.efetividadeAssinaturaPct || 0, 0, 100) / 100;
     const recBruta = Math.max(0, semanal) * SEMANAS_POR_MES;
     const recEfetiva = recBruta * efet;
@@ -428,15 +454,20 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
     const cfs = [-capitalDoBolso, ...fluxosMensais];
     cfs[cfs.length - 1] += valorFinalLiquidoAtivo;
 
-    let caixaComCdi = 0;
+    // Comparação justa 1-para-1 sobre capitalTotalInicial: eventual adesão entra no caixa no mês 0 e rende CDI
+    let caixaComCdi = adesao;
     for (const fx of fluxosMensais) {
       caixaComCdi = caixaComCdi * (1 + taxaCdiMensal) + fx;
     }
 
-    const patrimonioFinalSemCdi = caixaAcumuladoOperacional + valorFinalLiquidoAtivo;
+    const totalNaMaoSemCdi = adesao + caixaAcumuladoOperacional + valorFinalLiquidoAtivo;
+    const patrimonioFinalSemCdi = totalNaMaoSemCdi;
     const patrimonioFinalComCdi = caixaComCdi + valorFinalLiquidoAtivo;
-    const lucroLiquidoTotal = patrimonioFinalSemCdi - capitalDoBolso;
-    const roiTotalPct = capitalDoBolso > 0 ? (lucroLiquidoTotal / capitalDoBolso) * 100 : 0;
+    const lucroLiquidoTotal = totalNaMaoSemCdi - capitalTotalInicial;
+    const lucroLiquidoComCdi = patrimonioFinalComCdi - capitalTotalInicial;
+    const diferencaVsCdiSemCdi = totalNaMaoSemCdi - patrimonioCdiBase;
+    const diferencaVsCdiComCdi = patrimonioFinalComCdi - patrimonioCdiBase;
+    const roiTotalPct = capitalTotalInicial > 0 ? (lucroLiquidoTotal / capitalTotalInicial) * 100 : 0;
     const tirAnualPct = calcularTirAnualPct(cfs);
 
     const despFixaMes1 = custoCarroDono + contador + parcelaMes1;
@@ -448,6 +479,7 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
     const sobraMensalMotorista = Math.max(0, p.faturamentoBrutoMotoristaMes || 0) - custoTotalMotoristaMensal;
 
     return {
+      capitalTotalInicial,
       capitalDoBolso,
       receitaBrutaMensal: recBruta,
       receitaEfetivaMensal: recEfetiva,
@@ -459,11 +491,15 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
       caixaMensalMes1,
       caixaMensalMedio,
       caixaAcumuladoOperacional,
+      totalNaMaoSemCdi,
+      lucroLiquidoTotal,
+      diferencaVsCdiSemCdi,
+      patrimonioFinalComCdi,
+      lucroLiquidoComCdi,
+      diferencaVsCdiComCdi,
       saldoDevedorNoFim,
       valorFinalLiquidoAtivo,
       patrimonioFinalSemCdi,
-      patrimonioFinalComCdi,
-      lucroLiquidoTotal,
       roiTotalPct,
       tirAnualPct,
       breakEvenOcupacaoPct,
@@ -476,15 +512,14 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
   const tradicional = rodarTradicional(p.aluguelSemanalTradicional);
   const assinatura = rodarAssinatura(p.aluguelSemanalAssinatura);
 
-  // Benchmark CDI para ambos os capitais (caso haja adesão/entrada na assinatura)
-  const fatorCdiHorizonte = Math.pow(1 + taxaCdiAnual, horizonte / 12);
+  // Benchmark CDI usando exatamente capitalBase (mesmo dinheiro colocado no dia 0 nos 3 caminhos)
   const cdi = {
-    capitalReferenciaTradicional: tradicional.capitalDoBolso,
-    patrimonioFinalTradicional: tradicional.capitalDoBolso * fatorCdiHorizonte,
-    lucroTradicional: tradicional.capitalDoBolso * (fatorCdiHorizonte - 1),
-    capitalReferenciaAssinatura: assinatura.capitalDoBolso,
-    patrimonioFinalAssinatura: assinatura.capitalDoBolso * fatorCdiHorizonte,
-    lucroAssinatura: assinatura.capitalDoBolso * (fatorCdiHorizonte - 1),
+    capitalReferenciaTradicional: capitalBase,
+    patrimonioFinalTradicional: patrimonioCdiBase,
+    lucroTradicional: patrimonioCdiBase - capitalBase,
+    capitalReferenciaAssinatura: capitalBase,
+    patrimonioFinalAssinatura: patrimonioCdiBase,
+    lucroAssinatura: patrimonioCdiBase - capitalBase,
   };
 
   // --- Preço semanal mínimo na Assinatura para bater metas de TIR ---
