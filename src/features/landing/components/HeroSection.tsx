@@ -42,7 +42,7 @@ const HeroSection = () => {
         className="hidden lg:block absolute inset-0 z-[2] pointer-events-none"
         style={{
           background:
-            'linear-gradient(90deg, #040812 18%, rgba(4, 8, 18, 0.80) 42%, rgba(4, 8, 18, 0.14) 64%, rgba(4, 8, 18, 0.04) 100%)',
+            'linear-gradient(90deg, #040812 16%, rgba(4, 8, 18, 0.78) 34%, rgba(4, 8, 18, 0.16) 52%, rgba(4, 8, 18, 0.02) 72%, transparent 100%)',
         }}
       />
 
