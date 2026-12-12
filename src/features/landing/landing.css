@@ -399,15 +399,15 @@
 }
 
 .rodavolt-landing .pc-hero-image {
-  width: 65%;
+  width: 68%;
   top: 64px;
   bottom: 0;
 }
 
 .rodavolt-landing .pc-hero-image img {
-  object-position: center;
-  opacity: 0.94;
-  filter: hue-rotate(178deg) saturate(0.88) contrast(1.08) brightness(0.95);
+  object-position: 54% 48%;
+  opacity: 0.98;
+  filter: contrast(1.03) saturate(1.04);
 }
 
 .rodavolt-landing .rv-hero-price-card {
