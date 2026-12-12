@@ -6,6 +6,7 @@ import WhyUs from './components/WhyUs';
 import TrustStrip from './components/TrustStrip';
 import PlansSection from './components/PlansSection';
 import VehicleShowcase from './components/VehicleShowcase';
+import ChargingHubSection from './components/ChargingHubSection';
 import ComparadorSection from './components/ComparadorSection';
 import DriverPhases from './components/DriverPhases';
 import GoldBlock from './components/GoldBlock';
@@ -32,6 +33,8 @@ export function LandingPage() {
         <PlansSection />
         <EnergyConduit />
         <VehicleShowcase />
+        <EnergyConduit />
+        <ChargingHubSection />
         <EnergyConduit />
         <div className="pc-comparison-wrap">
           <ScrollReveal>

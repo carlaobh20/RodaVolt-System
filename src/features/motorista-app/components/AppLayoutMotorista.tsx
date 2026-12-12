@@ -1,19 +1,16 @@
 import { Suspense } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Home, Gauge, Target, Wallet, ShoppingBag, Menu } from 'lucide-react';
+import { Home, Gauge, Target, Wallet, ShoppingBag, Menu, Radio } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { useTheme } from '@/shared/hooks/themeContext';
 import { ThemeToggleButton } from '@/shared/components/ui/theme-toggle';
 import rodavoltLogoLight from '@/features/auth/assets/rodavolt-logo-preto.svg';
 import rodavoltLogoOfficial from '@/features/landing/assets/rodavolt-logo-official.png';
 import { CarrinhoProvider, useCarrinho } from '../lib/carrinho';
+import { LocalizacaoMotoristaProvider } from '../lib/localizacaoProvider';
+import { useLocalizacaoApp } from '../lib/localizacaoContext';
 import { SkeletonPortal } from './ui';
 import { SinoNotificacoes } from './SinoNotificacoes';
-
-// Shell mobile-first do App do Motorista (Fase 2). Header enxuto + <Outlet/> num container
-// max-w-md + bottom navigation fixa. safe-area-inset pra não passar por baixo do notch/home
-// indicator no iOS. O carrinho da Lojinha vive num provider aqui em cima pra sobreviver à
-// navegação entre abas.
 
 const ITENS = [
   { to: '/motorista', label: 'Início', icon: Home, end: true },
@@ -23,6 +20,34 @@ const ITENS = [
   { to: '/motorista/lojinha', label: 'Lojinha', icon: ShoppingBag, end: false },
   { to: '/motorista/mais', label: 'Mais', icon: Menu, end: false },
 ] as const;
+
+function IndicadorGpsHeader() {
+  const loc = useLocalizacaoApp();
+  if (!loc.contratoId) return null;
+
+  const ativo = loc.estadoConsentimento === 'COMPARTILHADA';
+
+  return (
+    <button
+      type="button"
+      onClick={() => (loc.ativado ? loc.desativar() : loc.ativar())}
+      title={ativo ? 'GPS ao vivo ativo — toque para pausar' : 'Toque para compartilhar sua localização ao vivo'}
+      className={cn(
+        'inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-bold transition-all',
+        ativo
+          ? 'border-emerald-400/45 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+          : 'border-[#CFE3FF] bg-[#F5F9FF] text-[#4A6282] hover:border-brand-400 dark:border-sky-400/25 dark:bg-[#0A1933] dark:text-sky-200',
+      )}
+    >
+      <span className="relative flex h-2 w-2">
+        {ativo && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />}
+        <span className={cn('relative inline-flex h-2 w-2 rounded-full', ativo ? 'bg-emerald-500' : 'bg-[#94A3B8]')} />
+      </span>
+      <Radio className="h-3 w-3" />
+      <span>{ativo ? 'GPS' : 'Off'}</span>
+    </button>
+  );
+}
 
 function TabBar() {
   const carrinho = useCarrinho();
@@ -74,40 +99,41 @@ export function AppLayoutMotorista() {
   const { isDark } = useTheme();
   return (
     <CarrinhoProvider>
-      <div className="rv-themed-app rv-app-bg min-h-screen bg-[#F4F8FF] text-[#0F1D33]">
-        <header
-          className={cn(
-            'rv-chrome-surface sticky top-0 z-10 border-b backdrop-blur-md transition-colors',
-            isDark
-              ? 'border-sky-400/20 bg-[#050D1E]/95'
-              : 'border-[#DFECFF] bg-white/95'
-          )}
-          style={{ paddingTop: 'env(safe-area-inset-top)' }}
-        >
-          <div className="mx-auto flex h-13 max-w-md items-center px-4">
-            <Link to="/motorista" className="inline-flex items-center" aria-label="RodaVolt — Início">
-              <img
-                src={isDark ? rodavoltLogoOfficial : rodavoltLogoLight}
-                alt="RodaVolt"
-                className="h-7 w-auto object-contain"
-              />
-            </Link>
-            <div className="ml-auto flex items-center gap-1.5">
-              <ThemeToggleButton compact />
-              <SinoNotificacoes dark={isDark} />
+      <LocalizacaoMotoristaProvider>
+        <div className="rv-themed-app rv-app-bg min-h-screen bg-[#F4F8FF] text-[#0F1D33]">
+          <header
+            className={cn(
+              'rv-chrome-surface sticky top-0 z-10 border-b backdrop-blur-md transition-colors',
+              isDark ? 'border-sky-400/20 bg-[#050D1E]/95' : 'border-[#DFECFF] bg-white/95'
+            )}
+            style={{ paddingTop: 'env(safe-area-inset-top)' }}
+          >
+            <div className="mx-auto flex h-14 max-w-md items-center gap-2 px-4">
+              <Link to="/motorista" className="inline-flex items-center" aria-label="RodaVolt — Início">
+                <img
+                  src={isDark ? rodavoltLogoOfficial : rodavoltLogoLight}
+                  alt="RodaVolt"
+                  className="h-7 w-auto object-contain"
+                />
+              </Link>
+              <div className="ml-auto flex items-center gap-1.5">
+                <IndicadorGpsHeader />
+                <ThemeToggleButton compact />
+                <SinoNotificacoes dark={isDark} />
+              </div>
             </div>
-          </div>
-          {isDark && <span aria-hidden className="rv-electric-conduit absolute inset-x-0 bottom-0 h-[1.5px]" />}
-        </header>
+            {isDark && <span aria-hidden className="rv-electric-conduit absolute inset-x-0 bottom-0 h-[1.5px]" />}
+          </header>
 
-        <main className="mx-auto max-w-md px-4 py-4 pb-24">
-          <Suspense fallback={<SkeletonPortal />}>
-            <Outlet />
-          </Suspense>
-        </main>
+          <main className="mx-auto max-w-md px-4 py-4 pb-24">
+            <Suspense fallback={<SkeletonPortal />}>
+              <Outlet />
+            </Suspense>
+          </main>
 
-        <TabBar />
-      </div>
+          <TabBar />
+        </div>
+      </LocalizacaoMotoristaProvider>
     </CarrinhoProvider>
   );
 }

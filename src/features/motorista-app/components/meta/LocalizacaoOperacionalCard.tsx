@@ -1,9 +1,6 @@
+import { Radio, RefreshCw } from 'lucide-react';
 import { Secao, Linha, Pill } from '../ui';
-import { useLocalizacaoOperacional } from '../../hooks/useLocalizacaoOperacional';
-
-// FASE 20 — Módulos 4/18/19: card do Centro de Controle do motorista. Pequeno de propósito
-// ("não transformar isso em dashboard", Módulo 18) — só o estado factual do compartilhamento,
-// nunca um mapa ou histórico aqui (isso é do Centro de Inteligência da Frota, do lado staff).
+import { useLocalizacaoApp } from '../../lib/localizacaoContext';
 
 function idadeLegivel(ms: number): string {
   const segundos = Math.max(0, Math.round((Date.now() - ms) / 1000));
@@ -15,62 +12,72 @@ function idadeLegivel(ms: number): string {
 }
 
 export function LocalizacaoOperacionalCard({ contratoId }: { contratoId: string | null }) {
-  const loc = useLocalizacaoOperacional(contratoId);
+  const loc = useLocalizacaoApp();
+  const idEfetivo = contratoId ?? loc.contratoId;
 
   return (
-    <Secao titulo="Localização operacional">
-      {!contratoId ? (
-        <p className="text-[13px] text-neutral-500">
-          Sem contrato ativo — localização operacional não se aplica agora.
+    <Secao
+      titulo="Localização operacional (GPS ao vivo)"
+      acao={
+        loc.estadoConsentimento === 'COMPARTILHADA' ? (
+          <Pill tom="verde">● Ao vivo</Pill>
+        ) : loc.estadoConsentimento === 'PERMISSAO_NEGADA' ? (
+          <Pill tom="vermelho">● Bloqueado</Pill>
+        ) : (
+          <Pill tom="neutro">● Pausado</Pill>
+        )
+      }
+    >
+      {!idEfetivo ? (
+        <p className="text-[13px] text-[#5B7290]">
+          Sem contrato ativo — o compartilhamento GPS será liberado assim que seu veículo for vinculado.
         </p>
       ) : (
         <>
-          <Linha
-            label="Status"
-            value={
-              loc.estadoConsentimento === 'COMPARTILHADA' ? (
-                <Pill tom="verde">● Compartilhada</Pill>
-              ) : loc.estadoConsentimento === 'PERMISSAO_NEGADA' ? (
-                <Pill tom="vermelho">● Permissão negada</Pill>
-              ) : loc.estadoConsentimento === 'INDISPONIVEL' ? (
-                <Pill tom="ambar">● Indisponível</Pill>
-              ) : (
-                <Pill tom="neutro">● Não compartilhada</Pill>
-              )
-            }
-          />
           {loc.ultimaGravacaoMs != null && (
-            <>
-              <Linha label="Última atualização" value={idadeLegivel(loc.ultimaGravacaoMs)} />
-              <Linha label="Precisão" value={loc.accuracy != null ? `≈ ${Math.round(loc.accuracy)} m` : 'NÃO INFORMADO'} />
-            </>
+            <div className="divide-y divide-[#EDF4FF]">
+              <Linha label="Último envio ao painel" value={idadeLegivel(loc.ultimaGravacaoMs)} />
+              <Linha label="Precisão do GPS" value={loc.accuracy != null ? `≈ ${Math.round(loc.accuracy)} m` : 'Aguardando leitura'} />
+            </div>
           )}
 
-          {loc.estadoConsentimento === 'NAO_COMPARTILHADA' && (
-            <div className="mt-2">
+          {loc.estadoConsentimento !== 'COMPARTILHADA' ? (
+            <div className="mt-2.5">
               <button
                 type="button"
                 onClick={loc.ativar}
-                disabled={!loc.suportado}
-                className="w-full rounded-xl bg-neutral-900 py-2 text-sm font-semibold text-white disabled:opacity-50 dark:bg-white dark:text-neutral-900"
+                disabled={!loc.suportado || loc.carregando}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-50"
               >
-                Compartilhar localização
+                <Radio className="h-4 w-4" />
+                {loc.carregando ? 'Conectando GPS…' : 'Ativar localização em tempo real'}
               </button>
               {!loc.suportado && (
-                <p className="mt-1 text-[11px] text-neutral-400">Este navegador não suporta localização.</p>
+                <p className="mt-1 text-[11px] text-[#647B99]">Este navegador não suporta geolocalização.</p>
               )}
             </div>
-          )}
-          {loc.estadoConsentimento !== 'NAO_COMPARTILHADA' && (
-            <button type="button" onClick={loc.desativar} className="mt-2 text-[11px] text-neutral-400 underline">
-              Parar de compartilhar
-            </button>
+          ) : (
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={loc.atualizarAgora}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D3E4FF] bg-[#F6FAFF] px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-[#EAF3FF]"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loc.carregando ? 'animate-spin' : ''}`} />
+                Enviar posição agora
+              </button>
+              <button
+                type="button"
+                onClick={loc.desativar}
+                className="text-xs font-medium text-[#647B99] underline hover:text-red-500"
+              >
+                Pausar GPS
+              </button>
+            </div>
           )}
 
-          <p className="mt-2 text-[11px] text-neutral-400">
-            Quando disponível, sua localização pode ser usada para recursos operacionais relacionados ao
-            veículo e ao contrato. Quem pode ver: você mesmo, e a empresa do seu contrato ativo — nunca
-            outras empresas, nem outros motoristas.
+          <p className="mt-2.5 text-[11px] leading-relaxed text-[#647B99]">
+            Visível apenas para você e para a equipe operacional da RodaVolt durante a vigência do contrato ativo (segurança, suporte 24h e mapa da frota). Você pode pausar a qualquer momento.
           </p>
         </>
       )}

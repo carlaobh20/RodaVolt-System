@@ -10,7 +10,9 @@ import {
   Headset,
   LayoutDashboard,
   LogOut,
+  MapPin,
   Menu,
+  PlugZap,
   Plus,
   Search,
   ShoppingBag,
@@ -42,6 +44,7 @@ type NavItem = {
 const PRIMARY_NAV: NavItem[] = [
   { to: '/', label: 'Início', icon: LayoutDashboard, end: true },
   { to: '/veiculos', label: 'Frota', icon: Car, matchPrefixes: ['/veiculos'] },
+  { to: '/mapa-ao-vivo', label: 'Mapa ao Vivo', icon: MapPin, matchPrefixes: ['/mapa-ao-vivo'] },
   { to: '/motoristas', label: 'Motoristas', icon: Users, matchPrefixes: ['/motoristas'] },
   {
     to: '/contratos',
@@ -55,6 +58,7 @@ const PRIMARY_NAV: NavItem[] = [
     icon: Wallet,
     matchPrefixes: ['/financeiro'],
   },
+  { to: '/eletroposto', label: 'Eletroposto (Piloto)', icon: PlugZap, matchPrefixes: ['/eletroposto'] },
   { to: '/estrategia', label: 'Estratégia', icon: Compass, ownerOnly: true, matchPrefixes: ['/estrategia'] },
 ];
 
@@ -77,6 +81,8 @@ function itemEstaAtivo(item: NavItem, pathname: string): boolean {
 function tituloDaRota(pathname: string): string {
   if (pathname === '/') return 'Início';
   if (pathname.startsWith('/veiculos')) return 'Frota';
+  if (pathname.startsWith('/mapa-ao-vivo')) return 'Mapa ao Vivo & Telemetria';
+  if (pathname.startsWith('/eletroposto')) return 'Eletroposto RodaVolt (Piloto)';
   if (pathname.startsWith('/motoristas')) return 'Motoristas';
   if (pathname.startsWith('/contratos') || pathname.startsWith('/juridico')) return 'Contratos e Jurídico';
   if (pathname.startsWith('/financeiro')) return 'Financeiro';

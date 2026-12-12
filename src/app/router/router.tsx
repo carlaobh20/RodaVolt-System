@@ -87,6 +87,8 @@ const CentrosCustoPage = named(() => import('@/features/financeiro/pages/Centros
 const AcoesListPage = named(() => import('@/features/operacoes/pages/AcoesListPage'), 'AcoesListPage');
 const CentralAtendimentoPage = named(() => import('@/features/atendimento/pages/CentralAtendimentoPage'), 'CentralAtendimentoPage');
 const CentroDeEstrategiaPage = named(() => import('@/features/estrategia/pages/CentroDeEstrategiaPage'), 'CentroDeEstrategiaPage');
+const MapaTelemetriaPage = named(() => import('@/features/telemetria/pages/MapaTelemetriaPage'), 'MapaTelemetriaPage');
+const EletropostoPage = named(() => import('@/features/eletroposto/pages/EletropostoPage'), 'EletropostoPage');
 const UsuariosPage = named(() => import('@/features/auth/pages/UsuariosPage'), 'UsuariosPage');
 
 export const router = createBrowserRouter([
@@ -148,6 +150,8 @@ export const router = createBrowserRouter([
               { index: true, element: <CentroDeOperacoesPage /> },
               { path: 'dashboard', element: <DashboardPage /> },
               { path: 'veiculos', element: <FrotaPage /> },
+              { path: 'mapa-ao-vivo', element: <MapaTelemetriaPage /> },
+              { path: 'eletroposto', element: <EletropostoPage /> },
               { path: 'veiculos/novo', element: <VeiculoCreatePage /> },
               { path: 'veiculos/:id', element: <VeiculoDetailPage /> },
               { path: 'veiculos/:id/editar', element: <VeiculoEditPage /> },

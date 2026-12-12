@@ -7,10 +7,16 @@ import { cn } from '@/shared/lib/utils';
 
 export function Secao({ id, titulo, acao, children, className }: { id?: string; titulo?: string; acao?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section id={id} className={cn('rounded-2xl border border-neutral-200 bg-white p-4 dark:border-white/10 dark:bg-white/[0.03]', className)}>
+    <section
+      id={id}
+      className={cn(
+        'rv-card-surface rounded-2xl border border-[#DFECFF] bg-white p-4 shadow-[0_1px_2px_rgba(23,91,176,0.04)]',
+        className
+      )}
+    >
       {(titulo || acao) && (
-        <div className="mb-2 flex items-center justify-between">
-          {titulo && <h2 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">{titulo}</h2>}
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          {titulo && <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#5B7290]">{titulo}</h2>}
           {acao}
         </div>
       )}
