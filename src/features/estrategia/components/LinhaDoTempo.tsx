@@ -66,7 +66,7 @@ export function LinhaDoTempo({ meses }: { meses: MesSimulado[] }) {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-neutral-400">Pagou</span>
-                  <span className="font-medium text-red-500">{formatMoeda(m.despesaMensal)}</span>
+                  <span className="font-medium text-red-500">{formatMoeda(m.despesaMensal + m.irMensal)}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-neutral-400">Lucrou</span>

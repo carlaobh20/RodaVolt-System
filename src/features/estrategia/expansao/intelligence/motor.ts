@@ -106,7 +106,8 @@ export function calcularExpansao(
   let caixaOperacionalAcumulado = 0;
   let mesEmQueProximoVeiculoCabe: number | null = null;
 
-  const DEPRECIACAO_PADRAO_AM = 0.012; // 1,2% a.m. (~13,5% a.a.) realista para veículos de frota
+  const DEPRECIACAO_PADRAO_AM = 0.015; // 1,5% a.m. (~16,6% a.a.) realista para veículos elétricos de app
+  let loteVendido = false;
 
   for (let mes = 0; mes <= cenario.horizonte_meses; mes++) {
     // Mês 0 é estritamente a aquisição inicial (sem receita, parcela nem despesa operacional no dia da compra).
@@ -133,22 +134,38 @@ export function calcularExpansao(
       continue;
     }
 
-    // Veículos comprados no mês 0; tabela é 1-indexada pela 1ª parcela (mês seguinte à compra).
-    const linha = mes <= tabela.length ? tabela[mes - 1] : null;
+    // Se a venda programada ocorre neste mês, quita o saldo devedor anterior e baixa o lote da frota
+    // (evita duplicar aluguel + equity de veículo já vendido).
+    if (!loteVendido && cenario.venda_programada_mes === mes && cenario.venda_valor_estimado !== null && veiculosAdicionados > 0) {
+      const saldoAntes =
+        mes <= 1
+          ? valorFinanciadoPorVeiculo * veiculosAdicionados
+          : mes - 2 < tabela.length
+            ? tabela[mes - 2].saldoDevedor * veiculosAdicionados
+            : 0;
+      const valorBrutoVenda = cenario.venda_valor_estimado * veiculosAdicionados;
+      const custosVenda = valorBrutoVenda * (cenario.venda_custos_pct / 100);
+      caixaOperacionalAcumulado += valorBrutoVenda - saldoAntes - custosVenda;
+      loteVendido = true;
+    }
 
-    const receitaIncremental = veiculosAdicionados * aluguelMensalPorVeiculo * ocupacao;
+    const ativosNoMes = loteVendido ? 0 : veiculosAdicionados;
+    // Veículos comprados no mês 0; tabela é 1-indexada pela 1ª parcela (mês seguinte à compra).
+    const linha = !loteVendido && mes <= tabela.length ? tabela[mes - 1] : null;
+
+    const receitaIncremental = ativosNoMes * aluguelMensalPorVeiculo * ocupacao;
     const tributosMensais = receitaIncremental * (Math.max(0, cenario.aliquota_tributos_pct) / 100);
     const despesaOperacionalIncremental =
-      veiculosAdicionados *
+      ativosNoMes *
         (cenario.seguro_mensal_por_veiculo +
           ipvaMensalPorVeiculo +
           cenario.rastreador_mensal_por_veiculo +
           cenario.manutencao_por_km * cenario.km_mensal_por_veiculo) +
-      cenario.contador_mensal +
+      (ativosNoMes > 0 ? cenario.contador_mensal : 0) +
       tributosMensais;
 
-    const parcelasIncrementais = linha ? linha.parcela * veiculosAdicionados : 0;
-    const saldoDevedorIncremental = linha ? linha.saldoDevedor * veiculosAdicionados : 0;
+    const parcelasIncrementais = linha ? linha.parcela * ativosNoMes : 0;
+    const saldoDevedorIncremental = linha ? linha.saldoDevedor * ativosNoMes : 0;
 
     const noi = receitaIncremental - despesaOperacionalIncremental;
     const dscr = parcelasIncrementais > 0 ? noi / parcelasIncrementais : null;
@@ -161,21 +178,14 @@ export function calcularExpansao(
             ? 'atencao'
             : 'insuficiente';
 
-    // Depreciação realista composta de frota (1,2% a.m.) para não inflar equity ao longo do horizonte.
-    const valorFrotaIncremental = veiculosAdicionados * cenario.preco_veiculo * Math.pow(1 - DEPRECIACAO_PADRAO_AM, mes);
+    // Depreciação realista composta de frota (1,5% a.m.) para não inflar equity ao longo do horizonte.
+    const valorFrotaIncremental = ativosNoMes * cenario.preco_veiculo * Math.pow(1 - DEPRECIACAO_PADRAO_AM, mes);
     const equityIncremental = valorFrotaIncremental - saldoDevedorIncremental;
 
     // [Fase 1.1] Fluxo de caixa livre do mês (o que sobra depois de pagar a parcela) — negativo
     // se a parcela+despesa superar a receita. Acumulado desde o mês 0.
     const fluxoLivreMensal = receitaIncremental - despesaOperacionalIncremental - parcelasIncrementais;
     caixaOperacionalAcumulado += fluxoLivreMensal;
-
-    // Venda programada (seção 13 do brief original): credita o valor líquido no caixa
-    // operacional acumulado no mês configurado.
-    if (cenario.venda_programada_mes === mes && cenario.venda_valor_estimado !== null) {
-      const custosVenda = cenario.venda_valor_estimado * (cenario.venda_custos_pct / 100);
-      caixaOperacionalAcumulado += cenario.venda_valor_estimado - custosVenda;
-    }
 
     // [Fase 1.1] Próximo marco: primeiro mês em que (sobra inicial + caixa operacional já
     // acumulado) cobre a entrada + reserva de mais 1 veículo. Só primeira ocorrência conta.
@@ -185,8 +195,8 @@ export function calcularExpansao(
 
     meses.push({
       mes,
-      veiculosNovos: veiculosAdicionados,
-      compradosNoMes: mes === 0 ? veiculosAdicionados : 0,
+      veiculosNovos: ativosNoMes,
+      compradosNoMes: 0,
       caixaDisponivelParaAquisicao: caixaRestanteInicial,
       receitaIncremental,
       despesaIncremental: despesaOperacionalIncremental,

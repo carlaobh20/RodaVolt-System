@@ -1,5 +1,4 @@
-import { SEMANAS_POR_MES } from './simulacaoEmpresarial';
-import type { MesSimulado } from './simulacaoEmpresarial';
+import { SEMANAS_POR_MES, type MesSimulado, type OpcoesAvancadasSimulacao } from './simulacaoEmpresarial';
 import type { CenarioSimulacaoInput } from '../types';
 
 // Épico 3 — Central de Decisão Empresarial, "Margem de Segurança da Operação" (2026-08-10,
@@ -55,12 +54,20 @@ export type Runway = {
 
 const DIAS_POR_MES = 30;
 
-export function calcularMargemDeSeguranca(cenario: CenarioSimulacaoInput, mesAtual: MesSimulado): MargemDeSeguranca {
+export function calcularMargemDeSeguranca(
+  cenario: CenarioSimulacaoInput,
+  mesAtual: MesSimulado,
+  opcoes: OpcoesAvancadasSimulacao = {}
+): MargemDeSeguranca {
   const frota = mesAtual.frota;
   const ocupacaoAtualPct = cenario.ocupacao_esperada_pct;
   const inadimplencia = cenario.inadimplencia_esperada_pct / 100;
   const aluguelMensalPorVeiculo = cenario.aluguel_esperado_semanal_por_veiculo * SEMANAS_POR_MES;
-  const receitaMinima = mesAtual.despesaMensal; // break-even: receita = despesa, por definição
+  const regime = opcoes.regimeTributario ?? 'faturamento';
+  const taxaImpostoFaturamento = regime === 'faturamento' ? Math.max(0, Math.min(99, cenario.taxa_ir_pct)) / 100 : 0;
+  const fatorLiquidoImposto = Math.max(0.01, 1 - taxaImpostoFaturamento);
+  // Break-even real pós-imposto sobre faturamento: receita × (1 − imposto) = despesa total
+  const receitaMinima = mesAtual.despesaMensal / fatorLiquidoImposto;
 
   let ocupacaoMinimaPct: number | null = null;
   let margemOcupacaoPct: number | null = null;
@@ -69,17 +76,12 @@ export function calcularMargemDeSeguranca(cenario: CenarioSimulacaoInput, mesAtu
   let margemFinanceiraPct: number | null = null;
 
   if (frota > 0 && aluguelMensalPorVeiculo > 0 && inadimplencia < 1) {
-    // Ocupação mínima: quanto da capacidade da frota precisa estar alugada pra cobrir a despesa
-    // do mês (incluindo parcela, seguro, contador etc.) — pode passar de 100% (aluguel/frota
-    // configurados não cobrem as contas nem com o carro rodando o mês inteiro).
-    ocupacaoMinimaPct = (mesAtual.despesaMensal / (frota * aluguelMensalPorVeiculo * (1 - inadimplencia))) * 100;
+    ocupacaoMinimaPct = (receitaMinima / (frota * aluguelMensalPorVeiculo * (1 - inadimplencia))) * 100;
     margemOcupacaoPct = ocupacaoAtualPct - ocupacaoMinimaPct;
     diasParadoMaximo = Math.max(0, Math.round(DIAS_POR_MES * (1 - ocupacaoMinimaPct / 100)));
 
     if (ocupacaoAtualPct > 0) {
-      // Aluguel semanal mínimo: mesma conta, isolando o aluguel em vez da ocupação (mantém a
-      // ocupação configurada fixa).
-      const aluguelMensalMinimo = mesAtual.despesaMensal / (frota * (ocupacaoAtualPct / 100) * (1 - inadimplencia));
+      const aluguelMensalMinimo = receitaMinima / (frota * (ocupacaoAtualPct / 100) * (1 - inadimplencia));
       aluguelSemanalMinimo = aluguelMensalMinimo / SEMANAS_POR_MES;
       margemFinanceiraPct = ((cenario.aluguel_esperado_semanal_por_veiculo - aluguelSemanalMinimo) / cenario.aluguel_esperado_semanal_por_veiculo) * 100;
     }
@@ -122,15 +124,17 @@ export function calcularRunway(meses: MesSimulado[], reservaMinima: number): Run
   const mesesOperacionais = meses.filter((m) => m.mes > 0);
 
   const primeiroNegativo = mesesOperacionais.find((m) => m.caixaDisponivel < 0);
-  const primeiroAbaixoDaReserva = mesesOperacionais.find((m) => m.caixaDisponivel < reservaMinima);
+  const primeiroAbaixoDaReserva = reservaMinima > 0 ? mesesOperacionais.find((m) => m.caixaDisponivel < reservaMinima) : undefined;
 
   if (!primeiroNegativo) {
     return {
       precisaAporte: false,
       mesDoAporte: null,
       diasAteAporte: null,
-      mesAbaixoDaReserva: null,
-      mensagem: 'Nenhum aporte previsto no horizonte simulado.',
+      mesAbaixoDaReserva: primeiroAbaixoDaReserva?.mes ?? null,
+      mensagem: primeiroAbaixoDaReserva
+        ? `O caixa não fica negativo, mas entra abaixo da reserva de segurança no mês ${primeiroAbaixoDaReserva.mes}.`
+        : 'Nenhum aporte previsto no horizonte simulado — reserva preservada.',
     };
   }
 

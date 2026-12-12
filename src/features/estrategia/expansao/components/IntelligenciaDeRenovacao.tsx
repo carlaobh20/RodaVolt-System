@@ -65,6 +65,8 @@ function construirCenarioDecisaoVenda(input: CenarioExpansaoInput, valorVenda: n
     valorVenda,
     vendaCustosPct: input.venda_custos_pct,
     horizonteMeses: input.horizonte_meses,
+    aliquotaTributosPct: input.aliquota_tributos_pct,
+    depreciacaoAmPct: 1.5,
   };
 }
 
@@ -92,7 +94,9 @@ type PontoGraficoDecisao = {
 };
 
 export function IntelligenciaDeRenovacao({ input }: { input: CenarioExpansaoInput }) {
-  const [valorVenda, setValorVenda] = useState<number>(input.venda_valor_estimado ?? input.preco_veiculo);
+  const [valorVenda, setValorVenda] = useState<number>(
+    input.venda_valor_estimado ?? Math.round(input.preco_veiculo * 0.8)
+  );
   const [mesDetalhe, setMesDetalhe] = useState<number | null | undefined>(undefined);
 
   const cenario = useMemo(() => construirCenarioDecisaoVenda(input, valorVenda), [input, valorVenda]);
@@ -133,7 +137,7 @@ export function IntelligenciaDeRenovacao({ input }: { input: CenarioExpansaoInpu
               </div>
             </div>
             <p className="max-w-md text-xs text-neutral-500">
-              Premissa fixa (nunca FIPE/mercado/IA — DEC-022). Todas as simulações abaixo usam este valor pra qualquer mês de venda testado. Não é salvo no cenário — só afeta esta seção.
+              Teto de venda estimado (limitado automaticamente pela depreciação realista de 1,5% a.m., com impostos de {input.aliquota_tributos_pct.toFixed(1)}% e custos de venda de {input.venda_custos_pct.toFixed(1)}%).
             </p>
           </div>
 

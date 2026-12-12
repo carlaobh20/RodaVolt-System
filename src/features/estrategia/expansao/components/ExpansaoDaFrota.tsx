@@ -43,27 +43,27 @@ function extrairInput(c: Record<string, unknown>): CenarioExpansaoInput {
 
 function cenarioPadrao(caixaReal: number): CenarioExpansaoInput {
   return {
-    nome: 'Cenário principal',
+    nome: 'Cenário principal — RodaVolt PR',
     capital_disponivel: Math.max(0, Math.round(caixaReal)),
-    reserva_minima: 0,
-    preco_veiculo: 116_000,
-    entrada_por_veiculo: 36_000,
-    taxa_juros_am_pct: 1.19,
-    prazo_financiamento_meses: 36,
+    reserva_minima: 10_000,
+    preco_veiculo: 145_000,
+    entrada_por_veiculo: 45_000,
+    taxa_juros_am_pct: 1.85,
+    prazo_financiamento_meses: 48,
     sistema_amortizacao: 'price',
     aluguel_semanal_por_veiculo: 1400,
-    ocupacao_pct: 95,
-    km_mensal_por_veiculo: 5000,
-    seguro_mensal_por_veiculo: 500,
-    ipva_anual_por_veiculo: 2500,
+    ocupacao_pct: 90,
+    km_mensal_por_veiculo: 6000,
+    seguro_mensal_por_veiculo: 640,
+    ipva_anual_por_veiculo: 1450,
     rastreador_mensal_por_veiculo: 79,
-    manutencao_por_km: 0.15,
-    contador_mensal: 0,
-    aliquota_tributos_pct: 0,
+    manutencao_por_km: 0.08,
+    contador_mensal: 400,
+    aliquota_tributos_pct: 4.0,
     horizonte_meses: 36,
     venda_programada_mes: null,
     venda_valor_estimado: null,
-    venda_custos_pct: 0,
+    venda_custos_pct: 5,
     dscr_minimo_saudavel: 1.5,
     dscr_minimo_atencao: 1.1,
     vender_apos_meses: null,
@@ -352,6 +352,19 @@ export function ExpansaoDaFrota() {
           <CampoMoeda label="Rastreador mensal/veículo" chave="rastreador_mensal_por_veiculo" input={input} onChange={atualizarCampo} />
           <CampoMoeda label="Manutenção por km (R$)" chave="manutencao_por_km" input={input} onChange={atualizarCampo} />
           <CampoMoeda label="Contador mensal (empresa)" chave="contador_mensal" input={input} onChange={atualizarCampo} />
+          <CampoPercentual label="Impostos (% s/ receita)" chave="aliquota_tributos_pct" input={input} onChange={atualizarCampo} sufixo="%" casas={2} />
+          <div className="space-y-1">
+            <Label htmlFor="sistema_amortizacao" className="text-xs text-neutral-500">Amortização</Label>
+            <Select
+              id="sistema_amortizacao"
+              value={input.sistema_amortizacao}
+              onChange={(e) => atualizarCampo({ sistema_amortizacao: e.target.value as 'price' | 'sac' })}
+              className="h-8 text-xs"
+            >
+              <option value="price">Tabela Price (parcela fixa)</option>
+              <option value="sac">SAC (parcela decrescente)</option>
+            </Select>
+          </div>
           <CampoInteiro label="Horizonte" chave="horizonte_meses" input={input} onChange={atualizarCampo} sufixo="meses" />
           <CampoPercentual label="DSCR mínimo saudável" chave="dscr_minimo_saudavel" input={input} onChange={atualizarCampo} sufixo="×" casas={2} />
           <CampoPercentual label="DSCR mínimo de atenção" chave="dscr_minimo_atencao" input={input} onChange={atualizarCampo} sufixo="×" casas={2} />

@@ -81,7 +81,7 @@ export function JuridicoPacoteAdvogadoPage() {
       // 00_CAPA
       entradas['00_CAPA/CAPA.md'] = strToU8(
         [
-          '# PACOTE JURÍDICO — PRIMECHARGE (Biblioteca Contratual)',
+          '# PACOTE JURÍDICO — RODAVOLT (Biblioteca Contratual)',
           '',
           '> TODAS as peças são MINUTAS SUJEITAS À VALIDAÇÃO JURÍDICA. Nenhum documento aqui é',
           '> juridicamente validado; toda decisão pendente está marcada [VALIDAR COM ADVOGADO] e',
@@ -231,7 +231,7 @@ export function JuridicoPacoteAdvogadoPage() {
 
       const zip = zipSync(entradas);
       const blob = new Blob([zip.slice().buffer as ArrayBuffer], { type: 'application/zip' });
-      const nomeZip = `pacote-juridico-primecharge-${new Date().toISOString().slice(0, 10)}.zip`;
+      const nomeZip = `pacote-juridico-rodavolt-${new Date().toISOString().slice(0, 10)}.zip`;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;

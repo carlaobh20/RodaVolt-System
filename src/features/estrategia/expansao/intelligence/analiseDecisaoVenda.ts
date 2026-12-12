@@ -74,9 +74,12 @@ export function reconciliarPatrimonioMensal(cenario: CenarioDecisaoVenda, result
     const deltaPatrimonio = m.patrimonio - patrimonioInicial;
     const resultadoOperacional = m.receita - m.custosOperacionais;
     const resultadoFinanceiro = -m.jurosDoMes;
-    const variacaoEconomicaDoAtivo = 0;
+    const variacaoEconomicaDoAtivo = -(m.depreciacaoDoMes ?? 0);
     const eventosVendaNoMes = resultado.eventos.filter((e) => e.tipo === 'venda' && e.mes === m.mes);
-    const efeitoLiquidoDeVenda = eventosVendaNoMes.reduce((s, e) => (e.tipo === 'venda' ? s + (e.valorVenda - e.custosVenda - cenario.precoVeiculo) : s), 0);
+    const efeitoLiquidoDeVenda = eventosVendaNoMes.reduce(
+      (s, e) => (e.tipo === 'venda' ? s + (e.valorVenda - e.custosVenda - (e.valorAtivoAntes ?? cenario.precoVeiculo)) : s),
+      0
+    );
     const outrosEfeitos = deltaPatrimonio - resultadoOperacional - resultadoFinanceiro - variacaoEconomicaDoAtivo - efeitoLiquidoDeVenda;
     linhas.push({
       mes: m.mes,
@@ -209,9 +212,11 @@ export function testarCausalidade(cenario: CenarioDecisaoVenda, mesA: number, me
   const decompB = decomporMomentoDeVenda(cenario, mesB);
   const resultadoA = simularMomentoDeVenda(cenario, mesA, true);
   const resultadoB = simularMomentoDeVenda(cenario, mesB, true);
+  const semReinvA = simularMomentoDeVenda(cenario, mesA, false);
+  const semReinvB = simularMomentoDeVenda(cenario, mesB, false);
 
   const deltaPatrimonioFinal = resultadoB.patrimonioFinalNoHorizonte - resultadoA.patrimonioFinalNoHorizonte;
-  const fatorA = decompB.patrimonioAntesDaVenda - decompA.patrimonioAntesDaVenda;
+  const fatorA = semReinvB.patrimonioFinalNoHorizonte - semReinvA.patrimonioFinalNoHorizonte;
   const deltaCaixaLiberado = decompB.capitalLiquido - decompA.capitalLiquido;
   const deltaCD = decompB.patrimonioGeradoPelosNovosVeiculos - decompA.patrimonioGeradoPelosNovosVeiculos;
   const residuo = deltaPatrimonioFinal - fatorA - deltaCD;

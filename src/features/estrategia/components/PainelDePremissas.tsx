@@ -154,6 +154,8 @@ export function PainelDePremissas({
   opcoesAvancadas,
   onChangeOpcoesAvancadas,
   onAplicarPresetPr2026,
+  onAplicarPresetAionQuitado,
+  onAplicarPresetB03xFinanciado,
   resumoAmortizacao,
   comparacaoAmortizar,
   veiculosDisponiveisAgora,
@@ -163,6 +165,8 @@ export function PainelDePremissas({
   opcoesAvancadas: OpcoesAvancadasSimulacao;
   onChangeOpcoesAvancadas: (patch: Partial<OpcoesAvancadasSimulacao>) => void;
   onAplicarPresetPr2026: () => void;
+  onAplicarPresetAionQuitado: () => void;
+  onAplicarPresetB03xFinanciado: () => void;
   resumoAmortizacao?: ResumoAmortizacaoExtra;
   comparacaoAmortizar: ComparacaoAmortizarVsComprar;
   veiculosDisponiveisAgora: number;
@@ -348,16 +352,32 @@ export function PainelDePremissas({
           </div>
           <p className="mt-2 border-t border-neutral-100 pt-2 text-[11px] text-neutral-500 dark:border-white/5">
             {regime === 'faturamento'
-              ? 'Alíquota aplicada sobre receita bruta + rendimento financeiro (padrão Simples Anexo III ou Lucro Presumido sem ISS — ~11,33%). Ativação cobre emplacamento, insulfilm e rastreador na compra.'
+              ? 'Alíquota sobre receita bruta + rendimento financeiro (Simples Anexo III sem ISS ~4% p/ 1–2 carros ou Lucro Presumido sem ISS 11,33%). Ativação cobre emplacamento, insulfilm e rastreador.'
               : 'Lucro Real: deduz despesas operacionais, juros do financiamento e depreciação contábil (20%/ano) — nunca deduz amortização do principal.'}
           </p>
-          <button
-            type="button"
-            onClick={onAplicarPresetPr2026}
-            className="mt-2 w-full rounded-lg border border-brand-600/30 bg-brand-50 px-2.5 py-1.5 text-[11px] font-semibold text-brand-700 transition-colors hover:bg-brand-100 dark:bg-brand-950/30 dark:text-brand-300"
-          >
-            Aplicar preset Locadora PR 2026 (IPVA 1%, Presumido 11,33%)
-          </button>
+          <div className="mt-2 grid grid-cols-1 gap-1.5">
+            <button
+              type="button"
+              onClick={onAplicarPresetAionQuitado}
+              className="w-full rounded-lg border border-brand-600/30 bg-brand-50 px-2.5 py-1.5 text-[11px] font-semibold text-brand-700 transition-colors hover:bg-brand-100 dark:bg-brand-950/30 dark:text-brand-300"
+            >
+              Preset AION UT Quitado (PR · Simples 4% · IPVA 1%)
+            </button>
+            <button
+              type="button"
+              onClick={onAplicarPresetB03xFinanciado}
+              className="w-full rounded-lg border border-brand-600/30 bg-brand-50 px-2.5 py-1.5 text-[11px] font-semibold text-brand-700 transition-colors hover:bg-brand-100 dark:bg-brand-950/30 dark:text-brand-300"
+            >
+              Preset B03X Financiado (48× 1,85% · Simples 4%)
+            </button>
+            <button
+              type="button"
+              onClick={onAplicarPresetPr2026}
+              className="w-full rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1.5 text-[11px] font-semibold text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-white/10 dark:bg-white/5 dark:text-neutral-300"
+            >
+              Preset Lucro Presumido PR (11,33% sem ISS)
+            </button>
+          </div>
         </CardContent>
       </Card>
     </div>

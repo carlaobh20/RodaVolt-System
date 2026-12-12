@@ -392,7 +392,7 @@ export function CadastroLeadPage() {
                         </Select>
                       </Campo>
                       <Campo label="WhatsApp *" error={errors.telefone?.message}>
-                        <Input className={fieldClass} placeholder="(11) 91234-5678" {...register('telefone')} />
+                        <Input className={fieldClass} placeholder="(44) 99999-0000" {...register('telefone')} />
                       </Campo>
                       <Campo label="E-mail *" error={errors.email?.message}>
                         <Input type="email" className={fieldClass} {...register('email')} />
@@ -600,7 +600,12 @@ export function CadastroLeadPage() {
                   </div>
                   <div className="mt-4">
                     <Campo label="Qual carro você tem interesse? (opcional)">
-                      <Input className={fieldClass} placeholder="Ex.: modelo visto no comparador" {...register('veiculoInteresse')} />
+                      <Select className={fieldClass} defaultValue="" {...register('veiculoInteresse')}>
+                        <option value="">Selecione o modelo de preferência</option>
+                        <option value="Leapmotor B03X">Leapmotor B03X (SUV Elétrico)</option>
+                        <option value="GAC AION UT Elite">GAC AION UT Elite (Hatch Elétrico)</option>
+                        <option value="Tanto faz — quero o disponível primeiro">Tanto faz — quero o disponível primeiro</option>
+                      </Select>
                     </Campo>
                   </div>
                   <div className="mt-4">

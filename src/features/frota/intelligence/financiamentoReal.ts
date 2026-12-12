@@ -42,7 +42,9 @@ export function calcularResumoFinanciamentoReal(veiculo: Veiculo, hoje: Date = n
   if (
     !veiculo.valor_financiado ||
     veiculo.valor_financiado <= 0 ||
-    !veiculo.taxa_juros_am_pct ||
+    veiculo.taxa_juros_am_pct === null ||
+    veiculo.taxa_juros_am_pct === undefined ||
+    veiculo.taxa_juros_am_pct < 0 ||
     !veiculo.prazo_financiamento_meses ||
     veiculo.prazo_financiamento_meses <= 0 ||
     !veiculo.sistema_amortizacao ||
@@ -69,7 +71,11 @@ export function calcularResumoFinanciamentoReal(veiculo: Veiculo, hoje: Date = n
   const totalPago = linhasVencidas.reduce((soma, l) => soma + l.parcela, 0);
   const totalJurosPago = linhasVencidas.reduce((soma, l) => soma + l.juros, 0);
   const totalAmortizado = linhasVencidas.reduce((soma, l) => soma + l.amortizacao, 0);
-  const saldoDevedorAtual = quitado ? 0 : tabela[Math.max(0, mesesDecorridos - 1)]?.saldoDevedor ?? veiculo.valor_financiado;
+  const saldoDevedorAtual = quitado
+    ? 0
+    : mesesDecorridos === 0
+      ? veiculo.valor_financiado
+      : tabela[mesesDecorridos - 1]?.saldoDevedor ?? veiculo.valor_financiado;
   const parcelaAtual = quitado ? null : tabela[mesesDecorridos]?.parcela ?? tabela[mesesDecorridos - 1]?.parcela ?? null;
 
   // Fatia só a parte da data (YYYY-MM-DD) — formatDataSimples espera esse formato "puro", igual

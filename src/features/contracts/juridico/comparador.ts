@@ -248,7 +248,7 @@ export function montarProtocoloRecebimento(p: {
   status: string;
 }): string {
   return [
-    '# PRIMECHARGE — PROTOCOLO DE RECEBIMENTO DE RETORNO JURÍDICO',
+    '# RODAVOLT — PROTOCOLO DE RECEBIMENTO DE RETORNO JURÍDICO',
     '',
     `- **Documento:** ${p.documento}`,
     `- **Versão enviada/base:** ${p.versaoEnviada}`,

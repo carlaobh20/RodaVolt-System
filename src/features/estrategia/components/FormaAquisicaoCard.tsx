@@ -56,6 +56,14 @@ export function FormaAquisicaoCard({ valor, onChange }: { valor: CenarioSimulaca
       // Preserva o preço atual (entrada + financiado) inteiro como capital próprio — nenhum
       // dinheiro "some" ao trocar de modo, só muda quem ele representa.
       onChange({ forma_aquisicao: forma, valor_entrada_por_veiculo: preco, valor_financiado_por_veiculo: 0 });
+    } else if (valor.valor_financiado_por_veiculo <= 0 && preco > 0) {
+      // Ao voltar de "À vista" para "Financiado", divide automaticamente em 30% entrada / 70% financiado
+      const entradaPadrao = Math.round(preco * 0.3);
+      onChange({
+        forma_aquisicao: forma,
+        valor_entrada_por_veiculo: entradaPadrao,
+        valor_financiado_por_veiculo: Math.max(0, preco - entradaPadrao),
+      });
     } else {
       onChange({ forma_aquisicao: forma });
     }

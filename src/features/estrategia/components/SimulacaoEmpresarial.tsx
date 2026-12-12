@@ -20,6 +20,8 @@ import { calcularMargemDeSeguranca, calcularRunway } from '../intelligence/marge
 import {
   calcularComparacaoAmortizarVsComprar,
   calcularVeiculosDisponiveisAgora,
+  PRESET_AION_QUITADO_PR,
+  PRESET_B03X_FINANCIADO_PR,
   PRESET_LOCADORA_PR_2026,
   resumirAmortizacaoExtra,
   type OpcoesAvancadasSimulacao,
@@ -29,49 +31,49 @@ import type { CenarioSimulacaoInput } from '../types';
 const OPCOES_STORAGE_KEY = 'rv_estrategia_opcoes_v1';
 
 function lerOpcoesLocais(): OpcoesAvancadasSimulacao {
-  if (typeof window === 'undefined') return { regimeTributario: 'faturamento', custoAtivacaoPorVeiculo: 0 };
+  if (typeof window === 'undefined') return { regimeTributario: 'faturamento', custoAtivacaoPorVeiculo: 3000 };
   try {
     const raw = window.localStorage.getItem(OPCOES_STORAGE_KEY);
-    if (!raw) return { regimeTributario: 'faturamento', custoAtivacaoPorVeiculo: 0 };
+    if (!raw) return { regimeTributario: 'faturamento', custoAtivacaoPorVeiculo: 3000 };
     const parsed = JSON.parse(raw) as Partial<OpcoesAvancadasSimulacao>;
     return {
       regimeTributario: parsed.regimeTributario === 'lucro_real' ? 'lucro_real' : 'faturamento',
-      custoAtivacaoPorVeiculo: typeof parsed.custoAtivacaoPorVeiculo === 'number' && parsed.custoAtivacaoPorVeiculo >= 0 ? parsed.custoAtivacaoPorVeiculo : 0,
+      custoAtivacaoPorVeiculo: typeof parsed.custoAtivacaoPorVeiculo === 'number' && parsed.custoAtivacaoPorVeiculo >= 0 ? parsed.custoAtivacaoPorVeiculo : 3000,
     };
   } catch {
-    return { regimeTributario: 'faturamento', custoAtivacaoPorVeiculo: 0 };
+    return { regimeTributario: 'faturamento', custoAtivacaoPorVeiculo: 3000 };
   }
 }
 
 const CENARIO_PADRAO: CenarioSimulacaoInput = {
-  nome: 'Cenário principal',
-  capital_disponivel: 50000,
+  nome: 'Cenário principal — RodaVolt PR',
+  capital_disponivel: 65000,
   veiculos_iniciais: 1,
   forma_aquisicao: 'financiado',
-  valor_entrada_por_veiculo: 36000,
-  valor_financiado_por_veiculo: 80000,
-  taxa_juros_am_pct: 1.19,
-  prazo_financiamento_meses: 36,
+  valor_entrada_por_veiculo: 45000,
+  valor_financiado_por_veiculo: 105000,
+  taxa_juros_am_pct: 1.85,
+  prazo_financiamento_meses: 48,
   aluguel_esperado_semanal_por_veiculo: 1400,
-  ocupacao_esperada_pct: 95,
-  inadimplencia_esperada_pct: 2,
-  seguro_mensal_por_veiculo: 500,
-  ipva_anual_por_veiculo: 2500,
+  ocupacao_esperada_pct: 90,
+  inadimplencia_esperada_pct: 4,
+  seguro_mensal_por_veiculo: 640,
+  ipva_anual_por_veiculo: 1400,
   rastreador_mensal_por_veiculo: 79,
-  lavagem_mensal_por_veiculo: 80,
-  manutencao_mensal_por_veiculo: 120,
-  depreciacao_am_pct: 1.2,
-  licenciamento_anual_por_veiculo: 0,
+  lavagem_mensal_por_veiculo: 100,
+  manutencao_mensal_por_veiculo: 450,
+  depreciacao_am_pct: 1.5,
+  licenciamento_anual_por_veiculo: 95,
   reinvestir_lucro: true,
   objetivo_veiculos: 10,
   prazo_desejado_meses: 60,
   amortizacao_estrategia: 'nunca',
   amortizacao_valor_manual: null,
-  reserva_de_seguranca: 0,
-  taxa_juros_investimento_aa_pct: 0,
-  custo_abertura_empresa: 0,
-  contador_mensal: 0,
-  taxa_ir_pct: 0,
+  reserva_de_seguranca: 10000,
+  taxa_juros_investimento_aa_pct: 10.5,
+  custo_abertura_empresa: 1500,
+  contador_mensal: 400,
+  taxa_ir_pct: 4.0,
 };
 
 function extrairInput(c: Record<string, unknown>): CenarioSimulacaoInput {
@@ -162,6 +164,16 @@ export function SimulacaoEmpresarial() {
     atualizarOpcoesAvancadas({ regimeTributario: 'faturamento', custoAtivacaoPorVeiculo: 3000 });
   }
 
+  function aplicarPresetAionQuitado() {
+    setInput((prev) => ({ ...prev, ...PRESET_AION_QUITADO_PR }));
+    atualizarOpcoesAvancadas({ regimeTributario: 'faturamento', custoAtivacaoPorVeiculo: 2500 });
+  }
+
+  function aplicarPresetB03xFinanciado() {
+    setInput((prev) => ({ ...prev, ...PRESET_B03X_FINANCIADO_PR }));
+    atualizarOpcoesAvancadas({ regimeTributario: 'faturamento', custoAtivacaoPorVeiculo: 3000 });
+  }
+
   if (!inicializado || carregandoCenarios) {
     return (
       <div className="space-y-4">
@@ -190,7 +202,10 @@ export function SimulacaoEmpresarial() {
           tela, antes até de mexer em qualquer campo — "posso dormir tranquilo?" em menos de 3
           segundos. */}
       {mesAtual && resultado && (
-        <MargemDeSegurancaCard margem={calcularMargemDeSeguranca(input, mesAtual)} runway={calcularRunway(resultado.meses, input.reserva_de_seguranca)} />
+        <MargemDeSegurancaCard
+          margem={calcularMargemDeSeguranca(input, mesAtual, opcoesAvancadas)}
+          runway={calcularRunway(resultado.meses, input.reserva_de_seguranca)}
+        />
       )}
 
       {/* Layout mudou de "30% premissas à esquerda / 70% resultado à direita" pra "premissas em
@@ -202,6 +217,8 @@ export function SimulacaoEmpresarial() {
         opcoesAvancadas={opcoesAvancadas}
         onChangeOpcoesAvancadas={atualizarOpcoesAvancadas}
         onAplicarPresetPr2026={aplicarPresetPr2026}
+        onAplicarPresetAionQuitado={aplicarPresetAionQuitado}
+        onAplicarPresetB03xFinanciado={aplicarPresetB03xFinanciado}
         resumoAmortizacao={resultado ? resumirAmortizacaoExtra(resultado.meses, input) : undefined}
         comparacaoAmortizar={calcularComparacaoAmortizarVsComprar(input, opcoesAvancadas)}
         veiculosDisponiveisAgora={calcularVeiculosDisponiveisAgora(input, opcoesAvancadas)}

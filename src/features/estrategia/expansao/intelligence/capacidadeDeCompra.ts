@@ -57,6 +57,9 @@ export type ResultadoCapacidadeDeCompra =
  */
 export function avaliarCapacidadeDeCompra(p: ParametrosCapacidadeDeCompra): ResultadoCapacidadeDeCompra {
   const eps = p.epsilonCaixa ?? 1;
+  if (!Number.isFinite(p.caixa) || !Number.isFinite(p.entrada) || !Number.isFinite(p.reservaMinima) || p.entrada <= 0) {
+    return { pode: false, motivo: 'reserva' };
+  }
   const custoMinimo = p.entrada + p.reservaMinima;
   if (p.caixa + eps < custoMinimo) return { pode: false, motivo: 'reserva' };
 
@@ -64,8 +67,8 @@ export function avaliarCapacidadeDeCompra(p: ParametrosCapacidadeDeCompra): Resu
   const parcelasProjetadas = p.parcelasAtivasProjetadas + p.parcelaCandidato;
   const dscrProjetado = parcelasProjetadas > 0 ? noiProjetado / parcelasProjetadas : null;
 
-  if (dscrProjetado !== null && dscrProjetado < p.dscrMinimoAtencao) {
-    return { pode: false, motivo: 'dscr', dscrProjetado };
+  if (dscrProjetado !== null && (!Number.isFinite(dscrProjetado) || dscrProjetado < p.dscrMinimoAtencao)) {
+    return { pode: false, motivo: 'dscr', dscrProjetado: Number.isFinite(dscrProjetado) ? dscrProjetado : 0 };
   }
   return { pode: true };
 }
