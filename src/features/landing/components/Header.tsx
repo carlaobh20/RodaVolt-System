@@ -5,6 +5,7 @@ import rodavoltLogoOfficial from '../assets/rodavolt-logo-official.png';
 const links = [
   ['Planos', '#planos'],
   ['Veículos', '#veiculo'],
+  ['Eletroposto', '#eletroposto'],
   ['Comparador', '#comparador'],
   ['App Motorista', '#app-motorista'],
   ['Como funciona', '#como'],

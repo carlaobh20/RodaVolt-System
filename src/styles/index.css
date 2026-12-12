@@ -97,7 +97,7 @@ html.dark body {
   background-color: #0c1b36 !important;
 }
 
-.dark .rv-themed-app :is(.bg-\[\#EDF5FF\], .bg-\[\#EDF5FF\]\/80, .bg-\[\#EDF5FF\]\/70, .bg-\[\#EAF3FF\], .bg-\[\#EAF3FF\]\/80, .bg-\[\#F0F7FF\], .bg-\[\#E6F1FF\], .bg-\[\#DCEBFF\], .bg-neutral-200) {
+.dark .rv-themed-app :is(.bg-\[\#EDF5FF\], .bg-\[\#EDF5FF\]\/80, .bg-\[\#EDF5FF\]\/70, .bg-\[\#EAF3FF\], .bg-\[\#EAF3FF\]\/80, .bg-\[\#EEF5FF\], .bg-\[\#F0F7FF\], .bg-\[\#E6F1FF\], .bg-\[\#DCEBFF\], .bg-neutral-200) {
   background-color: rgba(29, 123, 255, 0.16) !important;
 }
 
@@ -119,10 +119,14 @@ html.dark body {
   .border-\[\#DFECFF\],
   .border-\[\#DCEBFF\],
   .border-\[\#E1EEFF\],
+  .border-\[\#E2EEFF\],
   .border-\[\#E3EFFF\],
+  .border-\[\#E4EEFF\],
+  .border-\[\#E6F0FF\],
   .border-\[\#EAF2FF\],
   .border-\[\#EDF4FF\],
   .border-\[\#D3E4FF\],
+  .border-\[\#D4E6FF\],
   .border-\[\#D5E6FF\],
   .border-\[\#CFE3FF\],
   .border-\[\#C7DFFF\],
@@ -136,7 +140,7 @@ html.dark body {
   border-color: rgba(56, 189, 248, 0.2) !important;
 }
 
-.dark .rv-themed-app :is(.divide-\[\#EDF4FF\], .divide-neutral-100, .divide-neutral-200) > :not(:last-child) {
+.dark .rv-themed-app :is(.divide-\[\#EDF4FF\], .divide-\[\#EEF4FF\], .divide-neutral-100, .divide-neutral-200) > :not(:last-child) {
   border-color: rgba(56, 189, 248, 0.13) !important;
 }
 
@@ -153,7 +157,7 @@ html.dark body {
   color: #f3f8ff !important;
 }
 
-.dark .rv-themed-app :is(.text-\[\#5B7290\], .text-\[\#526680\], .text-\[\#4A6282\], .text-\[\#4B617E\], .text-\[\#445C7A\], .text-\[\#35527A\], .text-neutral-600, .text-neutral-500, .text-neutral-700) {
+.dark .rv-themed-app :is(.text-\[\#5B7290\], .text-\[\#526680\], .text-\[\#526987\], .text-\[\#4A6282\], .text-\[\#4B617E\], .text-\[\#445C7A\], .text-\[\#35527A\], .text-neutral-600, .text-neutral-500, .text-neutral-700) {
   color: #9cb8db !important;
 }
 
@@ -169,7 +173,7 @@ html.dark body {
   color: #34d399 !important;
 }
 
-.dark .rv-themed-app :is(.text-amber-700, .text-amber-800, .text-amber-950) {
+.dark .rv-themed-app :is(.text-amber-700, .text-amber-800, .text-amber-900, .text-amber-950) {
   color: #fbbf24 !important;
 }
 
@@ -186,9 +190,13 @@ html.dark body {
 }
 
 /* Inputs, selects e textareas no modo escuro elétrico */
-.dark .rv-themed-app :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+.dark .rv-themed-app :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.bg-transparent), select, textarea) {
   background-color: #061022 !important;
   border-color: rgba(56, 189, 248, 0.28) !important;
+  color: #f3f8ff !important;
+}
+
+.dark .rv-themed-app input.bg-transparent {
   color: #f3f8ff !important;
 }
 

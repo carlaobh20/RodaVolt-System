@@ -1,25 +1,42 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { MapPin, Car, Radio, Clock, CircleOff, History } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  MapPin,
+  Car,
+  Radio,
+  Clock,
+  CircleOff,
+  History,
+  RefreshCw,
+  PlugZap,
+  ExternalLink,
+  Cpu,
+  CheckCircle2,
+  Signal,
+  Zap,
+} from 'lucide-react';
+import { supabase } from '@/shared/lib/supabase';
+import { Badge } from '@/shared/components/ui/badge';
+import { Button } from '@/shared/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card';
 import { EmptyState } from '@/shared/components/ui/empty-state';
 import { cn } from '@/shared/lib/utils';
+import { CONECTORES_TELEMETRIA } from '@/features/telemetria/types';
 import { listFrotaComLocalizacao, getHistoricoLocalizacoes, type VeiculoFrotaComLocalizacao } from '../../api/localizacaoFrota';
 import { frescorLocalizacao, resumoFrota, type EstadoFrescorLocalizacao } from '../../lib/localizacaoFrota';
 import { presencaMotorista, JANELAS_PRESENCA_PADRAO } from '../../lib/presenca';
-import type { MarcadorFrota } from './MapaFrota';
+import type { MarcadorFrota, PontoTrilha } from './MapaFrota';
 
-// FASE 20 — Módulo 9: primeira UI real da tab "Inteligência da Frota" (antes EmptyState).
-// Mapa (Módulo 10) só entra no bundle quando este componente monta — nunca no carregamento
-// inicial da tab "Dashboard"/"Todos os Veículos", e nunca no app do motorista.
 const MapaFrota = lazy(() => import('./MapaFrota'));
 
-const REFETCH_INTERVAL_MS = 30_000; // "tempo quase real" via polling (auditoria, seção 9-10 — sem Supabase Realtime nesta fase)
+const REFETCH_INTERVAL_MS = 15_000; // polling complementar ao Supabase Realtime
 
 const LABEL_ESTADO: Record<EstadoFrescorLocalizacao, string> = {
-  LOCALIZACAO_ATUAL: 'Localização atual',
-  LOCALIZACAO_RECENTE: 'Localização recente',
-  SEM_ATUALIZACAO: 'Sem atualização',
-  SEM_LOCALIZACAO: 'Sem localização',
+  LOCALIZACAO_ATUAL: 'Ao vivo agora',
+  LOCALIZACAO_RECENTE: 'Sinal recente',
+  SEM_ATUALIZACAO: 'Sem sinal recente',
+  SEM_LOCALIZACAO: 'Aguardando GPS',
 };
 
 function idadeLegivel(ms: number, agoraMs: number): string {
@@ -34,19 +51,22 @@ function idadeLegivel(ms: number, agoraMs: number): string {
 type FiltroResumo = 'todos' | 'localizacao_ativa' | 'sem_atualizacao' | 'sem_localizacao';
 
 export function CentroInteligenciaFrota() {
+  const queryClient = useQueryClient();
   const [agoraMs, setAgoraMs] = useState(() => Date.now());
   const [filtroResumo, setFiltroResumo] = useState<FiltroResumo>('todos');
   const [busca, setBusca] = useState('');
   const [statusFiltro, setStatusFiltro] = useState<string>('todos');
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null);
+  const [mostrarHubEletroposto, setMostrarHubEletroposto] = useState(true);
+  const [trilhaAtiva, setTrilhaAtiva] = useState<PontoTrilha[]>([]);
+  const [realtimeConectado, setRealtimeConectado] = useState(false);
 
-  // "Tempo quase real": refetch por polling + "agora" reavaliado, ambos só enquanto a aba está
-  // visível (mesmo padrão de useHeartbeatVisibilidade — nunca setInterval cego em background).
+  // Atualiza relógio local para o tempo "há Xs / X min" ficar vivo
   useEffect(() => {
     const atualizar = () => {
       if (document.visibilityState === 'visible') setAgoraMs(Date.now());
     };
-    const intervalo = window.setInterval(atualizar, 15_000);
+    const intervalo = window.setInterval(atualizar, 10_000);
     document.addEventListener('visibilitychange', atualizar);
     return () => {
       window.clearInterval(intervalo);
@@ -54,11 +74,30 @@ export function CentroInteligenciaFrota() {
     };
   }, []);
 
+  // Assinatura em TEMPO REAL na tabela motorista_localizacoes (Supabase Realtime)
+  useEffect(() => {
+    const canal = supabase
+      .channel('rodavolt-mapa-frota-realtime')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'motorista_localizacoes' },
+        () => {
+          setAgoraMs(Date.now());
+          void queryClient.invalidateQueries({ queryKey: ['frota', 'inteligencia', 'localizacao'] });
+        },
+      )
+      .subscribe((status) => {
+        setRealtimeConectado(status === 'SUBSCRIBED');
+      });
+
+    return () => {
+      void supabase.removeChannel(canal);
+    };
+  }, [queryClient]);
+
   const query = useQuery({
     queryKey: ['frota', 'inteligencia', 'localizacao'],
     queryFn: listFrotaComLocalizacao,
-    // "Tempo quase real" via polling (auditoria, seção 9-10). refetchIntervalInBackground:false
-    // já pausa o polling quando a aba perde o foco — sem setInterval próprio pra isso.
     refetchInterval: REFETCH_INTERVAL_MS,
     refetchIntervalInBackground: false,
   });
@@ -83,9 +122,6 @@ export function CentroInteligenciaFrota() {
   );
 
   const statusDisponiveis = useMemo(() => [...new Set(itens.map((i) => i.status))].sort(), [itens]);
-  // Módulo 12: "se a empresa logada só tiver uma empresa, não mostrar filtro inútil" — RLS já
-  // garante que esta tela SEMPRE mostra exatamente uma empresa (a do staff logado), então não
-  // existe filtro de empresa aqui (seria sempre 1 opção fixa, sem função nenhuma).
 
   const itensFiltrados = useMemo(() => {
     const buscaNorm = busca.trim().toLowerCase();
@@ -110,52 +146,96 @@ export function CentroInteligenciaFrota() {
           longitude: i.ultimaLocalizacao!.longitude,
           estado: frescorLocalizacao(i.ultimaLocalizacao!.timestampMs, agoraMs),
           placaLabel: i.placa,
+          motoristaNome: i.motoristaNome,
         })),
     [itensFiltrados, agoraMs],
   );
 
   const selecionado = itens.find((i) => i.id === selecionadoId) ?? null;
 
+  useEffect(() => {
+    setTrilhaAtiva([]);
+  }, [selecionadoId]);
+
   if (query.isLoading) {
-    return <div className="h-64 animate-pulse rounded-2xl bg-neutral-100 dark:bg-white/5" />;
+    return <div className="h-72 animate-pulse rounded-2xl bg-[#EDF5FF]" />;
   }
 
   if (query.isError) {
     return (
       <EmptyState
         icon={CircleOff}
-        title="Não foi possível carregar a Inteligência da Frota"
+        title="Não foi possível carregar o Mapa da Frota"
         description="Verifique sua conexão e tente novamente."
       />
     );
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-3">
-        <CardResumo icon={Car} label="Total de veículos" value={resumo.totalVeiculos} ativo={filtroResumo === 'todos'} onClick={() => setFiltroResumo('todos')} />
-        <CardResumo icon={Radio} label="Localização ativa" value={resumo.localizacaoAtiva} tom="verde" ativo={filtroResumo === 'localizacao_ativa'} onClick={() => setFiltroResumo('localizacao_ativa')} />
-        <CardResumo icon={Clock} label="Sem atualização" value={resumo.semAtualizacao} tom="ambar" ativo={filtroResumo === 'sem_atualizacao'} onClick={() => setFiltroResumo('sem_atualizacao')} />
-        <CardResumo icon={MapPin} label="Sem localização" value={resumo.semLocalizacao} tom="neutro" ativo={filtroResumo === 'sem_localizacao'} onClick={() => setFiltroResumo('sem_localizacao')} />
+    <div className="space-y-5">
+      {/* Faixa de status ao vivo + controles */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+            </span>
+            {realtimeConectado ? 'Tempo real conectado · Maringá/PR' : 'Sincronização automática (15s) · Maringá/PR'}
+          </span>
+          <Badge variant="info">
+            <Signal className="mr-1 h-3 w-3" />
+            Fonte ativa: App Motorista (GPS)
+          </Badge>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant={mostrarHubEletroposto ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setMostrarHubEletroposto((v) => !v)}
+          >
+            <Zap className="h-3.5 w-3.5" />
+            Eletroposto no mapa
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setAgoraMs(Date.now());
+              void query.refetch();
+            }}
+          >
+            <RefreshCw className={cn('h-3.5 w-3.5', query.isFetching && 'animate-spin')} />
+            Atualizar
+          </Button>
+        </div>
       </div>
 
-      {resumo.totalVeiculos > 0 && resumo.localizacaoAtiva === 0 && resumo.semAtualizacao === 0 && (
-        <p className="text-[13px] text-neutral-500">Localização operacional ainda não disponível para nenhum veículo desta frota.</p>
-      )}
+      {/* KPIs clicáveis */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <CardResumo icon={Car} label="Total na frota" value={resumo.totalVeiculos} ativo={filtroResumo === 'todos'} onClick={() => setFiltroResumo('todos')} />
+        <CardResumo icon={Radio} label="Rodando ao vivo" value={resumo.localizacaoAtiva} tom="verde" ativo={filtroResumo === 'localizacao_ativa'} onClick={() => setFiltroResumo('localizacao_ativa')} />
+        <CardResumo icon={Clock} label="Sinal antigo" value={resumo.semAtualizacao} tom="ambar" ativo={filtroResumo === 'sem_atualizacao'} onClick={() => setFiltroResumo('sem_atualizacao')} />
+        <CardResumo icon={MapPin} label="Aguardando GPS" value={resumo.semLocalizacao} tom="neutro" ativo={filtroResumo === 'sem_localizacao'} onClick={() => setFiltroResumo('sem_localizacao')} />
+      </div>
 
+      {/* Filtros */}
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="text"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
-          placeholder="Buscar por placa ou motorista"
-          className="min-w-[220px] flex-1 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-sm dark:border-white/10 dark:bg-white/[0.03]"
+          placeholder="Buscar por placa ou motorista…"
+          className="min-w-[220px] flex-1 rounded-xl border border-[#D3E4FF] bg-white px-3 py-2 text-sm text-[#0F1D33]"
         />
         {statusDisponiveis.length > 1 && (
           <select
             value={statusFiltro}
             onChange={(e) => setStatusFiltro(e.target.value)}
-            className="rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-sm dark:border-white/10 dark:bg-white/[0.03]"
+            className="rounded-xl border border-[#D3E4FF] bg-white px-3 py-2 text-sm text-[#0F1D33]"
           >
             <option value="todos">Todos os status</option>
             {statusDisponiveis.map((s) => (
@@ -165,80 +245,164 @@ export function CentroInteligenciaFrota() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-        <div className="order-2 lg:order-1 lg:col-span-2 max-h-[520px] space-y-1.5 overflow-y-auto rounded-2xl border border-neutral-200 p-2 dark:border-white/10">
-          {itensFiltrados.length === 0 && <p className="p-3 text-sm text-neutral-400">Nenhum veículo corresponde ao filtro.</p>}
-          {itensFiltrados.map((item) => {
-            const estado = frescorLocalizacao(item.ultimaLocalizacao?.timestampMs ?? null, agoraMs);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setSelecionadoId(item.id)}
-                className={cn(
-                  'flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition-colors',
-                  item.id === selecionadoId ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900' : 'hover:bg-neutral-100 dark:hover:bg-white/5',
-                )}
-              >
-                <span>
-                  <span className="font-semibold">{item.placa}</span>
-                  {item.motoristaNome && <span className="ml-2 opacity-70">{item.motoristaNome}</span>}
-                </span>
-                <span className={cn('text-[11px] font-medium', item.id === selecionadoId ? 'opacity-80' : PONTO_COR[estado])}>
-                  {estado === 'SEM_LOCALIZACAO' ? '—' : idadeLegivel(item.ultimaLocalizacao!.timestampMs, agoraMs)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+      {/* Lista de Veículos + Mapa da Cidade em Tempo Real (SEMPRE visível!) */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <Card className="order-2 flex max-h-[540px] flex-col lg:order-1 lg:col-span-4">
+          <CardHeader className="border-b border-[#EDF4FF] pb-3">
+            <CardTitle className="flex items-center justify-between text-sm">
+              <span>Veículos conectados ({itensFiltrados.length})</span>
+              {trilhaAtiva.length >= 2 && (
+                <button
+                  type="button"
+                  onClick={() => setTrilhaAtiva([])}
+                  className="text-[11px] font-medium text-brand-600 hover:underline"
+                >
+                  Limpar trilha
+                </button>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex-1 space-y-1.5 overflow-y-auto pt-3">
+            {itensFiltrados.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[#CFE3FF] bg-[#F8FBFF] p-4 text-center">
+                <p className="text-sm font-semibold text-[#0F1D33]">Nenhum veículo cadastrado ou filtrado</p>
+                <p className="mt-1 text-xs text-[#5B7290]">
+                  Cadastre seus carros na aba Frota e ative um contrato para ver o motorista rodando em tempo real no mapa.
+                </p>
+                <Link
+                  to="/veiculos/novo"
+                  className="mt-3 inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
+                >
+                  Cadastrar 1º veículo
+                </Link>
+              </div>
+            ) : (
+              itensFiltrados.map((item) => {
+                const estado = frescorLocalizacao(item.ultimaLocalizacao?.timestampMs ?? null, agoraMs);
+                const ativo = item.id === selecionadoId;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSelecionadoId(item.id)}
+                    className={cn(
+                      'flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors',
+                      ativo
+                        ? 'border-brand-500 bg-[#EAF3FF] text-brand-700 shadow-sm'
+                        : 'border-transparent hover:bg-[#F5F9FF]',
+                    )}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-[#0F1D33]">
+                        {item.placa}
+                        {item.modelo && <span className="ml-1.5 text-xs font-medium text-[#5B7290]">{item.modelo}</span>}
+                      </p>
+                      <p className="truncate text-xs text-[#5B7290]">
+                        {item.motoristaNome ?? 'Sem motorista vinculado'}
+                      </p>
+                    </div>
+                    <span className={cn('shrink-0 text-[11px] font-semibold', PONTO_COR[estado])}>
+                      {estado === 'SEM_LOCALIZACAO' ? 'Sem GPS' : `há ${idadeLegivel(item.ultimaLocalizacao!.timestampMs, agoraMs)}`}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </CardContent>
+        </Card>
 
-        <div className="order-1 lg:order-2 lg:col-span-3 h-[360px] lg:h-[520px] overflow-hidden rounded-2xl border border-neutral-200 dark:border-white/10">
-          {marcadores.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-sm text-neutral-400">Nenhum veículo com localização para mostrar no mapa.</div>
-          ) : (
-            <Suspense fallback={<div className="flex h-full items-center justify-center text-sm text-neutral-400">Carregando mapa…</div>}>
-              <MapaFrota marcadores={marcadores} selecionadoId={selecionadoId} onSelecionar={setSelecionadoId} />
-            </Suspense>
+        <div className="relative order-1 h-[400px] overflow-hidden rounded-2xl border border-[#DFECFF] bg-[#060E1F] shadow-sm lg:order-2 lg:col-span-8 lg:h-[540px]">
+          <Suspense fallback={<div className="flex h-full items-center justify-center text-sm text-[#7D9CC4]">Carregando mapa de Maringá/PR…</div>}>
+            <MapaFrota
+              marcadores={marcadores}
+              selecionadoId={selecionadoId}
+              onSelecionar={setSelecionadoId}
+              trilha={trilhaAtiva}
+              mostrarHubEletroposto={mostrarHubEletroposto}
+            />
+          </Suspense>
+
+          {marcadores.length === 0 && (
+            <div className="pointer-events-none absolute bottom-4 left-4 right-4 z-[400] flex justify-center">
+              <div className="rounded-xl border border-sky-400/35 bg-[#060E1F]/90 px-4 py-2 text-center text-xs font-medium text-sky-100 shadow-lg backdrop-blur-md">
+                Mapa de Maringá/PR pronto · Assim que o motorista autorizar o GPS no App RodaVolt, o carro aparece aqui ao vivo.
+              </div>
+            </div>
           )}
         </div>
       </div>
 
-      {selecionado && <PainelDetalhe key={selecionado.id} item={selecionado} agoraMs={agoraMs} onFechar={() => setSelecionadoId(null)} />}
+      {/* Detalhe do Veículo Selecionado + Trilha no Mapa */}
+      {selecionado && (
+        <PainelDetalhe
+          key={selecionado.id}
+          item={selecionado}
+          agoraMs={agoraMs}
+          onMostrarTrilha={setTrilhaAtiva}
+          onFechar={() => setSelecionadoId(null)}
+        />
+      )}
 
-      <InteligenciaHistoricaIndisponivel />
-    </div>
-  );
-}
-
-// Módulos 15/16/25/26 (2ª passada) — reafirma por que esta seção NÃO existe como dado real
-// ainda: inteligenciaFrotaHistorica()/oportunidadeOperacional() (Fase 19) precisam de registros
-// COM VALOR (corridas/ganhos) de VÁRIOS motoristas agregados. `motorista_corridas`/
-// `motorista_ganhos` têm exatamente 1 policy de RLS cada — o dono — e ZERO policy de staff
-// (privacidade invertida, Fases 16-18). Nada que a Fase 20 construiu muda isso: localização
-// operacional não é receita, e ligar os dois exigiria uma decisão de RLS separada sobre
-// corridas/ganhos que nenhuma fase deve tomar sozinha. Mostrar isso explicitamente aqui (em vez
-// de simplesmente omitir a seção) é o que a Separação Crítica (Módulo 26) pede: "demanda atual"
-// nunca pode aparecer como se estivesse disponível quando não está.
-function InteligenciaHistoricaIndisponivel() {
-  return (
-    <div className="rounded-2xl border border-dashed border-neutral-200 p-4 text-sm dark:border-white/10">
-      <h3 className="font-semibold text-neutral-700 dark:text-neutral-300">Inteligência Histórica</h3>
-      <p className="mt-1 text-[13px] text-neutral-500">
-        NÃO DISPONÍVEL. Depende de acesso agregado a corridas/ganhos de vários motoristas
-        (<code className="text-[11px]">motorista_corridas</code>/<code className="text-[11px]">motorista_ganhos</code>),
-        que hoje têm RLS de privacidade invertida — só o próprio motorista lê, staff não tem
-        policy nenhuma. Ligar esta seção a dado real exige uma decisão de RLS separada, que esta
-        fase não toma sozinha. Nenhuma indicação de demanda em tempo real é mostrada sem fonte real.
-      </p>
+      {/* Arquitetura de Telemetria & Expansão (Rastreadores / OBD-II / Montadoras) */}
+      <Card>
+        <CardHeader className="border-b border-[#EDF4FF]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-sm">
+                <Cpu className="h-4 w-4 text-brand-600" />
+                Central de Telemetria & Integrações (Preparado para Expansão)
+              </CardTitle>
+              <p className="mt-0.5 text-xs text-[#5B7290]">
+                O banco já grava a origem de cada posição (<code className="text-[11px]">PWA_GPS</code>, <code className="text-[11px]">TELEMETRIA</code>, <code className="text-[11px]">OBD</code>, <code className="text-[11px]">OUTRA</code>) — basta conectar o próximo hardware conforme a frota cresce.
+              </p>
+            </div>
+            <Badge variant="success">
+              <PlugZap className="mr-1 h-3 w-3" />
+              Arquitetura Multi-Fonte Pronta
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-4">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+            {CONECTORES_TELEMETRIA.map((c) => (
+              <div key={c.id} className="flex flex-col justify-between rounded-2xl border border-[#E1EEFF] bg-[#F8FBFF] p-4">
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-xs font-bold text-[#0F1D33]">{c.nome}</p>
+                    <Badge
+                      variant={c.status === 'ativo' ? 'success' : c.status === 'pronto_para_conectar' ? 'info' : 'secondary'}
+                    >
+                      {c.status === 'ativo' ? 'Ativo' : c.status === 'pronto_para_conectar' ? 'Pronto' : 'Roadmap'}
+                    </Badge>
+                  </div>
+                  <p className="mt-1 text-[11px] font-medium text-brand-700">{c.protocolo}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-[#526680]">{c.descricao}</p>
+                </div>
+                <div className="mt-3 space-y-2 border-t border-[#DCEBFF] pt-2.5">
+                  <div className="flex flex-wrap gap-1">
+                    {c.dadosSuportados.map((d) => (
+                      <span key={d} className="inline-flex items-center gap-1 rounded-md bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#4A6282]">
+                        <CheckCircle2 className="h-2.5 w-2.5 text-brand-600" />
+                        {d}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-[10px] text-[#647B99]">Compatível: {c.exemplosHardware}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
 
 const PONTO_COR: Record<EstadoFrescorLocalizacao, string> = {
-  LOCALIZACAO_ATUAL: 'text-emerald-600 dark:text-emerald-400',
-  LOCALIZACAO_RECENTE: 'text-sky-600 dark:text-sky-400',
-  SEM_ATUALIZACAO: 'text-amber-600 dark:text-amber-400',
-  SEM_LOCALIZACAO: 'text-neutral-400',
+  LOCALIZACAO_ATUAL: 'text-emerald-600',
+  LOCALIZACAO_RECENTE: 'text-sky-600',
+  SEM_ATUALIZACAO: 'text-amber-600',
+  SEM_LOCALIZACAO: 'text-[#7A92B0]',
 };
 
 function CardResumo({
@@ -261,21 +425,21 @@ function CardResumo({
       type="button"
       onClick={onClick}
       className={cn(
-        'flex min-w-[168px] flex-1 flex-col gap-2 rounded-2xl border p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md',
-        ativo ? 'border-neutral-900 dark:border-white' : 'border-neutral-200 dark:border-white/10',
-        'bg-white dark:bg-white/[0.03]',
+        'rv-card-surface rv-kpi-surface flex flex-col gap-1.5 rounded-2xl border bg-white p-4 text-left transition-all duration-200 hover:-translate-y-0.5',
+        ativo ? 'border-brand-500 ring-1 ring-brand-300' : 'border-[#DFECFF]',
       )}
     >
-      <div className="flex items-center gap-2 text-neutral-500">
-        <Icon className="h-3.5 w-3.5" />
-        <span className="text-[11px] font-medium uppercase tracking-wide">{label}</span>
+      <div className="flex items-center gap-2 text-[#5B7290]">
+        <Icon className="h-3.5 w-3.5 text-brand-600" />
+        <span className="text-[11px] font-semibold uppercase tracking-wide">{label}</span>
       </div>
       <span
         className={cn(
-          'text-xl font-semibold',
-          tom === 'verde' && 'text-emerald-600 dark:text-emerald-400',
-          tom === 'ambar' && 'text-amber-600 dark:text-amber-400',
-          !tom && 'text-neutral-900 dark:text-neutral-100',
+          'tabular-nums text-2xl font-bold',
+          tom === 'verde' && 'text-emerald-600',
+          tom === 'ambar' && 'text-amber-600',
+          !tom && 'text-[#0F1D33]',
+          tom === 'neutro' && 'text-[#526680]',
         )}
       >
         {value}
@@ -284,39 +448,81 @@ function CardResumo({
   );
 }
 
-function PainelDetalhe({ item, agoraMs, onFechar }: { item: VeiculoFrotaComLocalizacao; agoraMs: number; onFechar: () => void }) {
+function PainelDetalhe({
+  item,
+  agoraMs,
+  onMostrarTrilha,
+  onFechar,
+}: {
+  item: VeiculoFrotaComLocalizacao;
+  agoraMs: number;
+  onMostrarTrilha: (pontos: PontoTrilha[]) => void;
+  onFechar: () => void;
+}) {
   const estado = frescorLocalizacao(item.ultimaLocalizacao?.timestampMs ?? null, agoraMs);
-  // Presença aproximada pela recência da própria captura de localização — é a única evidência
-  // real de atividade que chega até staff hoje (heartbeat de visibilidade é local ao dispositivo
-  // do motorista, ver auditoria seção 12/CENTRO-INTELIGENCIA-FROTA.md §1). Honesto: SEM_DADO
-  // quando não há nenhuma localização, nunca "offline" inventado.
   const presenca = presencaMotorista(item.ultimaLocalizacao?.timestampMs ?? null, agoraMs, JANELAS_PRESENCA_PADRAO);
 
   return (
-    <div className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-white/10 dark:bg-white/[0.03]">
-      <div className="mb-2 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">{item.placa} {item.marca ? `— ${item.marca} ${item.modelo ?? ''}` : ''}</h3>
-        <button type="button" onClick={onFechar} className="text-xs text-neutral-400 underline">fechar</button>
-      </div>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm sm:grid-cols-3">
-        <Campo label="Motorista" valor={item.motoristaNome ?? 'Sem contrato ativo'} />
-        <Campo label="Status operacional" valor={item.status} />
-        <Campo label="Presença" valor={presenca === 'SEM_DADO' ? 'Sem dado' : presenca.replace('_', ' ')} />
-        <Campo label="Localização" valor={LABEL_ESTADO[estado]} />
-        <Campo label="Última atualização" valor={item.ultimaLocalizacao ? `há ${idadeLegivel(item.ultimaLocalizacao.timestampMs, agoraMs)}` : 'Sem dado'} />
-        <Campo label="Precisão" valor={item.ultimaLocalizacao?.accuracyM != null ? `≈ ${Math.round(item.ultimaLocalizacao.accuracyM)} m` : 'Não informado'} />
-      </dl>
-      <HistoricoVeiculo veiculoId={item.id} agoraMs={agoraMs} />
-    </div>
+    <Card>
+      <CardContent className="pt-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-[#0F1D33]">
+              {item.placa} {item.marca ? `— ${item.marca} ${item.modelo ?? ''}` : ''}
+            </h3>
+            <p className="text-xs text-[#5B7290]">{LABEL_ESTADO[estado]}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to={`/veiculos/${item.id}`}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#D3E4FF] bg-[#F6FAFF] px-2.5 py-1 text-xs font-semibold text-brand-700 hover:bg-[#EAF3FF]"
+            >
+              Ver veículo <ExternalLink className="h-3 w-3" />
+            </Link>
+            {item.motoristaId && (
+              <Link
+                to={`/motoristas/${item.motoristaId}`}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#D3E4FF] bg-[#F6FAFF] px-2.5 py-1 text-xs font-semibold text-brand-700 hover:bg-[#EAF3FF]"
+              >
+                Ver motorista <ExternalLink className="h-3 w-3" />
+              </Link>
+            )}
+            {item.contratoId && (
+              <Link
+                to={`/contratos/${item.contratoId}`}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#D3E4FF] bg-[#F6FAFF] px-2.5 py-1 text-xs font-semibold text-brand-700 hover:bg-[#EAF3FF]"
+              >
+                Ver contrato <ExternalLink className="h-3 w-3" />
+              </Link>
+            )}
+            <button type="button" onClick={onFechar} className="text-xs text-[#647B99] underline">
+              fechar
+            </button>
+          </div>
+        </div>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3 lg:grid-cols-6">
+          <Campo label="Motorista" valor={item.motoristaNome ?? 'Sem contrato ativo'} />
+          <Campo label="Status operacional" valor={item.status} />
+          <Campo label="Presença" valor={presenca === 'SEM_DADO' ? 'Sem dado' : presenca.replace('_', ' ')} />
+          <Campo label="Sinal GPS" valor={LABEL_ESTADO[estado]} />
+          <Campo label="Última captura" valor={item.ultimaLocalizacao ? `há ${idadeLegivel(item.ultimaLocalizacao.timestampMs, agoraMs)}` : 'Sem dado'} />
+          <Campo label="Precisão" valor={item.ultimaLocalizacao?.accuracyM != null ? `≈ ${Math.round(item.ultimaLocalizacao.accuracyM)} m` : 'Não informado'} />
+        </dl>
+        <HistoricoVeiculo veiculoId={item.id} agoraMs={agoraMs} onMostrarTrilha={onMostrarTrilha} />
+      </CardContent>
+    </Card>
   );
 }
 
-// Módulo 12/24 (2ª passada) — histórico SOB DEMANDA: `enabled: false` garante que
-// getHistoricoLocalizacoes() nunca roda sozinho (nem no mount do painel, nem ao trocar de
-// veículo) — só dispara quando o staff clica "Ver histórico" explicitamente. Reseta o estado
-// "aberto" sempre que o veículo selecionado muda (troca de key), pra não mostrar o histórico do
-// veículo anterior por um instante enquanto o novo ainda carrega.
-function HistoricoVeiculo({ veiculoId, agoraMs }: { veiculoId: string; agoraMs: number }) {
+function HistoricoVeiculo({
+  veiculoId,
+  agoraMs,
+  onMostrarTrilha,
+}: {
+  veiculoId: string;
+  agoraMs: number;
+  onMostrarTrilha: (pontos: PontoTrilha[]) => void;
+}) {
   const [aberto, setAberto] = useState(false);
   const query = useQuery({
     queryKey: ['frota', 'inteligencia', 'historico', veiculoId],
@@ -324,45 +530,62 @@ function HistoricoVeiculo({ veiculoId, agoraMs }: { veiculoId: string; agoraMs: 
     enabled: aberto,
   });
 
+  useEffect(() => {
+    if (aberto && query.data && query.data.length >= 2) {
+      // Ordena do mais antigo para o mais recente para desenhar a trilha na ordem real
+      const ordenados = [...query.data].reverse().map((p) => ({ latitude: p.latitude, longitude: p.longitude }));
+      onMostrarTrilha(ordenados);
+    }
+  }, [aberto, query.data, onMostrarTrilha]);
+
   if (!aberto) {
     return (
       <button
         type="button"
         onClick={() => setAberto(true)}
-        className="mt-3 flex items-center gap-1.5 text-[11px] font-medium text-neutral-500 underline decoration-dotted hover:text-neutral-900 dark:hover:text-neutral-100"
+        className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[#D3E4FF] bg-[#F6FAFF] px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-[#EAF3FF]"
       >
-        <History className="h-3 w-3" /> Ver histórico
+        <History className="h-3.5 w-3.5" /> Mostrar trilha recente no mapa
       </button>
     );
   }
 
   return (
-    <div className="mt-3 border-t border-neutral-100 pt-3 dark:border-white/10">
-      <div className="mb-1.5 flex items-center justify-between">
-        <span className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">Histórico (últimas capturas)</span>
-        <button type="button" onClick={() => setAberto(false)} className="text-[11px] text-neutral-400 underline">recolher</button>
+    <div className="mt-3 border-t border-[#EDF4FF] pt-3">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-[#5B7290]">Histórico (últimas capturas — trilha exibida no mapa)</span>
+        <button
+          type="button"
+          onClick={() => {
+            setAberto(false);
+            onMostrarTrilha([]);
+          }}
+          className="text-xs text-[#647B99] underline"
+        >
+          recolher
+        </button>
       </div>
-      {query.isLoading && <p className="text-[12px] text-neutral-400">Carregando…</p>}
-      {query.isError && <p className="text-[12px] text-neutral-400">Não foi possível carregar o histórico.</p>}
-      {query.data && query.data.length === 0 && <p className="text-[12px] text-neutral-400">Nenhuma captura registrada para este veículo.</p>}
+      {query.isLoading && <p className="text-xs text-[#5B7290]">Carregando histórico…</p>}
+      {query.isError && <p className="text-xs text-red-600">Não foi possível carregar o histórico.</p>}
+      {query.data && query.data.length === 0 && <p className="text-xs text-[#5B7290]">Nenhuma captura registrada ainda para este veículo.</p>}
       {query.data && query.data.length > 0 && (
-        <div className="max-h-48 overflow-y-auto">
-          <table className="w-full text-left text-[11px]">
+        <div className="max-h-44 overflow-y-auto">
+          <table className="w-full text-left text-xs">
             <thead>
-              <tr className="text-neutral-400">
+              <tr className="text-[#5B7290]">
                 <th className="pb-1 font-medium">Quando</th>
                 <th className="pb-1 font-medium">Latitude</th>
                 <th className="pb-1 font-medium">Longitude</th>
                 <th className="pb-1 font-medium">Precisão</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-[#EDF4FF]">
               {query.data.map((p) => (
-                <tr key={p.id} className="border-t border-neutral-100 dark:border-white/5">
-                  <td className="py-1">há {idadeLegivel(new Date(p.timestamp_localizacao).getTime(), agoraMs)}</td>
-                  <td className="py-1">{p.latitude.toFixed(5)}</td>
-                  <td className="py-1">{p.longitude.toFixed(5)}</td>
-                  <td className="py-1">{p.accuracy_m != null ? `≈ ${Math.round(p.accuracy_m)} m` : '—'}</td>
+                <tr key={p.id}>
+                  <td className="py-1.5 text-[#0F1D33]">há {idadeLegivel(new Date(p.timestamp_localizacao).getTime(), agoraMs)}</td>
+                  <td className="py-1.5 tabular-nums text-[#526680]">{p.latitude.toFixed(5)}</td>
+                  <td className="py-1.5 tabular-nums text-[#526680]">{p.longitude.toFixed(5)}</td>
+                  <td className="py-1.5 tabular-nums text-[#526680]">{p.accuracy_m != null ? `≈ ${Math.round(p.accuracy_m)} m` : '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -376,8 +599,8 @@ function HistoricoVeiculo({ veiculoId, agoraMs }: { veiculoId: string; agoraMs: 
 function Campo({ label, valor }: { label: string; valor: string }) {
   return (
     <div>
-      <dt className="text-[10px] uppercase tracking-wide text-neutral-400">{label}</dt>
-      <dd className="font-medium text-neutral-900 dark:text-neutral-100">{valor}</dd>
+      <dt className="text-[10px] font-semibold uppercase tracking-wide text-[#647B99]">{label}</dt>
+      <dd className="text-xs font-semibold text-[#0F1D33]">{valor}</dd>
     </div>
   );
 }

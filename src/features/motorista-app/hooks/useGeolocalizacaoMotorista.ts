@@ -60,9 +60,9 @@ export function useGeolocalizacaoMotorista() {
     }
     setCarregando(true);
     navigator.geolocation.getCurrentPosition(processarSucesso, processarErro, {
-      enableHighAccuracy: false, // não pedir GPS de alta precisão por padrão — custo de bateria, e a Fase 19 é sobre PROVAR viabilidade, não otimizar precisão
-      timeout: 10_000,
-      maximumAge: 0, // nunca aceitar um cache do navegador sem checar a idade aqui — a validação de idade é sempre feita em interpretarPosicaoGeolocalizacao, não delegada ao browser
+      enableHighAccuracy: true,
+      timeout: 12_000,
+      maximumAge: 0,
     });
   }, [suportado, processarSucesso, processarErro]);
 
@@ -76,8 +76,8 @@ export function useGeolocalizacaoMotorista() {
     }
     if (watchIdRef.current != null) return; // já acompanhando — não duplica o watch
     watchIdRef.current = navigator.geolocation.watchPosition(processarSucesso, processarErro, {
-      enableHighAccuracy: false,
-      timeout: 10_000,
+      enableHighAccuracy: true,
+      timeout: 12_000,
       maximumAge: 0,
     });
   }, [suportado, processarSucesso, processarErro]);
