@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, Car, Check, CheckCircle2, FileText, Plus, Search, Users, XCircle } from 'lucide-react';
 import { Button, buttonVariants } from '@/shared/components/ui/button';
@@ -51,6 +51,7 @@ type CondicoesForm = {
 
 export function NovoContratoJuridicoPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const qc = useQueryClient();
   const { data: usuario } = useCurrentUsuario();
   const empresaId = usuario?.empresa_id ?? undefined;
@@ -58,8 +59,8 @@ export function NovoContratoJuridicoPage() {
   const [etapa, setEtapa] = useState(0);
   const [buscaMotorista, setBuscaMotorista] = useState('');
   const [buscaVeiculo, setBuscaVeiculo] = useState('');
-  const [motoristaId, setMotoristaId] = useState<string | null>(null);
-  const [veiculoId, setVeiculoId] = useState<string | null>(null);
+  const [motoristaId, setMotoristaId] = useState<string | null>(() => searchParams.get('motoristaId'));
+  const [veiculoId, setVeiculoId] = useState<string | null>(() => searchParams.get('veiculoId'));
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [politicaId, setPoliticaId] = useState<string | null>(null);
   const [cond, setCond] = useState<CondicoesForm>({

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Plus, Search } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { buttonVariants } from '@/shared/components/ui/button';
+import { Card } from '@/shared/components/ui/card';
 import { Input } from '@/shared/components/ui/input';
 import { Select } from '@/shared/components/ui/select';
 import { formatDataSimples, formatMoeda } from '@/shared/lib/format';
@@ -119,100 +120,116 @@ export function JuridicoContratosPage() {
         <Input type="date" aria-label="Início até" value={inicioAte} onChange={(e) => setInicioAte(e.target.value)} className="max-w-[160px]" />
       </div>
 
-      <div className="mt-6 overflow-x-auto rounded-xl border border-neutral-200 dark:border-neutral-800">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-neutral-50 text-xs uppercase text-neutral-500 dark:bg-neutral-900">
-            <tr>
-              <th className="px-4 py-3">Motorista</th>
-              <th className="px-4 py-3">Veículo</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Versão</th>
-              <th className="px-4 py-3">Assinatura</th>
-              <th className="px-4 py-3">Início</th>
-              <th className="px-4 py-3">Fim</th>
-              <th className="px-4 py-3">Valor</th>
-              <th className="px-4 py-3">Pendência</th>
-              <th className="px-4 py-3">Atualizado</th>
-              <th className="px-4 py-3" />
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading && (
+      <Card className="mt-6 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-[#E4EEFF] bg-[#F5F9FF] text-xs font-semibold text-[#4A6282]">
               <tr>
-                <td colSpan={11} className="px-4 py-8 text-center text-neutral-500">
-                  Carregando…
-                </td>
+                <th className="px-4 py-3">Motorista</th>
+                <th className="px-4 py-3">Veículo</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Versão</th>
+                <th className="px-4 py-3">Assinatura</th>
+                <th className="px-4 py-3">Início</th>
+                <th className="px-4 py-3">Fim</th>
+                <th className="px-4 py-3">Valor</th>
+                <th className="px-4 py-3">Pendência</th>
+                <th className="px-4 py-3">Atualizado</th>
+                <th className="px-4 py-3" />
               </tr>
-            )}
-            {isError && (
-              <tr>
-                <td colSpan={11} className="px-4 py-8 text-center text-red-600">
-                  Erro ao carregar os contratos.
-                </td>
-              </tr>
-            )}
-            {!isLoading && !isError && linhas.length === 0 && (
-              <tr>
-                <td colSpan={11} className="px-4 py-8 text-center text-neutral-500">
-                  Nenhum contrato encontrado com esses filtros.
-                </td>
-              </tr>
-            )}
-            {linhas.map(({ contrato, atual, doMotorista, pendencia, totalVersoes }) => (
-              <tr key={contrato.id} className="border-t border-neutral-100 dark:border-neutral-800">
-                <td className="px-4 py-3 font-medium text-neutral-800 dark:text-neutral-200">
-                  {contrato.motorista?.nome_completo ?? '—'}
-                </td>
-                <td className="px-4 py-3">{contrato.veiculo?.placa ?? '—'}</td>
-                <td className="px-4 py-3">
-                  <StatusBadge status={contrato.status} />
-                </td>
-                <td className="px-4 py-3">
-                  {atual ? (
-                    <span className="text-xs">
-                      {atual.rotulo ?? `v${atual.numero}`}{' '}
-                      <span className="text-neutral-400">({CONTRATO_VERSAO_STATUS_LABEL[atual.status]}{totalVersoes > 1 ? ` · ${totalVersoes} versões` : ''})</span>
-                    </span>
-                  ) : (
-                    <span className="text-xs text-neutral-400">—</span>
-                  )}
-                </td>
-                <td className="px-4 py-3">
-                  {doMotorista ? (
-                    <Badge
-                      variant={
-                        ['assinado', 'aceito'].includes(doMotorista.status)
-                          ? 'success'
-                          : doMotorista.status === 'recusado'
-                            ? 'destructive'
-                            : 'warning'
-                      }
+            </thead>
+            <tbody className="divide-y divide-[#EEF4FF]">
+              {isLoading && (
+                <tr>
+                  <td colSpan={11} className="px-4 py-8 text-center text-[#5B7290]">
+                    Carregando…
+                  </td>
+                </tr>
+              )}
+              {isError && (
+                <tr>
+                  <td colSpan={11} className="px-4 py-8 text-center text-red-600">
+                    Erro ao carregar os contratos.
+                  </td>
+                </tr>
+              )}
+              {!isLoading && !isError && linhas.length === 0 && (
+                <tr>
+                  <td colSpan={11} className="px-4 py-8 text-center text-[#5B7290]">
+                    Nenhum contrato encontrado com esses filtros.
+                  </td>
+                </tr>
+              )}
+              {linhas.map(({ contrato, atual, doMotorista, pendencia, totalVersoes }) => (
+                <tr key={contrato.id} className="transition-colors hover:bg-[#F7FAFF]">
+                  <td className="px-4 py-3 font-semibold text-[#0F1D33]">
+                    {contrato.motorista?.nome_completo ?? '—'}
+                  </td>
+                  <td className="px-4 py-3 text-[#4B617E]">{contrato.veiculo?.placa ?? '—'}</td>
+                  <td className="px-4 py-3">
+                    <StatusBadge status={contrato.status} />
+                  </td>
+                  <td className="px-4 py-3">
+                    {atual ? (
+                      <span className="text-xs text-[#0F1D33]">
+                        {atual.rotulo ?? `v${atual.numero}`}{' '}
+                        <span className="text-[#647B99]">
+                          ({CONTRATO_VERSAO_STATUS_LABEL[atual.status]}
+                          {totalVersoes > 1 ? ` · ${totalVersoes} versões` : ''})
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="text-xs text-[#647B99]">—</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    {doMotorista ? (
+                      <Badge
+                        variant={
+                          ['assinado', 'aceito'].includes(doMotorista.status)
+                            ? 'success'
+                            : doMotorista.status === 'recusado'
+                              ? 'destructive'
+                              : 'warning'
+                        }
+                      >
+                        {doMotorista.status === 'nao_enviado' ? 'não enviada' : doMotorista.status}
+                      </Badge>
+                    ) : (
+                      <span className="text-xs text-[#647B99]">—</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-[#4B617E]">{formatDataSimples(contrato.data_inicio)}</td>
+                  <td className="px-4 py-3 text-[#4B617E]">
+                    {contrato.data_fim_prevista ? formatDataSimples(contrato.data_fim_prevista) : '—'}
+                  </td>
+                  <td className="px-4 py-3 font-semibold text-[#0F1D33] tabular-nums">
+                    {formatMoeda(contrato.valor_periodico)}
+                  </td>
+                  <td className="px-4 py-3">
+                    {pendencia ? (
+                      <Badge variant="warning">{pendencia}</Badge>
+                    ) : (
+                      <span className="text-xs text-[#647B99]">—</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-xs text-[#647B99]">
+                    {atual ? formatDataSimples(atual.atualizado_em) : formatDataSimples(contrato.data_inicio)}
+                  </td>
+                  <td className="px-4 py-3">
+                    <Link
+                      to={`/juridico/contratos/${contrato.id}`}
+                      className="text-xs font-semibold text-brand-600 hover:underline"
                     >
-                      {doMotorista.status === 'nao_enviado' ? 'não enviada' : doMotorista.status}
-                    </Badge>
-                  ) : (
-                    <span className="text-xs text-neutral-400">—</span>
-                  )}
-                </td>
-                <td className="px-4 py-3">{formatDataSimples(contrato.data_inicio)}</td>
-                <td className="px-4 py-3">{contrato.data_fim_prevista ? formatDataSimples(contrato.data_fim_prevista) : '—'}</td>
-                <td className="px-4 py-3">{formatMoeda(contrato.valor_periodico)}</td>
-                <td className="px-4 py-3">
-                  {pendencia ? <Badge variant="warning">{pendencia}</Badge> : <span className="text-xs text-neutral-400">—</span>}
-                </td>
-                <td className="px-4 py-3 text-xs text-neutral-500">
-                  {atual ? formatDataSimples(atual.atualizado_em) : formatDataSimples(contrato.data_inicio)}
-                </td>
-                <td className="px-4 py-3">
-                  <Link to={`/juridico/contratos/${contrato.id}`} className="text-xs font-medium text-emerald-600 hover:underline">
-                    Abrir
-                  </Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                      Abrir
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
     </div>
   );
 }
