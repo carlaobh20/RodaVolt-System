@@ -66,13 +66,13 @@ export function GlobalSearchPalette({ open, onOpenChange }: { open: boolean; onO
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[15vh]">
-      <div className="absolute inset-0 animate-cockpit-fade-in bg-neutral-950/60 backdrop-blur-sm" onClick={() => onOpenChange(false)} />
+    <div className="rv-themed-app fixed inset-0 z-50 flex items-start justify-center p-4 pt-[15vh]">
+      <div className="absolute inset-0 animate-cockpit-fade-in bg-[#040812]/65 backdrop-blur-sm" onClick={() => onOpenChange(false)} />
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Busca global"
-        className="relative w-full max-w-lg animate-cockpit-scale-in overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl dark:border-white/10 dark:bg-neutral-900"
+        className="rv-card-surface relative w-full max-w-lg animate-cockpit-scale-in overflow-hidden rounded-2xl border border-[#DFECFF] bg-white shadow-2xl"
       >
         <div className="flex items-center gap-2 border-b border-neutral-200 px-4 py-3 dark:border-white/10">
           <Search className="h-4 w-4 shrink-0 text-neutral-400" />

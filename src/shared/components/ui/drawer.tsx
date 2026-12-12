@@ -36,14 +36,14 @@ export function Drawer({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 animate-cockpit-fade-in bg-neutral-950/60 backdrop-blur-sm" onClick={() => onOpenChange(false)} />
+    <div className="rv-themed-app fixed inset-0 z-50 flex justify-end">
+      <div className="absolute inset-0 animate-cockpit-fade-in bg-[#040812]/65 backdrop-blur-sm" onClick={() => onOpenChange(false)} />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="drawer-title"
         className={cn(
-          'relative flex h-full w-full max-w-2xl animate-cockpit-slide-in-right flex-col border-l border-neutral-200 bg-white shadow-2xl dark:border-white/10 dark:bg-neutral-900',
+          'rv-card-surface relative flex h-full w-full max-w-2xl animate-cockpit-slide-in-right flex-col border-l border-neutral-200 bg-white shadow-2xl dark:border-sky-400/20 dark:bg-[#081328]',
           className
         )}
       >

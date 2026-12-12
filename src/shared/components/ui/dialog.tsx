@@ -31,9 +31,9 @@ export function Dialog({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="rv-themed-app fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 animate-cockpit-fade-in bg-[#0F1D33]/35 backdrop-blur-[3px]"
+        className="absolute inset-0 animate-cockpit-fade-in bg-[#040812]/55 backdrop-blur-[3px]"
         onClick={() => onOpenChange(false)}
       />
       <div
@@ -41,7 +41,7 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby="dialog-title"
         className={cn(
-          'relative w-full max-w-md animate-cockpit-scale-in rounded-2xl border border-[#DFECFF] bg-white p-5 shadow-2xl',
+          'rv-card-surface relative w-full max-w-md animate-cockpit-scale-in rounded-2xl border border-[#DFECFF] bg-white p-5 shadow-2xl',
           className
         )}
       >
