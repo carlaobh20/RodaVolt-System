@@ -255,6 +255,35 @@ html.dark body {
   box-shadow: 0 8px 28px rgba(0, 170, 255, 0.2), inset 0 1px 0 rgba(125, 211, 252, 0.14) !important;
 }
 
+/* Leaflet Mapa ao Vivo — OpenStreetMap transformado em Azul Escuro Elétrico (sem API key) */
+.rv-leaflet-dark.leaflet-container {
+  background: #061124 !important;
+}
+
+.rv-leaflet-dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(195deg) brightness(86%) contrast(94%) saturate(115%);
+}
+
+.rv-leaflet-dark .leaflet-control-zoom a {
+  background-color: #09152b !important;
+  color: #e0f2fe !important;
+  border-color: rgba(56, 189, 248, 0.3) !important;
+}
+
+.rv-leaflet-dark .leaflet-control-zoom a:hover {
+  background-color: #102447 !important;
+  color: #00d4ff !important;
+}
+
+.rv-leaflet-dark .leaflet-control-attribution {
+  background: rgba(6, 14, 31, 0.82) !important;
+  color: #7c9cc4 !important;
+}
+
+.rv-leaflet-dark .leaflet-control-attribution a {
+  color: #56c2ff !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-cockpit-fade-in,
   .animate-cockpit-scale-in,
