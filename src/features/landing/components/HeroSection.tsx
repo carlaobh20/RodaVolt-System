@@ -1,5 +1,5 @@
 import { Gauge, Volume2, Zap, ArrowRight, BarChart3 } from 'lucide-react';
-import b03xHero from '../assets/b03x-hero.jpg';
+import b03xHeroMascote from '../assets/b03x-hero-mascote.jpg';
 import { MENOR_PRECO_SEMANAL } from '../lib/carData';
 import ElectricHeroCanvas from './ElectricHeroCanvas';
 
@@ -21,11 +21,11 @@ const HeroSection = () => {
       <ElectricHeroCanvas />
 
       {/* Desktop Hero Vehicle Backdrop */}
-      <div className="pc-hero-image hidden lg:block absolute inset-y-0 right-0 w-[66%] z-0">
+      <div className="pc-hero-image hidden lg:block absolute inset-y-0 right-0 w-[68%] z-0">
         <img
-          src={b03xHero}
-          alt="Leapmotor B03X branco - SUV elétrico RodaVolt"
-          className="w-full h-full object-cover object-[46%_54%] [mask-image:linear-gradient(90deg,transparent,#000_20%)] [-webkit-mask-image:linear-gradient(90deg,transparent,#000_20%)]"
+          src={b03xHeroMascote}
+          alt="Avatar RodaVolt segurando o conector de recarga ao lado do Leapmotor B03X branco com compartimento aberto"
+          className="w-full h-full object-cover object-[52%_48%] [mask-image:linear-gradient(90deg,transparent,#000_18%)] [-webkit-mask-image:linear-gradient(90deg,transparent,#000_18%)]"
           loading="eager"
         />
       </div>
@@ -89,12 +89,12 @@ const HeroSection = () => {
             }}
           />
           <img
-            src={b03xHero}
-            alt="Leapmotor B03X branco - SUV elétrico RodaVolt"
-            className="relative z-[1] w-full aspect-[16/10] object-cover object-[50%_56%] block"
+            src={b03xHeroMascote}
+            alt="Avatar RodaVolt segurando o conector de recarga ao lado do Leapmotor B03X branco com compartimento aberto"
+            className="relative z-[1] w-full aspect-[16/10] object-cover object-[54%_46%] block"
             style={{
-              maskImage: 'linear-gradient(180deg, transparent 0%, #000 16%, #000 80%, transparent 100%)',
-              WebkitMaskImage: 'linear-gradient(180deg, transparent 0%, #000 16%, #000 80%, transparent 100%)',
+              maskImage: 'linear-gradient(180deg, transparent 0%, #000 10%, #000 86%, transparent 100%)',
+              WebkitMaskImage: 'linear-gradient(180deg, transparent 0%, #000 10%, #000 86%, transparent 100%)',
             }}
             loading="eager"
           />
