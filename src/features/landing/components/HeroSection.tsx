@@ -1,7 +1,7 @@
 import { Gauge, Volume2, Zap, ArrowRight, BarChart3 } from 'lucide-react';
-import b03xHeroMascote from '../assets/b03x-hero-mascote.jpg';
 import { MENOR_PRECO_SEMANAL } from '../lib/carData';
 import ElectricHeroCanvas from './ElectricHeroCanvas';
+import HeroMascotStage from './HeroMascotStage';
 
 const HeroSection = () => {
   const scrollTo = (id: string) => {
@@ -16,18 +16,13 @@ const HeroSection = () => {
   ];
 
   return (
-    <section id="home" className="pc-hero relative lg:min-h-screen flex items-center overflow-hidden">
+    <section id="home" className="pc-hero relative flex items-center overflow-hidden">
       {/* Living electric particles & branching plasma arcs (mobile + desktop) */}
       <ElectricHeroCanvas />
 
-      {/* Desktop Hero Vehicle Backdrop */}
-      <div className="pc-hero-image hidden lg:block absolute inset-y-0 right-0 w-[68%] z-0">
-        <img
-          src={b03xHeroMascote}
-          alt="Avatar RodaVolt segurando o conector de recarga ao lado do Leapmotor B03X branco com compartimento aberto"
-          className="w-full h-full object-cover object-[52%_48%] [mask-image:linear-gradient(90deg,transparent,#000_18%)] [-webkit-mask-image:linear-gradient(90deg,transparent,#000_18%)]"
-          loading="eager"
-        />
+      {/* Desktop Hero Vehicle + Animated Mascot Stage (locked 16:9 — zero car distortion) */}
+      <div className="pc-hero-image hidden lg:block">
+        <HeroMascotStage variant="desktop" />
       </div>
 
       {/* Desktop Studio Electric Rim Light & Contrast Scrim */}
@@ -42,11 +37,11 @@ const HeroSection = () => {
         className="hidden lg:block absolute inset-0 z-[2] pointer-events-none"
         style={{
           background:
-            'linear-gradient(90deg, #040812 16%, rgba(4, 8, 18, 0.78) 34%, rgba(4, 8, 18, 0.16) 52%, rgba(4, 8, 18, 0.02) 72%, transparent 100%)',
+            'linear-gradient(90deg, #040812 16%, rgba(4, 8, 18, 0.78) 34%, rgba(4, 8, 18, 0.16) 50%, rgba(4, 8, 18, 0.02) 68%, transparent 100%)',
         }}
       />
 
-      {/* ===== MOBILE LAYOUT (< lg): Raio + Apresentação + Palco integrado full-bleed do carro + Preço ===== */}
+      {/* ===== MOBILE LAYOUT (< lg): Raio + Apresentação + Palco 16:9 fixo com animação do mascote + Preço ===== */}
       <div className="pc-shell relative z-10 w-full pt-[82px] pb-7 lg:hidden">
         {/* Raio central elétrico + filamentos de energia */}
         <div className="flex items-center justify-center gap-3 mb-4" aria-hidden="true">
@@ -79,7 +74,7 @@ const HeroSection = () => {
           </p>
         </div>
 
-        {/* Palco integrado full-bleed do Leapmotor B03X fundido no fundo elétrico (sem card/moldura) */}
+        {/* Palco 16:9 fixo do Leapmotor B03X + entrada animada do mascote (0% distorção) */}
         <div className="relative -mx-5 mt-3 overflow-hidden">
           <div
             className="absolute inset-x-[12%] top-[10%] bottom-[16%] rounded-full blur-2xl pointer-events-none"
@@ -88,15 +83,9 @@ const HeroSection = () => {
                 'radial-gradient(ellipse at center, rgba(0, 212, 255, 0.24) 0%, rgba(35, 137, 255, 0.12) 52%, transparent 76%)',
             }}
           />
-          <img
-            src={b03xHeroMascote}
-            alt="Avatar RodaVolt segurando o conector de recarga ao lado do Leapmotor B03X branco com compartimento aberto"
-            className="relative z-[1] w-full aspect-[16/10] object-cover object-[54%_46%] block"
-            style={{
-              maskImage: 'linear-gradient(180deg, transparent 0%, #000 10%, #000 86%, transparent 100%)',
-              WebkitMaskImage: 'linear-gradient(180deg, transparent 0%, #000 10%, #000 86%, transparent 100%)',
-            }}
-            loading="eager"
+          <HeroMascotStage
+            variant="mobile"
+            className="relative z-[1] [mask-image:linear-gradient(180deg,transparent_0%,#000_8%,#000_92%,transparent_100%)] [-webkit-mask-image:linear-gradient(180deg,transparent_0%,#000_8%,#000_92%,transparent_100%)]"
           />
         </div>
 
