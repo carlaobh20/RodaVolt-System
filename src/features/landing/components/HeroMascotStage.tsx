@@ -81,8 +81,8 @@ const HeroMascotStage = ({ variant, className = '' }: HeroMascotStageProps) => {
           ref={videoRef}
           src={b03xHeroEntrance}
           poster={b03xHeroStart}
-          width={1344}
-          height={756}
+          width={1920}
+          height={1080}
           muted
           playsInline
           preload="auto"
