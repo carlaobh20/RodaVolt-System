@@ -71,7 +71,7 @@ const HeroMascotStage = ({ variant, className = '' }: HeroMascotStageProps) => {
       {fallbackStatic ? (
         <img
           src={b03xHeroMascoteJoia}
-          alt="Avatar RodaVolt segurando o conector de recarga e fazendo sinal de jóia ao lado do Leapmotor B03X branco com compartimento aberto"
+          alt="Zé Volt sorrindo e fazendo sinal de jóia com as duas mãos ao lado do Leapmotor B03X branco conectado ao carregador elétrico"
           className="absolute inset-0 w-full h-full object-contain block pointer-events-none"
           loading="eager"
           decoding="async"
@@ -86,7 +86,7 @@ const HeroMascotStage = ({ variant, className = '' }: HeroMascotStageProps) => {
           muted
           playsInline
           preload="auto"
-          aria-label="Leapmotor B03X branco chegando ao estúdio, parando e abrindo o carregador enquanto o avatar RodaVolt entra caminhando, acena para o público e mantém o sinal de jóia"
+          aria-label="Zé Volt chegando dirigindo o Leapmotor B03X branco, descendo do carro, dando um jóia, buscando o carregador, conectando no carro e mantendo o sinal de jóia com as duas mãos"
           className="absolute inset-0 w-full h-full object-contain block pointer-events-none"
           onEnded={() => setPhase('settled')}
           onError={() => {
