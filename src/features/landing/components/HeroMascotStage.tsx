@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import b03xHeroEntrance from '../assets/b03x-hero-entrance.mp4';
-import b03xHeroStart from '../assets/b03x-hero-start.jpg';
+import b03xHeroEmpty from '../assets/b03x-hero-empty.jpg';
 import b03xHeroMascoteJoia from '../assets/b03x-hero-mascote-joia.jpg';
 
 interface HeroMascotStageProps {
@@ -80,13 +80,13 @@ const HeroMascotStage = ({ variant, className = '' }: HeroMascotStageProps) => {
         <video
           ref={videoRef}
           src={b03xHeroEntrance}
-          poster={b03xHeroStart}
+          poster={b03xHeroEmpty}
           width={1920}
           height={1080}
           muted
           playsInline
           preload="auto"
-          aria-label="Avatar RodaVolt entrando caminhando ao lado do Leapmotor B03X branco, segurando o conector de recarga e mantendo o sinal de jóia"
+          aria-label="Leapmotor B03X branco chegando ao estúdio, parando e abrindo o carregador enquanto o avatar RodaVolt entra caminhando, acena para o público e mantém o sinal de jóia"
           className="absolute inset-0 w-full h-full object-contain block pointer-events-none"
           onEnded={() => setPhase('settled')}
           onError={() => {
