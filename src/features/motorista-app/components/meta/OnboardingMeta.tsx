@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Secao } from '../ui';
+import zeVoltGuiaImg from '../../assets/ze-volt-guia.png';
 import {
   calcularMeta,
   formatBRL,
@@ -86,7 +87,15 @@ export function OnboardingMeta({
     const meta = calcularMeta(totalAtual, dias, renda);
     return (
       <Secao>
-        <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">Último passo</p>
+        <div className="mb-3 flex items-center gap-3 rounded-2xl border border-[#CFE3FF] bg-[#F2F7FF] p-2.5 dark:border-sky-400/25 dark:bg-[#0A1A36]">
+          <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-cyan-400/45 bg-gradient-to-b from-[#0C2652] to-[#061229]">
+            <img src={zeVoltGuiaImg} alt="Zé Volt" className="h-14 w-14 max-w-none -translate-x-1.5 translate-y-0.5 object-contain" />
+          </div>
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-brand-600 dark:text-cyan-300">Zé Volt · Último passo</p>
+            <p className="text-xs text-[#1E3354] dark:text-sky-100">Agora ajuste seus dias e média/hora para fecharmos sua meta diária!</p>
+          </div>
+        </div>
         <div className="mt-2 space-y-3">
           <label className="block text-sm">
             <span className="text-neutral-500">Quantos dias você pretende trabalhar por mês? <strong className="text-neutral-800 dark:text-neutral-100">{dias}</strong></span>
@@ -133,9 +142,23 @@ export function OnboardingMeta({
   }
 
   // ===== pergunta corrente =====
+  const pctProgresso = Math.round(((indice + 1) / totalPassos) * 100);
   return (
     <Secao>
-      <p className="text-[11px] text-neutral-400">Pergunta {indice + 1} de {totalPassos}</p>
+      <div className="mb-3 flex items-center gap-3">
+        <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-cyan-400/45 bg-gradient-to-b from-[#0C2652] to-[#061229]">
+          <img src={zeVoltGuiaImg} alt="Zé Volt" className="h-14 w-14 max-w-none -translate-x-1.5 translate-y-0.5 object-contain" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="font-bold text-brand-600 dark:text-cyan-300">Zé Volt · Guia da meta</span>
+            <span className="text-neutral-400">Passo {indice + 1} de {totalPassos}</span>
+          </div>
+          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E3EEFF] dark:bg-white/10">
+            <div className="h-full rounded-full bg-gradient-to-r from-[#2389FF] to-[#00D4FF] transition-all" style={{ width: `${pctProgresso}%` }} />
+          </div>
+        </div>
+      </div>
       {aluguelCarroMensal > 0 && indice === 0 && (
         <p className="mt-1 rounded-xl bg-brand-50 px-3 py-2 text-[11px] text-brand-700 dark:bg-brand-500/10 dark:text-brand-400">
           Já importei do seu contrato RodaVolt: aluguel do carro = {formatBRL(aluguelCarroMensal)}/mês. Você não precisa cadastrar isso.
