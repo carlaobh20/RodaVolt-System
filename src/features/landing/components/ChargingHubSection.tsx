@@ -117,7 +117,7 @@ const ChargingHubSection = () => (
             <div className="relative aspect-[16/10] w-full overflow-hidden">
               <img
                 src={eletropostoImg}
-                alt="Perspectiva noturna do futuro Eletroposto RodaVolt em Maringá com cobertura iluminada em azul elétrico e carro branco recarregando"
+                alt="Perspectiva noturna do futuro Eletroposto RodaVolt em Maringá com Zé Volt segurando a placa EM BREVE ao lado do carro elétrico recarregando"
                 className="h-full w-full object-cover"
                 loading="lazy"
                 decoding="async"
