@@ -78,7 +78,7 @@ export function LoginPage() {
       <div className="relative h-44 w-full overflow-hidden bg-[#05070B] sm:h-56 lg:h-auto lg:w-[55%]">
         <img
           src={motoristaPhoto}
-          alt="Motorista sorridente mostrando o app RodaVolt no celular, dentro do carro"
+          alt="Zé Volt sorridente mostrando o app RodaVolt no celular, dentro do carro elétrico"
           className="absolute inset-0 h-full w-full object-cover object-[30%_38%]"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#05070B]/85 via-[#05070B]/10 to-[#05070B]/40 lg:bg-gradient-to-t lg:from-[#05070B]/90 lg:via-[#05070B]/5 lg:to-[#05070B]/50" />
