@@ -45,7 +45,7 @@ const DriverAppSection = () => (
           <img
             className="pc-app-photo"
             src={driverAppPhoto}
-            alt="Mão segurando um celular com a interface ilustrativa do App Motorista RodaVolt"
+            alt="Luva do Zé Volt segurando um celular com a interface ilustrativa do App Motorista RodaVolt"
             width={1122}
             height={1402}
             loading="lazy"
