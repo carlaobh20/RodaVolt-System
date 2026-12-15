@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Home, Gauge, Target, Wallet, ShoppingBag, Menu, Radio } from 'lucide-react';
+import { Home, Gauge, Target, Wallet, Menu, Radio } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { useTheme } from '@/shared/hooks/themeContext';
 import { ThemeToggleButton } from '@/shared/components/ui/theme-toggle';
@@ -17,8 +17,19 @@ const ITENS = [
   { to: '/motorista/centro-controle', label: 'Copiloto', icon: Gauge, end: false },
   { to: '/motorista/meta', label: 'Meta', icon: Target, end: false },
   { to: '/motorista/pagamentos', label: 'Pagamentos', icon: Wallet, end: false },
-  { to: '/motorista/lojinha', label: 'Lojinha', icon: ShoppingBag, end: false },
   { to: '/motorista/mais', label: 'Mais', icon: Menu, end: false },
+] as const;
+
+const ROTAS_MAIS = [
+  '/motorista/mais',
+  '/motorista/carro',
+  '/motorista/lojinha',
+  '/motorista/contrato',
+  '/motorista/vistorias',
+  '/motorista/documentos',
+  '/motorista/suporte',
+  '/motorista/notificacoes',
+  '/motorista/perfil',
 ] as const;
 
 function IndicadorGpsHeader() {
@@ -60,8 +71,12 @@ function TabBar() {
       <div className="mx-auto flex max-w-md items-stretch justify-around">
         {ITENS.map((item) => {
           const Icon = item.icon;
-          const ativo = item.end ? location.pathname === item.to : location.pathname.startsWith(item.to);
-          const mostrarBadge = item.to === '/motorista/lojinha' && carrinho.quantidadeTotal > 0;
+          const ativo = item.end
+            ? location.pathname === item.to
+            : item.to === '/motorista/mais'
+              ? ROTAS_MAIS.some((prefix) => location.pathname.startsWith(prefix))
+              : location.pathname.startsWith(item.to);
+          const mostrarBadge = item.to === '/motorista/mais' && carrinho.quantidadeTotal > 0;
           return (
             <NavLink
               key={item.to}

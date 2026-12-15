@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import { formatMoeda, formatDataSimples } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import { Secao, Pill, SkeletonPortal, ErroPortal, VazioPortal } from '@/features/motorista-app/components/ui';
+import { ZeVoltDica } from '@/features/motorista-app/components/ZeVoltGuia';
 import { useMinhasCobrancas } from '@/features/motorista-app/hooks/useMotoristaApp';
 import {
   statusDaCobranca,
@@ -71,21 +72,43 @@ export function MeusPagamentosPage() {
   if (isError) return <ErroPortal onRetry={() => refetch()} />;
 
   const temCobrancas = (data ?? []).length > 0;
+  const vencidasCount = (data ?? []).filter((l) => statusDaCobranca(l) === 'vencido').length;
+
+  const dicaPagamento =
+    vencidasCount > 0
+      ? `Você tem ${vencidasCount} cobrança(s) vencida(s). Toque no item abaixo para conferir os detalhes e regularizar rapidinho.`
+      : proxima
+        ? `Sua próxima semanal de ${formatMoeda(proxima.valor)} vence em ${formatDataSimples(proxima.data_prevista)}. Toque no card abaixo para abrir.`
+        : 'Tudo em dia por aqui! Nenhuma cobrança em aberto no momento.';
 
   return (
     <div className="space-y-4">
-      <h1 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">Pagamentos</h1>
+      <h1 className="text-xl font-extrabold text-[#0F1D33] dark:text-white">Pagamentos</h1>
+
+      <ZeVoltDica
+        titulo="Zé Volt · Financeiro RodaVolt"
+        mensagem={dicaPagamento}
+        tom={vencidasCount > 0 ? 'ambar' : proxima ? 'azul' : 'verde'}
+        acaoLabel="Ver meu contrato"
+        acaoTo="/motorista/contrato"
+      />
 
       {/* Próxima cobrança em destaque */}
       <Secao titulo="Próxima cobrança">
         {proxima ? (
-          <div className="flex items-end justify-between gap-3">
+          <Link
+            to={`/motorista/pagamentos/${proxima.id}`}
+            className="flex items-center justify-between gap-3 rounded-xl transition hover:opacity-85"
+          >
             <div>
-              <p className="text-2xl font-bold text-neutral-900 dark:text-neutral-100">{formatMoeda(proxima.valor)}</p>
-              <p className="mt-1 text-xs text-neutral-500">Vence em {formatDataSimples(proxima.data_prevista)}</p>
+              <p className="text-2xl font-extrabold tabular-nums text-neutral-900 dark:text-white">{formatMoeda(proxima.valor)}</p>
+              <p className="mt-1 text-xs text-neutral-500">Vence em {formatDataSimples(proxima.data_prevista)} · toque para ver detalhes</p>
             </div>
-            <Pill tom={TOM_STATUS[statusDaCobranca(proxima)]}>{STATUS_COBRANCA_LABEL[statusDaCobranca(proxima)]}</Pill>
-          </div>
+            <div className="flex items-center gap-2">
+              <Pill tom={TOM_STATUS[statusDaCobranca(proxima)]}>{STATUS_COBRANCA_LABEL[statusDaCobranca(proxima)]}</Pill>
+              <ChevronRight className="h-4 w-4 text-neutral-400" aria-hidden />
+            </div>
+          </Link>
         ) : (
           <p className="text-sm text-neutral-500">Nenhuma cobrança em aberto.</p>
         )}

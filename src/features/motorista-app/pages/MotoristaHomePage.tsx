@@ -1,11 +1,11 @@
-import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
-  BellRing,
   Car,
   CheckCircle2,
   ChevronRight,
+  Circle,
   ClipboardCheck,
   FileSignature,
   FileText,
@@ -24,14 +24,16 @@ import { useCurrentUsuario } from '@/shared/hooks/useCurrentUsuario';
 import { formatMoeda, formatDataSimples } from '@/shared/lib/format';
 import { VEICULO_STATUS_LABEL } from '@/features/frota/types';
 import { Secao, Pill, SkeletonPortal, ErroPortal } from '../components/ui';
+import { ZeVoltBoasVindasModal, ZeVoltGuiaHero } from '../components/ZeVoltGuia';
+import { jaViuBoasVindas, marcarBoasVindasVistas } from '../lib/zeVoltStorage';
 import { useMeuContrato } from '../hooks/useMeuContrato';
 import { useMinhasCobrancas, useMinhasVistorias, useMeusChamados, useMeusDocumentos } from '../hooks/useMotoristaApp';
 import { useMinhaMeta } from '../hooks/useMinhaMeta';
 import { useLocalizacaoApp } from '../lib/localizacaoContext';
-import { formatBRL } from '../lib/metas';
+import { useCarrinho } from '../lib/carrinho';
 import { situacaoFinanceira } from '../lib/statusCobranca';
 
-type LembreteReal = {
+type AvisoUrgente = {
   id: string;
   tom: 'vermelho' | 'ambar' | 'azul';
   titulo: string;
@@ -41,192 +43,210 @@ type LembreteReal = {
   icon: LucideIcon;
 };
 
-function Atalho({ to, icon: Icon, label, sublabel }: { to: string; icon: LucideIcon; label: string; sublabel: string }) {
+function AcaoRapida({
+  to,
+  icon: Icon,
+  label,
+  sublabel,
+  destaque = false,
+}: {
+  to: string;
+  icon: LucideIcon;
+  label: string;
+  sublabel: string;
+  destaque?: boolean;
+}) {
   return (
     <Link
       to={to}
-      className="rv-card-surface rv-kpi-surface flex min-h-22 flex-col items-start justify-between rounded-2xl border border-[#DFECFF] bg-white p-3.5 transition-all hover:-translate-y-0.5"
+      className="rv-card-surface rv-kpi-surface flex min-h-20 flex-col items-start justify-between rounded-2xl border border-[#DFECFF] bg-white p-3.5 transition-all hover:-translate-y-0.5 hover:border-brand-300"
     >
-      <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF3FF] text-brand-600">
-        <Icon className="h-4.5 w-4.5" />
+      <span
+        className={
+          destaque
+            ? 'inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm dark:bg-[#00D4FF] dark:text-[#041226]'
+            : 'inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF3FF] text-brand-600'
+        }
+      >
+        <Icon className="h-4.5 w-4.5" aria-hidden />
       </span>
       <div className="mt-2.5">
-        <p className="text-sm font-bold text-[#0F1D33]">{label}</p>
-        <p className="text-[11px] text-[#5B7290]">{sublabel}</p>
+        <p className="text-sm font-bold leading-tight text-[#0F1D33]">{label}</p>
+        <p className="mt-0.5 text-[11px] text-[#5B7290]">{sublabel}</p>
       </div>
     </Link>
   );
 }
 
-function CardHojeNaRua() {
-  const meta = useMinhaMeta();
-  const d = meta.derivado;
-  const temDadosMeta = !meta.carregando && !meta.erro && d != null && !d.indisponivel;
-  const pctBarra = temDadosMeta ? Math.max(0, Math.min(100, d.progressoLiquidoHoje)) : 0;
-
+function AtalhoCompacto({
+  to,
+  icon: Icon,
+  label,
+  badge,
+}: {
+  to: string;
+  icon: LucideIcon;
+  label: string;
+  badge?: number;
+}) {
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-sky-400/35 bg-gradient-to-br from-[#050E20] via-[#0B2246] to-[#1352A8] p-4 text-white shadow-[0_12px_32px_rgba(6,24,58,0.45)]">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-[#00D4FF]/20 blur-2xl"
-      />
-      <div className="relative flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-sky-200">
-          <Zap className="h-3.5 w-3.5 fill-[#00D4FF] text-[#00D4FF]" aria-hidden />
-          Painel Financeiro · Hoje
-        </span>
-        {temDadosMeta && (
-          <span className="rounded-full border border-sky-300/30 bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-cyan-200">
-            {d.statusLiquidoHoje === 'atingida' || d.statusLiquidoHoje === 'superada'
-              ? 'Meta batida ⚡'
-              : d.statusLiquidoHoje === 'abaixo'
-                ? `${pctBarra}% da meta`
-                : 'Pronto pra rodar'}
-          </span>
-        )}
-      </div>
-
-      {temDadosMeta ? (
-        <div className="relative mt-3.5">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-sky-200/80">Meta líquida hoje</p>
-              <p className="text-2xl font-extrabold tabular-nums text-white">{formatBRL(d.metaLiquidaHoje)}</p>
-            </div>
-            <div className="text-right">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-sky-200/80">Lucro feito hoje</p>
-              <p className="text-2xl font-extrabold tabular-nums text-[#00E5FF]">
-                {d.liquidoHoje != null ? formatBRL(d.liquidoHoje) : 'R$ 0,00'}
-              </p>
-            </div>
-          </div>
-
-          <div
-            className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/15"
-            role="img"
-            aria-label={`${pctBarra}% da meta líquida de hoje`}
-          >
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-[#2389FF] to-[#00E5FF] shadow-[0_0_12px_rgba(0,229,255,0.65)] transition-all"
-              style={{ width: `${pctBarra}%` }}
-            />
-          </div>
-
-          <p className="mt-2 text-xs text-sky-100/90">
-            {d.faltaLiquidaHoje > 0
-              ? `Faltam ${formatBRL(d.faltaLiquidaHoje)} líquidos para bater sua meta de hoje.`
-              : 'Parabéns! Meta líquida de hoje garantida no bolso.'}
-          </p>
-        </div>
-      ) : (
-        <p className="relative mt-2.5 text-sm leading-relaxed text-sky-100/90">
-          Configure sua meta diária, avalie corridas pelo R$/km e acompanhe seu lucro líquido real já descontando aluguel e recarga.
-        </p>
-      )}
-
-      <div className="relative mt-4 grid grid-cols-2 gap-2.5">
-        <Link
-          to="/motorista/centro-controle"
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-[#071A38] shadow-sm transition hover:bg-sky-50"
-        >
-          <Gauge className="h-4 w-4 text-brand-600" aria-hidden />
-          Abrir Copiloto
-        </Link>
-        <Link
-          to="/motorista/meta"
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-cyan-300/40 bg-white/10 px-3 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20"
-        >
-          <Target className="h-4 w-4 text-[#00E5FF]" aria-hidden />
-          Lançar ganho
-        </Link>
-      </div>
-    </section>
-  );
-}
-
-function CardGpsTempoReal() {
-  const loc = useLocalizacaoApp();
-  if (!loc.contratoId) return null;
-
-  const ativo = loc.estadoConsentimento === 'COMPARTILHADA';
-
-  return (
-    <Secao
-      titulo="Localização em tempo real"
-      acao={
-        ativo ? (
-          <Pill tom="verde">● Conectado ao painel</Pill>
-        ) : loc.estadoConsentimento === 'PERMISSAO_NEGADA' ? (
-          <Pill tom="vermelho">● Permissão negada</Pill>
-        ) : (
-          <Pill tom="neutro">● Desativado</Pill>
-        )
-      }
+    <Link
+      to={to}
+      className="rv-card-surface flex items-center gap-2.5 rounded-2xl border border-[#DFECFF] bg-white px-3.5 py-3 transition hover:border-brand-300"
     >
-      {ativo ? (
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-[#526680]">
-              GPS ativo para suporte 24h e mapa da frota RodaVolt.
-              {loc.accuracy != null && ` Precisão ≈ ${Math.round(loc.accuracy)} m.`}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2 pt-1">
-            <button
-              type="button"
-              onClick={loc.atualizarAgora}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#CFE3FF] bg-[#F5F9FF] px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-[#EAF3FF]"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loc.carregando ? 'animate-spin' : ''}`} />
-              Atualizar posição
-            </button>
-            <button
-              type="button"
-              onClick={loc.desativar}
-              className="text-xs font-medium text-[#647B99] underline hover:text-red-500"
-            >
-              Pausar GPS
-            </button>
-          </div>
-        </div>
+      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FF] text-brand-600">
+        <Icon className="h-4 w-4" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1 truncate text-xs font-bold text-[#0F1D33]">{label}</span>
+      {badge != null && badge > 0 ? (
+        <span className="rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold text-white">{badge}</span>
       ) : (
-        <div className="space-y-2.5">
-          <p className="text-xs leading-relaxed text-[#526680]">
-            Autorize o GPS no celular para compartilhar sua localização em tempo real com a central RodaVolt durante o trabalho (segurança, socorro rápido e telemetria da frota).
-          </p>
-          <button
-            type="button"
-            onClick={loc.ativar}
-            disabled={!loc.suportado || loc.carregando}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-50"
-          >
-            <Radio className="h-4 w-4" />
-            {loc.carregando ? 'Conectando GPS…' : 'Ativar localização ao vivo'}
-          </button>
-        </div>
+        <ChevronRight className="h-4 w-4 shrink-0 text-[#7A92B0]" aria-hidden />
       )}
-    </Secao>
+    </Link>
   );
 }
 
 export function MotoristaHomePage() {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { data: usuario } = useCurrentUsuario();
   const contratoResult = useMeuContrato();
   const cobrancas = useMinhasCobrancas();
   const vistorias = useMinhasVistorias();
   const chamados = useMeusChamados();
   const documentos = useMeusDocumentos();
+  const meta = useMinhaMeta();
+  const loc = useLocalizacaoApp();
+  const carrinho = useCarrinho();
+
+  const [tourAberto, setTourAberto] = useState(false);
 
   const primeiroNome = usuario?.nome_completo?.split(' ')[0];
-  const saudacao = primeiroNome ? `Olá, ${primeiroNome}` : 'Olá, Motorista';
+  const tourParam = searchParams.get('tour') === '1';
+
+  useEffect(() => {
+    if (!usuario?.id) return;
+    if (tourParam || !jaViuBoasVindas(usuario.id)) {
+      setTourAberto(true);
+    }
+  }, [usuario?.id, tourParam]);
+
+  const fecharTour = () => {
+    marcarBoasVindasVistas(usuario?.id);
+    setTourAberto(false);
+    if (tourParam) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('tour');
+      setSearchParams(next, { replace: true });
+    }
+  };
 
   const contrato = !contratoResult.isLoading && !contratoResult.isError ? contratoResult.contratoAtivo : null;
   const lancamentos = useMemo(() => cobrancas.data ?? [], [cobrancas.data]);
   const situacao = useMemo(() => situacaoFinanceira(lancamentos), [lancamentos]);
 
-  // Lembretes inteligentes 100% derivados de dados reais do Supabase (conversando com o Admin!)
-  const lembretes = useMemo<LembreteReal[]>(() => {
-    const lista: LembreteReal[] = [];
+  const dMeta = meta.derivado;
+  const temDadosMeta = !meta.carregando && !meta.erro && dMeta != null && !dMeta.indisponivel;
+  const precisaOnboardingMeta = Boolean(temDadosMeta && dMeta?.precisaOnboarding);
+
+  const diasSemVistoria = useMemo(() => {
+    const listaVist = vistorias.data ?? [];
+    const ultimaVist = listaVist[0];
+    if (!ultimaVist) return null;
+    return Math.floor((Date.now() - new Date(ultimaVist.criado_em).getTime()) / (1000 * 60 * 60 * 24));
+  }, [vistorias.data]);
+
+  const vistoriaEmDia = !contrato || (diasSemVistoria !== null && diasSemVistoria < 30);
+  const docsEmDia = documentos.isLoading || (documentos.data ?? []).length > 0;
+  const gpsAtivo = loc.estadoConsentimento === 'COMPARTILHADA';
+
+  // Checklist inteligente dos 4 pilares que o motorista precisa manter em ordem
+  const itensChecklist = useMemo(() => {
+    const lista: {
+      id: string;
+      concluido: boolean;
+      titulo: string;
+      subtitulo: string;
+      to?: string;
+      tipoGps?: boolean;
+    }[] = [
+      {
+        id: 'meta',
+        concluido: temDadosMeta && !precisaOnboardingMeta,
+        titulo: 'Meta diária configurada',
+        subtitulo:
+          temDadosMeta && !precisaOnboardingMeta
+            ? 'Seu alvo líquido e custos do mês já estão ativos.'
+            : 'Configure em 2 minutos para saber quanto faturar hoje.',
+        to: '/motorista/meta',
+      },
+    ];
+
+    if (loc.contratoId) {
+      lista.push({
+        id: 'gps',
+        concluido: gpsAtivo,
+        titulo: gpsAtivo ? 'GPS de apoio 24h ativo' : 'Ativar GPS de apoio 24h',
+        subtitulo: gpsAtivo
+          ? loc.accuracy != null
+            ? `Conectado à central (precisão ≈ ${Math.round(loc.accuracy)} m).`
+            : 'Conectado em tempo real com a central RodaVolt.'
+          : 'Compartilhe sua localização ao sair para rodar com suporte rápido.',
+        tipoGps: true,
+      });
+    }
+
+    lista.push({
+      id: 'pagamentos',
+      concluido: situacao.emDia,
+      titulo: situacao.emDia ? 'Pagamentos em dia' : `${situacao.vencidas} cobrança(s) em atraso`,
+      subtitulo: situacao.emDia
+        ? situacao.proxima
+          ? `Próxima semanal em ${formatDataSimples(situacao.proxima.data_prevista)}.`
+          : 'Nenhuma pendência financeira em aberto.'
+        : 'Regularize sua semanal para manter o contrato ativo.',
+      to: '/motorista/pagamentos',
+    });
+
+    lista.push({
+      id: 'vistoria-docs',
+      concluido: vistoriaEmDia && docsEmDia,
+      titulo:
+        vistoriaEmDia && docsEmDia
+          ? 'Vistoria e documentos em ordem'
+          : !vistoriaEmDia
+            ? diasSemVistoria === null
+              ? 'Fazer vistoria inicial do carro'
+              : `Atualizar vistoria (${diasSemVistoria} dias)`
+            : 'Conferir documentos no app',
+      subtitulo:
+        vistoriaEmDia && docsEmDia
+          ? 'Prontuário do veículo e CNH registrados.'
+          : !vistoriaEmDia
+            ? 'Envie as fotos 360º pelo celular — vai direto pro prontuário.'
+            : 'Mantenha CNH e comprovantes atualizados.',
+      to: !vistoriaEmDia ? '/motorista/vistorias/nova' : '/motorista/documentos',
+    });
+
+    return lista;
+  }, [
+    temDadosMeta,
+    precisaOnboardingMeta,
+    loc.contratoId,
+    loc.accuracy,
+    gpsAtivo,
+    situacao,
+    vistoriaEmDia,
+    docsEmDia,
+    diasSemVistoria,
+  ]);
+
+  const concluidosCount = itensChecklist.filter((i) => i.concluido).length;
+
+  // Avisos urgentes derivados de dados reais (sem poluir quando não há nada urgente)
+  const avisosUrgentes = useMemo<AvisoUrgente[]>(() => {
+    const lista: AvisoUrgente[] = [];
     const agoraMs = Date.now();
 
     if (situacao.vencidas > 0) {
@@ -234,18 +254,20 @@ export function MotoristaHomePage() {
         id: 'cobranca-vencida',
         tom: 'vermelho',
         titulo: `${situacao.vencidas} cobrança(s) em atraso`,
-        detalhe: 'Regularize sua semanal para manter o contrato e benefícios ativos.',
+        detalhe: 'Toque para regularizar sua semanal e manter os benefícios ativos.',
         to: '/motorista/pagamentos',
         acao: 'Ver cobranças',
         icon: AlertTriangle,
       });
     } else if (situacao.proxima) {
-      const diasAteVenc = Math.ceil((new Date(`${situacao.proxima.data_prevista}T23:59:59`).getTime() - agoraMs) / (1000 * 60 * 60 * 24));
+      const diasAteVenc = Math.ceil(
+        (new Date(`${situacao.proxima.data_prevista}T23:59:59`).getTime() - agoraMs) / (1000 * 60 * 60 * 24),
+      );
       if (diasAteVenc <= 3) {
         lista.push({
           id: 'cobranca-proxima',
           tom: 'ambar',
-          titulo: `Aluguel de ${formatMoeda(situacao.proxima.valor)} vence em ${diasAteVenc <= 0 ? 'hoje' : `${diasAteVenc} dia(s)`}`,
+          titulo: `Semanal de ${formatMoeda(situacao.proxima.valor)} vence ${diasAteVenc <= 0 ? 'hoje' : `em ${diasAteVenc} dia(s)`}`,
           detalhe: `Vencimento em ${formatDataSimples(situacao.proxima.data_prevista)}.`,
           to: '/motorista/pagamentos',
           acao: 'Abrir pagamento',
@@ -255,24 +277,6 @@ export function MotoristaHomePage() {
     }
 
     if (contrato) {
-      const listaVist = vistorias.data ?? [];
-      const ultimaVist = listaVist[0];
-      const diasSemVistoria = ultimaVist
-        ? Math.floor((agoraMs - new Date(ultimaVist.criado_em).getTime()) / (1000 * 60 * 60 * 24))
-        : null;
-      if (diasSemVistoria === null || diasSemVistoria >= 30) {
-        lista.push({
-          id: 'vistoria-recomendada',
-          tom: 'azul',
-          titulo: diasSemVistoria === null ? 'Faça sua vistoria inicial do carro' : `Última vistoria há ${diasSemVistoria} dias`,
-          detalhe: 'Envie as fotos pelo app — elas vão direto para o prontuário do seu veículo na RodaVolt.',
-          to: '/motorista/vistorias/nova',
-          acao: 'Fazer vistoria',
-          icon: ClipboardCheck,
-        });
-      }
-
-      // Lembrete de revisão preventiva a cada 10.000 km
       const kmAtual = contrato.veiculo.quilometragem ?? 0;
       const proximaRevisaoKm = Math.ceil((kmAtual + 1) / 10000) * 10000;
       const faltaRevisaoKm = proximaRevisaoKm - kmAtual;
@@ -281,7 +285,7 @@ export function MotoristaHomePage() {
           id: 'revisao-km',
           tom: 'ambar',
           titulo: `Revisão preventiva em ${faltaRevisaoKm.toLocaleString('pt-BR')} km`,
-          detalhe: `Agende a revisão de ${proximaRevisaoKm.toLocaleString('pt-BR')} km com a equipe RodaVolt (inclusa no plano).`,
+          detalhe: `Agende a revisão de ${proximaRevisaoKm.toLocaleString('pt-BR')} km (inclusa no plano).`,
           to: '/motorista/suporte',
           acao: 'Agendar suporte',
           icon: Wrench,
@@ -295,102 +299,194 @@ export function MotoristaHomePage() {
         id: 'chamados-abertos',
         tom: 'azul',
         titulo: `${chamadosAbertos.length} chamado(s) em andamento`,
-        detalhe: 'A equipe da RodaVolt acompanha sua solicitação em tempo real.',
+        detalhe: 'A equipe RodaVolt está acompanhando sua solicitação.',
         to: '/motorista/suporte',
         acao: 'Acompanhar',
         icon: LifeBuoy,
       });
     }
 
-    if ((documentos.data ?? []).length === 0 && !documentos.isLoading) {
-      lista.push({
-        id: 'docs-vazios',
-        tom: 'azul',
-        titulo: 'Mantenha seus documentos no app',
-        detalhe: 'Confira CNH e comprovantes salvos no seu perfil.',
-        to: '/motorista/documentos',
-        acao: 'Ver documentos',
-        icon: FileText,
-      });
-    }
-
     return lista;
-  }, [situacao, contrato, vistorias.data, chamados.data, documentos.data, documentos.isLoading]);
+  }, [situacao, contrato, chamados.data]);
 
   if (contratoResult.isLoading) return <SkeletonPortal />;
   if (contratoResult.isError) return <ErroPortal onRetry={() => window.location.reload()} />;
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <h1 className="text-lg font-extrabold tracking-tight text-[#0F1D33]">{saudacao} ⚡</h1>
-          <p className="text-xs text-[#5B7290]">Cockpit oficial do motorista RodaVolt</p>
+      <ZeVoltBoasVindasModal
+        aberto={tourAberto}
+        primeiroNome={primeiroNome}
+        onFechar={fecharTour}
+        onIrParaMeta={() => navigate('/motorista/meta')}
+        onIrParaCopiloto={() => navigate('/motorista/centro-controle?aba=corrida')}
+      />
+
+      {/* 1. Hero do Zé Volt Guia + Meta do Dia */}
+      <ZeVoltGuiaHero
+        primeiroNome={primeiroNome}
+        contratoAtivo={Boolean(contrato)}
+        contratoEmDia={situacao.emDia}
+        cobrancasVencidas={situacao.vencidas}
+        precisaOnboardingMeta={precisaOnboardingMeta}
+        temDadosMeta={temDadosMeta}
+        metaLiquidaHoje={dMeta?.metaLiquidaHoje ?? 0}
+        liquidoHoje={dMeta?.liquidoHoje ?? null}
+        faltaLiquidaHoje={dMeta?.faltaLiquidaHoje ?? 0}
+        progressoLiquidoHoje={dMeta?.progressoLiquidoHoje ?? 0}
+        statusLiquidoHoje={dMeta?.statusLiquidoHoje}
+        onAbrirTour={() => setTourAberto(true)}
+      />
+
+      {/* 2. Ações Rápidas do Turno (4 botões grandes polegar-friendly) */}
+      <section aria-label="Ações rápidas do turno" className="grid grid-cols-2 gap-2.5">
+        <AcaoRapida
+          to="/motorista/centro-controle?aba=corrida"
+          icon={Gauge}
+          label="Avaliar corrida"
+          sublabel="Semáforo R$/km e R$/h"
+          destaque
+        />
+        <AcaoRapida
+          to="/motorista/meta?aba=hoje"
+          icon={Target}
+          label="Lançar ganho"
+          sublabel="Fechamento de hoje"
+        />
+        <AcaoRapida
+          to="/motorista/meta?aba=hoje"
+          icon={Zap}
+          label="Registrar recarga"
+          sublabel="Custo e kWh do dia"
+        />
+        <AcaoRapida
+          to="/motorista/carro"
+          icon={Car}
+          label="Meu carro"
+          sublabel="Km, revisão e vistoria"
+        />
+      </section>
+
+      {/* 3. Avisos Urgentes (só aparece se houver algo exigindo atenção imediata) */}
+      {avisosUrgentes.length > 0 && (
+        <div className="space-y-2">
+          {avisosUrgentes.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.id}
+                to={item.to}
+                className="rv-card-surface flex items-start gap-3 rounded-2xl border border-[#DFECFF] bg-white p-3.5 transition hover:border-brand-400"
+              >
+                <span
+                  className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                    item.tom === 'vermelho'
+                      ? 'bg-red-50 text-red-600'
+                      : item.tom === 'ambar'
+                        ? 'bg-amber-50 text-amber-600'
+                        : 'bg-[#EAF3FF] text-brand-600'
+                  }`}
+                >
+                  <Icon className="h-4.5 w-4.5" aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-[#0F1D33]">{item.titulo}</p>
+                  <p className="mt-0.5 text-[11px] leading-snug text-[#5B7290]">{item.detalhe}</p>
+                  <span className="mt-1 inline-flex items-center gap-0.5 text-[11px] font-bold text-brand-600">
+                    {item.acao} <ChevronRight className="h-3 w-3" aria-hidden />
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
         </div>
-        {contrato && (
-          <Pill tom={situacao.emDia ? 'verde' : 'vermelho'}>
-            {situacao.emDia ? 'Contrato em dia' : `${situacao.vencidas} atraso(s)`}
-          </Pill>
-        )}
-      </div>
+      )}
 
-      {/* Hero Financeiro Hoje na Rua */}
-      <CardHojeNaRua />
-
-      {/* GPS em Tempo Real (alimenta o Mapa ao Vivo da Cidade no Admin) */}
-      <CardGpsTempoReal />
-
-      {/* Central de Lembretes Inteligentes */}
+      {/* 4. Checklist Inteligente — Tudo que o motorista precisa deixar em ordem */}
       <Secao
-        titulo="Lembretes e avisos"
+        titulo="Sua rotina organizada"
         acao={
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-600">
-            <BellRing className="h-3.5 w-3.5" />
-            {lembretes.length}
-          </span>
+          <Pill tom={concluidosCount === itensChecklist.length ? 'verde' : 'azul'}>
+            {concluidosCount}/{itensChecklist.length} em ordem
+          </Pill>
         }
       >
-        {lembretes.length === 0 ? (
-          <div className="flex items-center gap-2.5 rounded-xl bg-emerald-50/70 p-3 text-xs font-medium text-emerald-800">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-            <span>Tudo em dia! Aluguel, vistoria e veículo sem pendências no momento.</span>
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            {lembretes.map((item) => {
-              const Icon = item.icon;
+        <div className="divide-y divide-[#EDF4FF]">
+          {itensChecklist.map((item) => {
+            if (item.tipoGps) {
               return (
-                <Link
-                  key={item.id}
-                  to={item.to}
-                  className="flex items-start gap-3 rounded-xl border border-[#E1EEFF] bg-[#F8FBFF] p-3 transition hover:border-brand-400"
-                >
-                  <span
-                    className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                      item.tom === 'vermelho'
-                        ? 'bg-red-50 text-red-600'
-                        : item.tom === 'ambar'
-                          ? 'bg-amber-50 text-amber-600'
-                          : 'bg-[#EAF3FF] text-brand-600'
-                    }`}
-                  >
-                    <Icon className="h-4 w-4" />
+                <div key={item.id} className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <span className="mt-0.5 shrink-0">
+                    {item.concluido ? (
+                      <CheckCircle2 className="h-4.5 w-4.5 text-emerald-500" aria-hidden />
+                    ) : (
+                      <Radio className="h-4.5 w-4.5 text-brand-600" aria-hidden />
+                    )}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold text-[#0F1D33]">{item.titulo}</p>
-                    <p className="mt-0.5 text-[11px] leading-snug text-[#5B7290]">{item.detalhe}</p>
-                    <span className="mt-1 inline-flex items-center gap-0.5 text-[11px] font-bold text-brand-600">
-                      {item.acao} <ChevronRight className="h-3 w-3" />
-                    </span>
+                    <p className="mt-0.5 text-[11px] leading-snug text-[#5B7290]">{item.subtitulo}</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      {gpsAtivo ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={loc.atualizarAgora}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#CFE3FF] bg-[#F5F9FF] px-2.5 py-1 text-[11px] font-semibold text-brand-700"
+                          >
+                            <RefreshCw className={`h-3 w-3 ${loc.carregando ? 'animate-spin' : ''}`} />
+                            Atualizar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={loc.desativar}
+                            className="text-[11px] font-medium text-[#647B99] underline hover:text-red-500"
+                          >
+                            Pausar GPS
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={loc.ativar}
+                          disabled={!loc.suportado || loc.carregando}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-brand-700 disabled:opacity-50"
+                        >
+                          <Radio className="h-3 w-3" />
+                          {loc.carregando ? 'Conectando…' : 'Ativar agora'}
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </Link>
+                </div>
               );
-            })}
-          </div>
-        )}
+            }
+
+            return (
+              <Link
+                key={item.id}
+                to={item.to ?? '/motorista'}
+                className="flex items-start gap-3 py-2.5 transition first:pt-0 last:pb-0 hover:opacity-85"
+              >
+                <span className="mt-0.5 shrink-0">
+                  {item.concluido ? (
+                    <CheckCircle2 className="h-4.5 w-4.5 text-emerald-500" aria-hidden />
+                  ) : (
+                    <Circle className="h-4.5 w-4.5 text-amber-500" aria-hidden />
+                  )}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-[#0F1D33]">{item.titulo}</p>
+                  <p className="mt-0.5 text-[11px] leading-snug text-[#5B7290]">{item.subtitulo}</p>
+                </div>
+                <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-[#7A92B0]" aria-hidden />
+              </Link>
+            );
+          })}
+        </div>
       </Secao>
 
-      {/* Card Meu Elétrico + Próxima Cobrança */}
+      {/* 5. Meu Veículo Elétrico */}
       {contrato ? (
         <Secao
           titulo="Meu veículo elétrico"
@@ -411,7 +507,7 @@ export function MotoristaHomePage() {
               </p>
             </div>
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FF] text-brand-600">
-              <Car className="h-5 w-5" />
+              <Car className="h-5 w-5" aria-hidden />
             </span>
           </div>
 
@@ -422,38 +518,48 @@ export function MotoristaHomePage() {
             </div>
           )}
 
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="mt-3 grid grid-cols-3 gap-2">
             <Link
               to="/motorista/carro"
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#CFE3FF] bg-[#F5F9FF] text-xs font-bold text-brand-700 hover:bg-[#EAF3FF]"
+              className="inline-flex h-9 items-center justify-center rounded-xl border border-[#CFE3FF] bg-[#F5F9FF] text-[11px] font-bold text-brand-700 hover:bg-[#EAF3FF]"
             >
-              Detalhes do carro
+              Detalhes
+            </Link>
+            <Link
+              to="/motorista/vistorias/nova"
+              className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-[#CFE3FF] bg-[#F5F9FF] text-[11px] font-bold text-brand-700 hover:bg-[#EAF3FF]"
+            >
+              <ClipboardCheck className="h-3.5 w-3.5" aria-hidden />
+              Vistoria
             </Link>
             <Link
               to="/motorista/contrato"
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#CFE3FF] bg-[#F5F9FF] text-xs font-bold text-brand-700 hover:bg-[#EAF3FF]"
+              className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-[#CFE3FF] bg-[#F5F9FF] text-[11px] font-bold text-brand-700 hover:bg-[#EAF3FF]"
             >
-              <FileSignature className="h-3.5 w-3.5" />
-              Meu contrato
+              <FileSignature className="h-3.5 w-3.5" aria-hidden />
+              Contrato
             </Link>
           </div>
         </Secao>
       ) : (
         <Secao titulo="Vínculo operacional">
-          <p className="text-sm text-[#5B7290]">
-            Nenhum contrato ativo vinculado ainda. Assim que seu veículo elétrico for liberado pela RodaVolt, ele aparecerá aqui automaticamente.
+          <p className="text-xs leading-relaxed text-[#5B7290]">
+            Nenhum veículo elétrico vinculado ainda. Assim que a RodaVolt liberar seu carro, placa, km, vistorias e contrato aparecem aqui automaticamente.
           </p>
         </Secao>
       )}
 
-      {/* Grade Completa de Atalhos do Motorista */}
-      <div className="grid grid-cols-2 gap-3">
-        <Atalho to="/motorista/pagamentos" icon={Wallet} label="Pagamentos" sublabel="Semanais e histórico" />
-        <Atalho to="/motorista/vistorias" icon={ClipboardCheck} label="Vistorias" sublabel="Fotos e check-in 360º" />
-        <Atalho to="/motorista/contrato" icon={FileSignature} label="Contrato" sublabel="PDF e termos oficiais" />
-        <Atalho to="/motorista/documentos" icon={FileText} label="Documentos" sublabel="CNH e comprovantes" />
-        <Atalho to="/motorista/lojinha" icon={ShoppingBag} label="Lojinha" sublabel="Acessórios e cabos EV" />
-        <Atalho to="/motorista/suporte" icon={LifeBuoy} label="Suporte 24h" sublabel="Chamados direto c/ equipe" />
+      {/* 6. Outros Serviços Compactos */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <AtalhoCompacto to="/motorista/contrato" icon={FileSignature} label="Contrato" />
+        <AtalhoCompacto to="/motorista/documentos" icon={FileText} label="Documentos" />
+        <AtalhoCompacto
+          to="/motorista/lojinha"
+          icon={ShoppingBag}
+          label="Lojinha EV"
+          badge={carrinho.quantidadeTotal}
+        />
+        <AtalhoCompacto to="/motorista/suporte" icon={LifeBuoy} label="Suporte 24h" />
       </div>
     </div>
   );
