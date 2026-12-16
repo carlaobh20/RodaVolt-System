@@ -71,12 +71,19 @@ export type ResultadoInvestidorTerceiros = {
   lucroAnualMedioComCdi: number;
   rentabAnualSemCdiPct: number | null;
   rentabAnualComCdiPct: number | null;
+  rentabMensalSemCdiPct: number | null;
+  rentabMensalComCdiPct: number | null;
+  cashOnCashMensalPct: number | null;
   pctDoCdiSemCdi: number | null;
   pctDoCdiComCdi: number | null;
   tirAnualPct: number | null;
+  tirMensalPct: number | null;
   paybackMeses: number | null;
   cdiTaxaLiquidaAaPct: number;
+  cdiTaxaLiquidaAmPct: number;
   cdiLucroMesmoCapital: number;
+  totalRepassesPuros: number;
+  jurosCdiSobreRepasses: number;
   diferencaVsCdiSemCdi: number;
   diferencaVsCdiComCdi: number;
   fechaParaInvestidor: boolean;
@@ -268,6 +275,13 @@ function calcRentabAnualComposta(capital: number, final: number, lucro: number, 
   return (lucro / capital / anos) * 100;
 }
 
+function toTaxaMensalPct(taxaAaPct: number | null): number | null {
+  if (taxaAaPct === null || !Number.isFinite(taxaAaPct)) return null;
+  const base = 1 + taxaAaPct / 100;
+  if (base <= 0) return taxaAaPct / 12;
+  return (Math.pow(base, 1 / 12) - 1) * 100;
+}
+
 function calcularCore(
   p: PremissasCapitalTerceiros,
   incluirSerie = false
@@ -356,6 +370,12 @@ function calcularCore(
   const lucroAnualMedioComCdi = lucroTotalComCdi / anos;
   const rentabAnualSemCdiPct = calcRentabAnualComposta(capitalInvestido, totalSemCdi, lucroTotalSemCdi, anos);
   const rentabAnualComCdiPct = calcRentabAnualComposta(capitalInvestido, patrimonioComCdi, lucroTotalComCdi, anos);
+  const rentabMensalSemCdiPct = toTaxaMensalPct(rentabAnualSemCdiPct);
+  const rentabMensalComCdiPct = toTaxaMensalPct(rentabAnualComCdiPct);
+  const cashOnCashMensalPct = capitalInvestido > 0 ? (sobraLiquidaMensal / capitalInvestido) * 100 : null;
+  const cdiTaxaLiquidaAmPct = rCdiMes * 100;
+  const totalRepassesPuros = adesao + caixaAcumuladoInv;
+  const jurosCdiSobreRepasses = caixaInvComCdi - totalRepassesPuros;
   const pctDoCdiSemCdi =
     cdiTaxaLiquidaAaPct > 0.01 && rentabAnualSemCdiPct !== null
       ? (rentabAnualSemCdiPct / cdiTaxaLiquidaAaPct) * 100
@@ -368,6 +388,7 @@ function calcularCore(
   const cfs = [-capitalDoBolso, ...fluxosInvestidor];
   cfs[cfs.length - 1] += valorFinalAtivo;
   const tirAnualPct = calcularTirAnualPct(cfs);
+  const tirMensalPct = toTaxaMensalPct(tirAnualPct);
 
   let paybackMeses: number | null = null;
   let acumPb = adesao;
@@ -492,12 +513,19 @@ function calcularCore(
       lucroAnualMedioComCdi,
       rentabAnualSemCdiPct,
       rentabAnualComCdiPct,
+      rentabMensalSemCdiPct,
+      rentabMensalComCdiPct,
+      cashOnCashMensalPct,
       pctDoCdiSemCdi,
       pctDoCdiComCdi,
       tirAnualPct,
+      tirMensalPct,
       paybackMeses,
       cdiTaxaLiquidaAaPct,
+      cdiTaxaLiquidaAmPct,
       cdiLucroMesmoCapital,
+      totalRepassesPuros,
+      jurosCdiSobreRepasses,
       diferencaVsCdiSemCdi,
       diferencaVsCdiComCdi,
       fechaParaInvestidor,
