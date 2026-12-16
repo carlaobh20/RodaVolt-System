@@ -17,6 +17,7 @@ import {
   Plus,
   Search,
   ShoppingBag,
+  Target,
   UserCog,
   Users,
   Wallet,
@@ -61,6 +62,7 @@ const PRIMARY_NAV: NavItem[] = [
   },
   { to: '/eletroposto', label: 'Eletroposto (Piloto)', icon: PlugZap, matchPrefixes: ['/eletroposto'] },
   { to: '/investidor', label: 'Investidor', icon: Landmark, ownerOnly: true, matchPrefixes: ['/investidor'] },
+  { to: '/plano-de-acao', label: 'Plano de Ação', icon: Target, ownerOnly: true, matchPrefixes: ['/plano-de-acao'] },
   { to: '/estrategia', label: 'Estratégia', icon: Compass, ownerOnly: true, matchPrefixes: ['/estrategia'] },
 ];
 
@@ -89,6 +91,7 @@ function tituloDaRota(pathname: string): string {
   if (pathname.startsWith('/contratos') || pathname.startsWith('/juridico')) return 'Contratos e Jurídico';
   if (pathname.startsWith('/financeiro')) return 'Financeiro';
   if (pathname.startsWith('/investidor')) return 'Painel do Investidor';
+  if (pathname.startsWith('/plano-de-acao')) return 'Plano de Ação';
   if (pathname.startsWith('/estrategia')) return 'Estratégia e Simulações';
   if (pathname.startsWith('/dashboard')) return 'Saúde e Patrimônio';
   if (pathname.startsWith('/atendimento')) return 'Atendimento Motorista';

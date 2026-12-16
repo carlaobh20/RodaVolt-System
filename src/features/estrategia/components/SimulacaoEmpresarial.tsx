@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Loader2, Target } from 'lucide-react';
 import { useCurrentUsuario } from '@/shared/hooks/useCurrentUsuario';
+import { toast } from '@/shared/components/ui/toast';
+import { usePlanoDeAcao } from '@/features/plano-acao/hooks/usePlanoDeAcao';
+import { converterSimulacaoParaPlanoDeAcao } from '@/features/plano-acao/intelligence/planoDeAcao';
 import { PainelDePremissas } from './PainelDePremissas';
 import { VisaoExecutivaCard } from './VisaoExecutivaCard';
 import { AquisicaoInicialAlerta } from './AquisicaoInicialAlerta';
@@ -126,10 +130,12 @@ function extrairInput(c: Record<string, unknown>): CenarioSimulacaoInput {
 // sozinha no banco alguns segundos depois de parar de digitar (autosave debounced, não a cada
 // tecla).
 export function SimulacaoEmpresarial() {
+  const navigate = useNavigate();
   const { data: usuario } = useCurrentUsuario();
   const { data: cenarios, isLoading: carregandoCenarios } = useCenarios();
   const criar = useCriarCenario(usuario?.empresa_id ?? undefined, usuario?.id);
   const atualizar = useAtualizarCenario();
+  const { plano: planoAtual, salvarPlano, isSaving: salvandoPlano } = usePlanoDeAcao();
 
   const [input, setInput] = useState<CenarioSimulacaoInput>(CENARIO_PADRAO);
   const [opcoesAvancadas, setOpcoesAvancadas] = useState<OpcoesAvancadasSimulacao>(() => lerOpcoesLocais());
@@ -264,18 +270,42 @@ export function SimulacaoEmpresarial() {
     );
   }
 
+  async function definirComoPlanoDeAcao() {
+    const novoPlano = converterSimulacaoParaPlanoDeAcao(input, opcoesAvancadas, planoAtual.ajustesManuais);
+    try {
+      await salvarPlano(novoPlano);
+      toast.success('Simulação definida como Plano de Ação oficial!');
+    } catch {
+      toast.success('Plano de Ação salvo localmente.');
+    }
+    navigate('/plano-de-acao');
+  }
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-end gap-1.5 text-xs text-neutral-400">
-        {status === 'salvando' ? (
-          <>
-            <Loader2 className="h-3 w-3 animate-spin" /> Salvando…
-          </>
-        ) : status === 'salvo' ? (
-          <>
-            <CheckCircle2 className="h-3 w-3 text-emerald-500" /> Salvo
-          </>
-        ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          disabled={salvandoPlano}
+          onClick={definirComoPlanoDeAcao}
+          className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-500 disabled:opacity-60"
+        >
+          {salvandoPlano ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Target className="h-3.5 w-3.5" />}
+          Definir esta simulação como Plano de Ação
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+
+        <div className="flex items-center gap-1.5 text-xs text-neutral-400">
+          {status === 'salvando' ? (
+            <>
+              <Loader2 className="h-3 w-3 animate-spin" /> Salvando…
+            </>
+          ) : status === 'salvo' ? (
+            <>
+              <CheckCircle2 className="h-3 w-3 text-emerald-500" /> Salvo
+            </>
+          ) : null}
+        </div>
       </div>
 
       {/* Margem de Segurança da Operação — fica ACIMA das premissas de propósito (missão

@@ -59,7 +59,7 @@ export type PoliticasEmpresa = {
   meta_margem_liquida_pct: number | null;
   meta_crescimento_anual_pct: number | null;
 
-  outras_politicas: Record<string, number>;
+  outras_politicas: Record<string, unknown>;
 
   atualizado_por: string | null;
   criado_em: string;
@@ -106,6 +106,7 @@ export type PoliticasEmpresaInput = Partial<Record<CampoPoliticaTipado, number |
   missao?: string | null;
   visao?: string | null;
   linhas_de_negocio_futuras?: LinhaDeNegocioFutura[];
+  outras_politicas?: Record<string, unknown>;
 };
 
 // Épico 3 — Simulação Empresarial (evolução pedida em cima da Timeline de Crescimento).
