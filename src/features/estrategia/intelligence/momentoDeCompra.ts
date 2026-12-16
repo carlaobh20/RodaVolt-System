@@ -90,13 +90,18 @@ function simularOpcaoMesAMes(
   const depreciacaoAm = cenario.depreciacao_am_pct / 100;
   const depreciacaoContabilMensal = (custoTotalPorVeiculo * 0.2) / 12;
   const taxaInvestAm = Math.pow(1 + cenario.taxa_juros_investimento_aa_pct / 100, 1 / 12) - 1;
+  const fatorCustoDono =
+    opcoes.modeloOperacao === 'assinatura'
+      ? 1 - Math.min(100, Math.max(0, opcoes.rachaCustosAssinaturaPct ?? 50)) / 100
+      : 1;
   const custoOpPorVeiculo =
-    cenario.seguro_mensal_por_veiculo +
-    cenario.ipva_anual_por_veiculo / 12 +
-    cenario.rastreador_mensal_por_veiculo +
-    cenario.lavagem_mensal_por_veiculo +
-    cenario.manutencao_mensal_por_veiculo +
-    cenario.licenciamento_anual_por_veiculo / 12;
+    (cenario.seguro_mensal_por_veiculo +
+      cenario.ipva_anual_por_veiculo / 12 +
+      cenario.rastreador_mensal_por_veiculo +
+      cenario.lavagem_mensal_por_veiculo +
+      cenario.manutencao_mensal_por_veiculo +
+      cenario.licenciamento_anual_por_veiculo / 12) *
+    fatorCustoDono;
 
   let caixa = cenario.capital_disponivel - cenario.custo_abertura_empresa;
   const veiculos: VeiculoSim[] = [];

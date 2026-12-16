@@ -26,6 +26,7 @@ import type { CenarioSimulacaoInput } from '../types';
 
 export type RegimeTributario = 'faturamento' | 'lucro_real';
 export type ModoCompraFutura = 'mesmo_inicial' | 'financiado' | 'avista';
+export type ModeloOperacaoFrota = 'aluguel' | 'assinatura';
 
 export type OpcoesAvancadasSimulacao = {
   /** 'faturamento' = Simples Anexo III / Lucro Presumido sem ISS (alíquota sobre receita bruta + rendimento financeiro).
@@ -45,6 +46,16 @@ export type OpcoesAvancadasSimulacao = {
   usarGatilhoCaixaNovaCompra?: boolean;
   /** Piso de caixa que dispara a compra de +1 veículo (sempre respeitando também desembolso + reserva mínima). */
   gatilhoCaixaNovaCompra?: number;
+  /** Modelo de operação da frota: 'aluguel' tradicional (carro fica na locadora) ou 'assinatura' (racha custos, adesão, opção final e transferência ao motorista). */
+  modeloOperacao?: ModeloOperacaoFrota;
+  /** % dos custos diretos do veículo (seguro, IPVA, rastreador, lavagem, manutenção, licenciamento) pagos pelo motorista na Assinatura (ex.: 50 = racha 50/50). */
+  rachaCustosAssinaturaPct?: number;
+  /** Entrada / taxa de adesão paga pelo motorista na assinatura de cada veículo (R$). */
+  entradaAdesaoAssinatura?: number;
+  /** Prazo do contrato de assinatura em meses (ex.: 24, 36, 48) após o qual o carro é transferido ao motorista. */
+  prazoContratoAssinaturaMeses?: number;
+  /** Valor de venda / opção final pago pelo motorista ao transferir o carro no fim do contrato (R$). */
+  valorFinalAssinatura?: number;
 };
 
 /** Preset realista para locadora de veículos elétricos no Paraná em 2026 — Lucro Presumido sem ISS (11,33%):
@@ -154,6 +165,35 @@ export const PRESET_MISTO_2AV_2FIN_PR: Partial<CenarioSimulacaoInput> = {
   veiculos_iniciais: 4,
 };
 
+/** Preset Plano Assinatura 36m (R$ 1.700/sem · Racha 50% de custos · transferência ao motorista no mês 36). */
+export const PRESET_ASSINATURA_36M_PR: Partial<CenarioSimulacaoInput> = {
+  capital_disponivel: 65000,
+  veiculos_iniciais: 1,
+  forma_aquisicao: 'financiado',
+  valor_entrada_por_veiculo: 45000,
+  valor_financiado_por_veiculo: 105000,
+  taxa_juros_am_pct: 1.85,
+  prazo_financiamento_meses: 36,
+  aluguel_esperado_semanal_por_veiculo: 1700,
+  ocupacao_esperada_pct: 95,
+  inadimplencia_esperada_pct: 3,
+  seguro_mensal_por_veiculo: 680,
+  ipva_anual_por_veiculo: 1500,
+  rastreador_mensal_por_veiculo: 79,
+  lavagem_mensal_por_veiculo: 100,
+  manutencao_mensal_por_veiculo: 450,
+  depreciacao_am_pct: 1.5,
+  licenciamento_anual_por_veiculo: 95,
+  reinvestir_lucro: true,
+  objetivo_veiculos: 10,
+  prazo_desejado_meses: 36,
+  reserva_de_seguranca: 10000,
+  taxa_juros_investimento_aa_pct: 11.69,
+  custo_abertura_empresa: 1500,
+  contador_mensal: 400,
+  taxa_ir_pct: 4.0,
+};
+
 export type DespesaBreakdown = {
   parcelas: number;
   seguro: number;
@@ -258,6 +298,30 @@ export type MesSimulado = {
    * responde uma pergunta diferente. null quando não há capital próprio investido ainda (mesmo
    * padrão dos outros percentuais desta lista). */
   patrimonioSobreCapitalInvestidoPct: number | null;
+  /** Entradas extras do modelo Assinatura no mês (adesões de novos contratos + valores finais de venda/transferência). */
+  entradasAssinaturaMensal: number;
+  /** Quantidade de veículos que encerraram o contrato de assinatura e foram transferidos ao motorista neste mês. */
+  veiculosTransferidosNoMes: number;
+};
+
+export type RentabilidadeHorizonte = {
+  capitalInicialTotal: number;
+  capitalProprioEmpregado: number;
+  patrimonioFinalTotal: number;
+  ganhoPatrimonialTotal: number;
+  horizonteMeses: number;
+  /** Rentabilidade anual composta (% a.a., CAGR) sobre o capital total colocado (capital_disponivel) no horizonte completo. */
+  rentabilidadeAnualCompostaPct: number | null;
+  /** Rentabilidade anual simples média (% a.a.) sobre o capital total colocado no horizonte completo. */
+  rentabilidadeAnualSimplesPct: number | null;
+  /** Ritmo anualizado do 1º mês operacional sobre o capital próprio investido: (lucroMes1 / capitalInvestidoMes1) * 12 * 100. */
+  retornoAnualizadoMes1Pct: number | null;
+  cdiReferenciaAaPct: number;
+  patrimonioFinalCdi: number;
+  diferencaVsCdi: number;
+  pctDoCdi: number | null;
+  veiculosTransferidosTotal: number;
+  entradasExtrasAssinaturaTotal: number;
 };
 
 /** Fase 4.1 (2026-08-13) — movido de AmortizacaoCard.tsx (Prioridade 7 da missão "copiloto
@@ -301,6 +365,7 @@ export type SimulacaoResultado = {
   frotaFinal: number;
   aquisicaoInicial: AquisicaoInicial;
   payback: PaybackResultado;
+  rentabilidade: RentabilidadeHorizonte;
 };
 
 /** Fase 4.1 (2026-08-13, movida de AmortizacaoCard.tsx) — compara duas taxas anualizadas, não
@@ -322,6 +387,10 @@ export function calcularComparacaoAmortizarVsComprar(
   const receitaMensalPorVeiculo = aluguelMensalPorVeiculo * ocupacao * (1 - inadimplencia);
   const regime = opcoes.regimeTributario ?? 'faturamento';
   const custoAtivacao = Math.max(0, opcoes.custoAtivacaoPorVeiculo ?? 0);
+  const fatorCustoDono =
+    opcoes.modeloOperacao === 'assinatura'
+      ? 1 - Math.min(100, Math.max(0, opcoes.rachaCustosAssinaturaPct ?? 50)) / 100
+      : 1;
   const impostoPorVeiculo = regime === 'faturamento' ? receitaMensalPorVeiculo * (cenario.taxa_ir_pct / 100) : 0;
   const receitaLiquidaPorVeiculo =
     receitaMensalPorVeiculo -
@@ -331,7 +400,8 @@ export function calcularComparacaoAmortizarVsComprar(
       cenario.rastreador_mensal_por_veiculo +
       cenario.lavagem_mensal_por_veiculo +
       cenario.manutencao_mensal_por_veiculo +
-      cenario.licenciamento_anual_por_veiculo / 12);
+      cenario.licenciamento_anual_por_veiculo / 12) *
+      fatorCustoDono;
   const custoTotalPorVeiculo = cenario.valor_entrada_por_veiculo + cenario.valor_financiado_por_veiculo + custoAtivacao;
   const depreciacaoAnualPorVeiculo =
     (cenario.valor_entrada_por_veiculo + cenario.valor_financiado_por_veiculo) *
@@ -409,6 +479,7 @@ type VeiculoSimulado = {
   valorOriginal: number;
   saldoDevedor: number;
   parcela: number;
+  transferido: boolean;
 };
 
 // Exportada (Fase 3) — o motor de "Momento Ideal de Comprar" (momentoDeCompra.ts) precisa da
@@ -469,6 +540,14 @@ export function simularCrescimentoEmpresarial(
 ): SimulacaoResultado {
   const regimeTributario: RegimeTributario = opcoes.regimeTributario ?? 'faturamento';
   const custoAtivacao = Math.max(0, opcoes.custoAtivacaoPorVeiculo ?? 0);
+  const modeloOperacao: ModeloOperacaoFrota = opcoes.modeloOperacao === 'assinatura' ? 'assinatura' : 'aluguel';
+  const isAssinatura = modeloOperacao === 'assinatura';
+  const rachaMotoristaPct = isAssinatura ? Math.min(100, Math.max(0, opcoes.rachaCustosAssinaturaPct ?? 50)) : 0;
+  const fatorCustoDono = 1 - rachaMotoristaPct / 100;
+  const entradaAdesao = isAssinatura ? Math.max(0, opcoes.entradaAdesaoAssinatura ?? 0) : 0;
+  const prazoAssinaturaMeses = Math.max(1, Math.round(opcoes.prazoContratoAssinaturaMeses ?? 36));
+  const valorFinalPorCarro = isAssinatura ? Math.max(0, opcoes.valorFinalAssinatura ?? 0) : 0;
+
   const custoTotalPorVeiculo = cenario.valor_entrada_por_veiculo + cenario.valor_financiado_por_veiculo;
   const desembolsoAvista = custoTotalPorVeiculo + custoAtivacao;
   const entradaFinanciado =
@@ -480,6 +559,8 @@ export function simularCrescimentoEmpresarial(
       ? cenario.valor_financiado_por_veiculo
       : Math.max(0, custoTotalPorVeiculo - entradaFinanciado);
   const desembolsoFinanciado = entradaFinanciado + custoAtivacao;
+  const desembolsoLiquidoAvista = Math.max(0, desembolsoAvista - entradaAdesao);
+  const desembolsoLiquidoFinanciado = Math.max(0, desembolsoFinanciado - entradaAdesao);
   const parcelaFinanciado = calcularParcela(
     valorFinanciadoPorCarro,
     cenario.taxa_juros_am_pct,
@@ -502,12 +583,14 @@ export function simularCrescimentoEmpresarial(
   let capitalInicialNaoEmpregado = Math.max(0, cenario.capital_disponivel - aberturaAplicada);
   let capitalInvestidoAcumulado = Math.min(aberturaAplicada, Math.max(0, cenario.capital_disponivel));
   let lucroAcumulado = 0;
+  let lucroRetiradoAcumulado = 0;
   let amortizacaoExtraAcumulada = 0;
   let jurosInvestimentoAcumulado = 0;
   let irAcumulado = 0;
   const comprasPorMes = new Map<number, number>();
   const comprasAvistaPorMes = new Map<number, number>();
   const comprasFinanciadasPorMes = new Map<number, number>();
+  const adesoesPorMes = new Map<number, number>();
 
   function comprarVeiculo(mes: number, modalidade: 'avista' | 'financiado') {
     const desembolso = modalidade === 'avista' ? desembolsoAvista : desembolsoFinanciado;
@@ -519,8 +602,13 @@ export function simularCrescimentoEmpresarial(
       valorOriginal: custoTotalPorVeiculo,
       saldoDevedor,
       parcela,
+      transferido: false,
     });
     caixaDisponivel -= desembolso;
+    if (isAssinatura && entradaAdesao > 0) {
+      caixaDisponivel += entradaAdesao;
+      adesoesPorMes.set(mes, (adesoesPorMes.get(mes) ?? 0) + entradaAdesao);
+    }
     const parcelaDoBolso = Math.min(desembolso, capitalInicialNaoEmpregado);
     capitalInicialNaoEmpregado -= parcelaDoBolso;
     capitalInvestidoAcumulado += parcelaDoBolso;
@@ -552,8 +640,8 @@ export function simularCrescimentoEmpresarial(
   let capitalNecessarioBloqueio: number | null = null;
   let capitalFaltanteBloqueio = 0;
   for (const mod of filaInicialLimitada) {
-    const desemb = mod === 'avista' ? desembolsoAvista : desembolsoFinanciado;
-    const custoMinimoItem = desemb + cenario.reserva_de_seguranca;
+    const desembLiquido = mod === 'avista' ? desembolsoLiquidoAvista : desembolsoLiquidoFinanciado;
+    const custoMinimoItem = desembLiquido + cenario.reserva_de_seguranca;
     if (caixaDisponivel < custoMinimoItem) {
       capitalNecessarioBloqueio = custoMinimoItem;
       capitalFaltanteBloqueio = Math.max(0, custoMinimoItem - caixaDisponivel);
@@ -579,7 +667,8 @@ export function simularCrescimentoEmpresarial(
           ? 'financiado'
           : modalidadeInicialPadrao;
   const desembolsoFuturo = modalidadeFutura === 'avista' ? desembolsoAvista : desembolsoFinanciado;
-  const minimoSegurancaFuturo = desembolsoFuturo + cenario.reserva_de_seguranca;
+  const desembolsoLiquidoFuturo = modalidadeFutura === 'avista' ? desembolsoLiquidoAvista : desembolsoLiquidoFinanciado;
+  const minimoSegurancaFuturo = desembolsoLiquidoFuturo + cenario.reserva_de_seguranca;
   const gatilhoAtivo = Boolean(opcoes.usarGatilhoCaixaNovaCompra && (opcoes.gatilhoCaixaNovaCompra ?? 0) > 0);
   const pisoParaComprarProximo = gatilhoAtivo
     ? Math.max(opcoes.gatilhoCaixaNovaCompra ?? 0, minimoSegurancaFuturo)
@@ -599,6 +688,7 @@ export function simularCrescimentoEmpresarial(
       const valorTotalFrota0 = frota0 * custoTotalPorVeiculo;
       const saldoDevedorTotal0 = veiculos.reduce((acc, v) => acc + v.saldoDevedor, 0);
       const patrimonioLiquido0 = valorTotalFrota0 - saldoDevedorTotal0;
+      const adesaoMes0 = adesoesPorMes.get(0) ?? 0;
       const zeroBreakdown: DespesaBreakdown = {
         parcelas: 0,
         seguro: 0,
@@ -619,7 +709,7 @@ export function simularCrescimentoEmpresarial(
         saldoDevedorTotal: saldoDevedorTotal0,
         patrimonioLiquido: patrimonioLiquido0,
         capitalInvestidoAcumulado,
-        receitaMensal: 0,
+        receitaMensal: adesaoMes0,
         despesaMensal: 0,
         despesaBreakdown: zeroBreakdown,
         lucroMensal: 0,
@@ -648,14 +738,18 @@ export function simularCrescimentoEmpresarial(
         amortizacaoTotalMensal: 0,
         patrimonioSobreCapitalInvestidoPct:
           capitalInvestidoAcumulado > 0 ? (patrimonioLiquido0 / capitalInvestidoAcumulado) * 100 : null,
+        entradasAssinaturaMensal: adesaoMes0,
+        veiculosTransferidosNoMes: 0,
       });
       continue;
     }
 
+    const veiculosAtivosNoMes = veiculos.filter((v) => !v.transferido);
+
     let parcelasDoMes = 0;
     let amortizacaoProgramadaDoMes = 0;
     let jurosFinanciamentoDoMes = 0;
-    for (const v of veiculos) {
+    for (const v of veiculosAtivosNoMes) {
       if (v.saldoDevedor <= 0) continue;
       const juros = v.saldoDevedor * (cenario.taxa_juros_am_pct / 100);
       const amortizacaoDaParcela = Math.min(v.parcela - juros, v.saldoDevedor);
@@ -666,32 +760,32 @@ export function simularCrescimentoEmpresarial(
       jurosFinanciamentoDoMes += parcelaCobrada - amortizacaoDaParcela;
     }
 
-    const frota = veiculos.length;
-    const frotaAvista = veiculos.filter((v) => v.modalidade === 'avista').length;
+    const frota = veiculosAtivosNoMes.length;
+    const frotaAvista = veiculosAtivosNoMes.filter((v) => v.modalidade === 'avista').length;
     const frotaFinanciada = frota - frotaAvista;
-    const receitaMensal = frota * aluguelMensalPorVeiculo * ocupacao * (1 - inadimplencia);
+    const receitaAluguelMensal = frota * aluguelMensalPorVeiculo * ocupacao * (1 - inadimplencia);
     const despesaBreakdown: DespesaBreakdown = {
       parcelas: parcelasDoMes,
-      seguro: frota * cenario.seguro_mensal_por_veiculo,
-      ipva: frota * ipvaMensalPorVeiculo,
-      rastreador: frota * cenario.rastreador_mensal_por_veiculo,
-      lavagem: frota * cenario.lavagem_mensal_por_veiculo,
-      manutencao: frota * cenario.manutencao_mensal_por_veiculo,
-      licenciamento: frota * licenciamentoMensalPorVeiculo,
+      seguro: frota * cenario.seguro_mensal_por_veiculo * fatorCustoDono,
+      ipva: frota * ipvaMensalPorVeiculo * fatorCustoDono,
+      rastreador: frota * cenario.rastreador_mensal_por_veiculo * fatorCustoDono,
+      lavagem: frota * cenario.lavagem_mensal_por_veiculo * fatorCustoDono,
+      manutencao: frota * cenario.manutencao_mensal_por_veiculo * fatorCustoDono,
+      licenciamento: frota * licenciamentoMensalPorVeiculo * fatorCustoDono,
       administrativo: cenario.contador_mensal,
     };
     const despesaMensal = Object.values(despesaBreakdown).reduce((a, b) => a + b, 0);
     const despesaSemParcelaMensal = despesaMensal - despesaBreakdown.parcelas;
-    const lucroOperacionalMensal = receitaMensal - despesaMensal;
+    const lucroOperacionalMensal = receitaAluguelMensal - despesaMensal;
 
     const caixaAntesDoMes = caixaDisponivel;
 
     const jurosInvestimentoMensal = caixaAntesDoMes > 0 ? caixaAntesDoMes * taxaJurosInvestimentoAm : 0;
     jurosInvestimentoAcumulado += jurosInvestimentoMensal;
 
-    // Depreciação econômica real dos veículos que operaram neste mês (antes de eventual compra ao fim do mês)
+    // Depreciação econômica real dos veículos que operaram neste mês (antes de eventual compra ou transferência ao fim do mês)
     let depreciacaoMensal = 0;
-    for (const v of veiculos) {
+    for (const v of veiculosAtivosNoMes) {
       const mesesAntes = Math.max(0, mes - 1 - v.mesCompra);
       const valorInicioMes = v.valorOriginal * Math.pow(1 - depreciacaoAm, mesesAntes);
       depreciacaoMensal += valorInicioMes * depreciacaoAm;
@@ -704,33 +798,30 @@ export function simularCrescimentoEmpresarial(
     let irMensal = 0;
     if (cenario.taxa_ir_pct > 0) {
       if (regimeTributario === 'faturamento') {
-        irMensal = Math.max(0, receitaMensal + jurosInvestimentoMensal) * (cenario.taxa_ir_pct / 100);
+        irMensal = Math.max(0, receitaAluguelMensal + jurosInvestimentoMensal) * (cenario.taxa_ir_pct / 100);
       } else {
         const depreciacaoContabilDoMes = frota * depreciacaoContabilMensalPorVeiculo;
         const baseLucroReal =
-          receitaMensal + jurosInvestimentoMensal - despesaSemParcelaMensal - jurosFinanciamentoDoMes - depreciacaoContabilDoMes;
+          receitaAluguelMensal + jurosInvestimentoMensal - despesaSemParcelaMensal - jurosFinanciamentoDoMes - depreciacaoContabilDoMes;
         irMensal = Math.max(0, baseLucroReal) * (cenario.taxa_ir_pct / 100);
       }
     }
     irAcumulado += irMensal;
 
     const lucroAntesDeIR = lucroOperacionalMensal + jurosInvestimentoMensal;
-    const lucroMensal = lucroAntesDeIR - irMensal;
-    const lucroEconomicoMensal =
-      receitaMensal + jurosInvestimentoMensal - despesaSemParcelaMensal - jurosFinanciamentoDoMes - depreciacaoMensal - irMensal;
-    lucroAcumulado += lucroMensal;
+    const lucroOperacionalPuro = lucroAntesDeIR - irMensal;
 
-    // Quando reinvestir_lucro = true, o resultado líquido (pós-IR) entra no caixa.
+    // Quando reinvestir_lucro = true, o resultado líquido operacional (pós-IR) entra no caixa.
     // Quando reinvestir_lucro = false, o lucro positivo líquido (pós-IR) é distribuído ao dono (sem sangrar o caixa com IR);
-    // prejuízo líquido (lucroMensal < 0) SEMPRE sai do caixa da empresa.
+    // prejuízo líquido (lucroOperacionalPuro < 0) SEMPRE sai do caixa da empresa.
     if (cenario.reinvestir_lucro) {
-      caixaDisponivel += lucroMensal;
-    } else if (lucroMensal < 0) {
-      caixaDisponivel += lucroMensal;
+      caixaDisponivel += lucroOperacionalPuro;
+    } else if (lucroOperacionalPuro < 0) {
+      caixaDisponivel += lucroOperacionalPuro;
     }
 
     while (
-      veiculos.length < cenario.objetivo_veiculos &&
+      veiculos.filter((v) => !v.transferido).length < cenario.objetivo_veiculos &&
       custoTotalPorVeiculo > 0 &&
       desembolsoFuturo > 0 &&
       caixaDisponivel >= pisoParaComprarProximo
@@ -738,31 +829,71 @@ export function simularCrescimentoEmpresarial(
       comprarVeiculo(mes, modalidadeFutura);
     }
 
+    // Transferência de contratos de assinatura que fecham o prazo neste mês (após operarem o último mês).
+    const vencendoNesteMes = isAssinatura
+      ? veiculosAtivosNoMes.filter((v) => mes - v.mesCompra === prazoAssinaturaMeses)
+      : [];
+    let valorFinalRecebidoNoMes = 0;
+    let quitacaoTransferenciaNoMes = 0;
+    for (const v of vencendoNesteMes) {
+      if (valorFinalPorCarro > 0) {
+        valorFinalRecebidoNoMes += valorFinalPorCarro;
+        caixaDisponivel += valorFinalPorCarro;
+      }
+      if (v.saldoDevedor > 0) {
+        const quitacao = v.saldoDevedor;
+        v.saldoDevedor = 0;
+        caixaDisponivel -= quitacao;
+        quitacaoTransferenciaNoMes += quitacao;
+      }
+      v.transferido = true;
+    }
+
+    const entradasAssinaturaMensal = (adesoesPorMes.get(mes) ?? 0) + valorFinalRecebidoNoMes;
+    const receitaMensal = receitaAluguelMensal + entradasAssinaturaMensal;
+    const lucroMensal = lucroOperacionalPuro + entradasAssinaturaMensal;
+    const lucroEconomicoMensal =
+      receitaAluguelMensal +
+      entradasAssinaturaMensal +
+      jurosInvestimentoMensal -
+      despesaSemParcelaMensal -
+      jurosFinanciamentoDoMes -
+      depreciacaoMensal -
+      irMensal;
+    lucroAcumulado += lucroMensal;
+
     // Amortização extraordinária SEMPRE respeita o piso da reserva de segurança.
-    let amortizacaoExtraMensal = 0;
+    let amortizacaoExtraOperacional = 0;
     if (cenario.amortizacao_estrategia === 'sobra_do_mes' && !cenario.reinvestir_lucro) {
       // Quando o dono não acumula lucro no caixa, a sobra positiva do mês vai direto para abater
       // a dívida (antes de eventual retirada do que sobrar após quitar), sem drenar o caixa existente.
-      const sobraPositiva = Math.max(0, lucroMensal);
+      const sobraPositiva = Math.max(0, lucroOperacionalPuro);
       if (sobraPositiva > 0) {
-        amortizacaoExtraMensal = aplicarAmortizacaoExtra(veiculos, sobraPositiva);
+        amortizacaoExtraOperacional = aplicarAmortizacaoExtra(veiculos, sobraPositiva);
+      }
+      if (lucroOperacionalPuro > 0) {
+        lucroRetiradoAcumulado += Math.max(0, lucroOperacionalPuro - amortizacaoExtraOperacional);
       }
     } else {
+      if (!cenario.reinvestir_lucro && lucroOperacionalPuro > 0) {
+        lucroRetiradoAcumulado += lucroOperacionalPuro;
+      }
       const caixaAcimaReserva = Math.max(0, caixaDisponivel - cenario.reserva_de_seguranca);
       if (caixaAcimaReserva > 0) {
         let valorAlvo = calcularValorAmortizacaoExtra(cenario, mes, lucroMensal);
         if (valorAlvo === Infinity) {
-          valorAlvo = veiculos.length >= cenario.objetivo_veiculos ? caixaAcimaReserva : 0;
+          valorAlvo = veiculos.filter((v) => !v.transferido).length >= cenario.objetivo_veiculos ? caixaAcimaReserva : 0;
         }
         if (valorAlvo > 0) {
-          amortizacaoExtraMensal = aplicarAmortizacaoExtra(veiculos, Math.min(valorAlvo, caixaAcimaReserva));
-          caixaDisponivel -= amortizacaoExtraMensal;
+          amortizacaoExtraOperacional = aplicarAmortizacaoExtra(veiculos, Math.min(valorAlvo, caixaAcimaReserva));
+          caixaDisponivel -= amortizacaoExtraOperacional;
           if (Math.abs(caixaDisponivel - cenario.reserva_de_seguranca) < 1e-6) {
             caixaDisponivel = cenario.reserva_de_seguranca;
           }
         }
       }
     }
+    const amortizacaoExtraMensal = amortizacaoExtraOperacional + quitacaoTransferenciaNoMes;
     amortizacaoExtraAcumulada += amortizacaoExtraMensal;
 
     const fluxoLivreMensal = caixaDisponivel - caixaAntesDoMes;
@@ -770,6 +901,7 @@ export function simularCrescimentoEmpresarial(
     let valorTotalFrota = 0;
     let saldoDevedorTotal = 0;
     for (const v of veiculos) {
+      if (v.transferido) continue;
       const mesesDesdeCompra = mes - v.mesCompra;
       valorTotalFrota += v.valorOriginal * Math.pow(1 - depreciacaoAm, mesesDesdeCompra);
       saldoDevedorTotal += v.saldoDevedor;
@@ -821,6 +953,8 @@ export function simularCrescimentoEmpresarial(
       despesaSemParcelaMensal,
       amortizacaoTotalMensal,
       patrimonioSobreCapitalInvestidoPct,
+      entradasAssinaturaMensal,
+      veiculosTransferidosNoMes: vencendoNesteMes.length,
     });
 
     if (objetivoAlcancadoNoMes === null && frota >= cenario.objetivo_veiculos) {
@@ -841,11 +975,58 @@ export function simularCrescimentoEmpresarial(
     payback = mesRecuperado ? { estado: 'recuperado', mes: mesRecuperado.mes } : { estado: 'nao_recuperado' };
   }
 
+  const ultimo = meses[meses.length - 1];
+  const horizonteMeses = cenario.prazo_desejado_meses;
+  const anosHorizonte = horizonteMeses / 12;
+  const capitalInicialTotal = Math.max(0, cenario.capital_disponivel);
+  const patrimonioFinalTotal = (ultimo?.valorDaEmpresa ?? 0) + lucroRetiradoAcumulado;
+  const ganhoPatrimonialTotal = patrimonioFinalTotal - capitalInicialTotal;
+
+  let rentabilidadeAnualCompostaPct: number | null = null;
+  let rentabilidadeAnualSimplesPct: number | null = null;
+  if (capitalInicialTotal > 0 && anosHorizonte > 0) {
+    rentabilidadeAnualSimplesPct = ((ganhoPatrimonialTotal / capitalInicialTotal) / anosHorizonte) * 100;
+    if (patrimonioFinalTotal <= 0) {
+      rentabilidadeAnualCompostaPct = -100;
+    } else {
+      rentabilidadeAnualCompostaPct = (Math.pow(patrimonioFinalTotal / capitalInicialTotal, 1 / anosHorizonte) - 1) * 100;
+    }
+  }
+  const mes1 = meses[1];
+  const retornoAnualizadoMes1Pct =
+    mes1 && mes1.retornoMensalSobreCapitalPropioPct !== null ? mes1.retornoMensalSobreCapitalPropioPct * 12 : null;
+  const cdiReferenciaAaPct = Math.max(0, cenario.taxa_juros_investimento_aa_pct);
+  const patrimonioFinalCdi =
+    anosHorizonte > 0 ? capitalInicialTotal * Math.pow(1 + cdiReferenciaAaPct / 100, anosHorizonte) : capitalInicialTotal;
+  const diferencaVsCdi = patrimonioFinalTotal - patrimonioFinalCdi;
+  const pctDoCdi =
+    cdiReferenciaAaPct > 0 && rentabilidadeAnualCompostaPct !== null
+      ? (rentabilidadeAnualCompostaPct / cdiReferenciaAaPct) * 100
+      : null;
+
+  const rentabilidade: RentabilidadeHorizonte = {
+    capitalInicialTotal,
+    capitalProprioEmpregado: capitalInvestidoAcumulado,
+    patrimonioFinalTotal,
+    ganhoPatrimonialTotal,
+    horizonteMeses,
+    rentabilidadeAnualCompostaPct,
+    rentabilidadeAnualSimplesPct,
+    retornoAnualizadoMes1Pct,
+    cdiReferenciaAaPct,
+    patrimonioFinalCdi,
+    diferencaVsCdi,
+    pctDoCdi,
+    veiculosTransferidosTotal: veiculos.filter((v) => v.transferido).length,
+    entradasExtrasAssinaturaTotal: meses.reduce((acc, m) => acc + m.entradasAssinaturaMensal, 0),
+  };
+
   return {
     meses,
     objetivoAlcancadoNoMes,
-    frotaFinal: veiculos.length,
+    frotaFinal: veiculos.filter((v) => !v.transferido).length,
     aquisicaoInicial,
     payback,
+    rentabilidade,
   };
 }

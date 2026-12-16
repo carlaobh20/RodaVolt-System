@@ -6,7 +6,7 @@ import { Select } from '@/shared/components/ui/select';
 import { CurrencyInput } from '@/shared/components/ui/NumericInputs';
 import { formatMoeda } from '@/shared/lib/format';
 import { agruparFluxoPorAno, resumirFluxoPeriodo } from '../intelligence/fluxoAnual';
-import type { MesSimulado } from '../intelligence/simulacaoEmpresarial';
+import type { MesSimulado, ModeloOperacaoFrota, RentabilidadeHorizonte } from '../intelligence/simulacaoEmpresarial';
 import {
   ESTRATEGIAS_AMORTIZACAO,
   LABEL_ESTRATEGIA_AMORTIZACAO,
@@ -30,6 +30,8 @@ type LinhaFluxo = {
   mesNumero?: number;
   anoIndex?: number;
   frota?: number;
+  transferidos?: number;
+  entradasAssinatura?: number;
   destaque: boolean;
   ehHoje?: boolean;
   entrada: number | null;
@@ -54,7 +56,9 @@ function linhaMensal(m: MesSimulado): LinhaFluxo {
     rotulo: `Mês ${m.mes}`,
     mesNumero: m.mes,
     frota: m.frota,
-    destaque: m.comprasNoMes > 0,
+    transferidos: m.veiculosTransferidosNoMes,
+    entradasAssinatura: m.entradasAssinaturaMensal,
+    destaque: m.comprasNoMes > 0 || m.veiculosTransferidosNoMes > 0,
     entrada: m.receitaMensal,
     despesas: m.despesaSemParcelaMensal,
     custosComIr: m.despesaSemParcelaMensal + m.irMensal,
@@ -318,6 +322,8 @@ export function FluxoDetalhadoTable({
   amortizacaoValorManual,
   onChangeAmortizacao,
   temFinanciamento,
+  rentabilidade,
+  modeloOperacao,
 }: {
   meses: MesSimulado[];
   reservaMinima: number;
@@ -327,6 +333,8 @@ export function FluxoDetalhadoTable({
     patch: Partial<Pick<CenarioSimulacaoInput, 'amortizacao_estrategia' | 'amortizacao_valor_manual'>>
   ) => void;
   temFinanciamento?: boolean;
+  rentabilidade?: RentabilidadeHorizonte;
+  modeloOperacao?: ModeloOperacaoFrota;
 }) {
   const [visao, setVisao] = useState<'ano' | 'mes'>('ano');
   const [densidade, setDensidade] = useState<'resumo' | 'completo'>('resumo');
@@ -346,8 +354,10 @@ export function FluxoDetalhadoTable({
         rotulo: 'Hoje',
         ehHoje: true,
         frota: hoje.frota,
+        transferidos: 0,
+        entradasAssinatura: hoje.entradasAssinaturaMensal,
         destaque: false,
-        entrada: null,
+        entrada: hoje.entradasAssinaturaMensal > 0.005 ? hoje.entradasAssinaturaMensal : null,
         despesas: null,
         custosComIr: null,
         parcela: null,
@@ -371,6 +381,8 @@ export function FluxoDetalhadoTable({
         rotulo: a.rotulo,
         anoIndex: idx + 1,
         frota: a.frotaFinal,
+        transferidos: a.veiculosTransferidos,
+        entradasAssinatura: a.entradasAssinatura,
         destaque: false,
         entrada: a.entrada,
         despesas: a.despesas,
@@ -455,6 +467,11 @@ export function FluxoDetalhadoTable({
                   +{l.veiculos} {l.veiculos === 1 ? 'carro' : 'carros'}
                 </span>
               )}
+              {!ehTotal && !l.ehHoje && (l.transferidos ?? 0) > 0 && (
+                <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                  {l.transferidos} {l.transferidos === 1 ? 'entregue' : 'entregues'}
+                </span>
+              )}
               {l.ehHoje && (l.veiculos ?? 0) > 0 && (
                 <span className="rounded bg-slate-500/15 px-1.5 py-0.5 text-[10px] font-medium text-neutral-600 dark:text-slate-300">
                   {l.veiculos} inicial
@@ -532,7 +549,14 @@ export function FluxoDetalhadoTable({
     <Card className="overflow-hidden">
       <CardHeader className="flex flex-col gap-3 border-b border-neutral-100 pb-3 dark:border-sky-400/10 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle className="text-base">Fluxo detalhado</CardTitle>
+          <div className="flex flex-wrap items-center gap-2">
+            <CardTitle className="text-base">Fluxo detalhado</CardTitle>
+            {modeloOperacao === 'assinatura' && (
+              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                Plano Assinatura
+              </span>
+            )}
+          </div>
           <p className="mt-0.5 text-xs text-neutral-500 dark:text-slate-400">
             Enxergue exatamente o que entra de aluguel e quanto está amortizando da dívida.
           </p>
@@ -729,8 +753,14 @@ export function FluxoDetalhadoTable({
           </div>
 
           <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-3 dark:border-sky-400/15 dark:bg-[#081730]">
-            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-neutral-600 dark:text-slate-300">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-600 dark:text-slate-300">
               <span>Lucro Líquido Acumulado</span>
+              {rentabilidade?.rentabilidadeAnualCompostaPct !== null && rentabilidade?.rentabilidadeAnualCompostaPct !== undefined && (
+                <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+                  {rentabilidade.rentabilidadeAnualCompostaPct >= 0 ? '+' : ''}
+                  {rentabilidade.rentabilidadeAnualCompostaPct.toFixed(1).replace('.', ',')}% a.a.
+                </span>
+              )}
             </div>
             <p
               className={cn(
