@@ -88,6 +88,7 @@ const AcoesListPage = named(() => import('@/features/operacoes/pages/AcoesListPa
 const CentralAtendimentoPage = named(() => import('@/features/atendimento/pages/CentralAtendimentoPage'), 'CentralAtendimentoPage');
 const CentroDeEstrategiaPage = named(() => import('@/features/estrategia/pages/CentroDeEstrategiaPage'), 'CentroDeEstrategiaPage');
 const PainelInvestidorPage = named(() => import('@/features/investidor/pages/PainelInvestidorPage'), 'PainelInvestidorPage');
+const PlanoDeAcaoPage = named(() => import('@/features/plano-acao/pages/PlanoDeAcaoPage'), 'PlanoDeAcaoPage');
 const MapaTelemetriaPage = named(() => import('@/features/telemetria/pages/MapaTelemetriaPage'), 'MapaTelemetriaPage');
 const EletropostoPage = named(() => import('@/features/eletroposto/pages/EletropostoPage'), 'EletropostoPage');
 const UsuariosPage = named(() => import('@/features/auth/pages/UsuariosPage'), 'UsuariosPage');
@@ -188,6 +189,11 @@ export const router = createBrowserRouter([
                 path: 'investidor',
                 element: <RequireOwner />,
                 children: [{ index: true, element: <PainelInvestidorPage /> }],
+              },
+              {
+                path: 'plano-de-acao',
+                element: <RequireOwner />,
+                children: [{ index: true, element: <PlanoDeAcaoPage /> }],
               },
               {
                 path: 'estrategia',
