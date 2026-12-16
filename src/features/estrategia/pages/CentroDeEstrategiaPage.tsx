@@ -6,6 +6,7 @@ import { GrowthTimeline } from '../components/GrowthTimeline';
 import { RoadmapAutomatico } from '../components/RoadmapAutomatico';
 import { SimulacaoEmpresarial } from '../components/SimulacaoEmpresarial';
 import { SimuladorAluguelVsAssinatura } from '../components/SimuladorAluguelVsAssinatura';
+import { SimuladorCapitalTerceiros } from '../components/SimuladorCapitalTerceiros';
 import { ExpansaoDaFrota } from '../expansao/components/ExpansaoDaFrota';
 
 // Épico 3 — "Central de Decisão Empresarial" (reconstrução completa, 2026-08-09): deixou de ser
@@ -36,6 +37,7 @@ export function CentroDeEstrategiaPage() {
         items={[
           { value: 'simulacao', label: 'Simulador Financeiro', content: <SimulacaoEmpresarial /> },
           { value: 'assinatura', label: 'Aluguel vs. Assinatura', content: <SimuladorAluguelVsAssinatura /> },
+          { value: 'terceiros', label: 'Gestão de Terceiros', content: <SimuladorCapitalTerceiros /> },
           {
             value: 'master-plan',
             label: 'Plano de Crescimento',

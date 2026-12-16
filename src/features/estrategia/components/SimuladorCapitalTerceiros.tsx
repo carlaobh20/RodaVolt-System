@@ -1,0 +1,1258 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowDownRight,
+  ArrowUpRight,
+  Briefcase,
+  Building2,
+  Car,
+  CheckCircle2,
+  Handshake,
+  RotateCcw,
+  ShieldAlert,
+  SlidersHorizontal,
+  TrendingUp,
+  Users,
+} from 'lucide-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { Badge } from '@/shared/components/ui/badge';
+import { Button } from '@/shared/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card';
+import { Label } from '@/shared/components/ui/label';
+import { CurrencyInput, NumberInput } from '@/shared/components/ui/NumericInputs';
+import { formatMoeda } from '@/shared/lib/format';
+import {
+  calcularCapitalTerceiros,
+  PREMISSAS_PADRAO_TERCEIROS,
+  PRESETS_CAPITAL_TERCEIROS,
+  type ModalidadeOperacaoTerceiros,
+  type ModeloCobrancaGestao,
+  type PrazoTerceirosMeses,
+  type PremissasCapitalTerceiros,
+} from '../intelligence/capitalTerceiros';
+
+const STORAGE_KEY = 'rodavolt_simulador_capital_terceiros_v1';
+
+function carregarPremissasSalvas(): PremissasCapitalTerceiros {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return PREMISSAS_PADRAO_TERCEIROS;
+    const parsed = JSON.parse(raw) as Partial<PremissasCapitalTerceiros>;
+    return { ...PREMISSAS_PADRAO_TERCEIROS, ...parsed };
+  } catch {
+    return PREMISSAS_PADRAO_TERCEIROS;
+  }
+}
+
+function fmtMoedaSinal(v: number): string {
+  if (v > 0) return `+${formatMoeda(v)}`;
+  if (v < 0) return `-${formatMoeda(Math.abs(v))}`;
+  return formatMoeda(0);
+}
+
+function fmtPct(v: number | null, casas = 1): string {
+  if (v === null || !Number.isFinite(v)) return '—';
+  return `${v.toFixed(casas).replace('.', ',')}%`;
+}
+
+function CampoMoeda({
+  id,
+  label,
+  valor,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  valor: number;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <Label htmlFor={id} className="text-xs font-medium text-[#4A6282]">
+        {label}
+      </Label>
+      <div className="relative w-32 shrink-0">
+        <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-[#7A90AD]">R$</span>
+        <CurrencyInput
+          id={id}
+          className="h-8 pl-7 pr-2 text-right text-xs tabular-nums"
+          value={valor || 0}
+          onChange={onChange}
+        />
+      </div>
+    </div>
+  );
+}
+
+function CampoNumero({
+  id,
+  label,
+  valor,
+  sufixo,
+  integer = false,
+  min = 0,
+  max,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  valor: number;
+  sufixo?: string;
+  integer?: boolean;
+  min?: number;
+  max?: number;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <Label htmlFor={id} className="text-xs font-medium text-[#4A6282]">
+        {label}
+      </Label>
+      <div className="relative flex w-32 shrink-0 items-center">
+        <NumberInput
+          id={id}
+          integer={integer}
+          min={min}
+          max={max}
+          className={`h-8 text-right text-xs tabular-nums ${sufixo ? 'pr-8' : 'pr-2'}`}
+          value={Number.isFinite(valor) ? valor : 0}
+          onChange={onChange}
+        />
+        {sufixo && (
+          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-[#7A90AD]">
+            {sufixo}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function SimuladorCapitalTerceiros() {
+  const [premissas, setPremissas] = useState<PremissasCapitalTerceiros>(() => carregarPremissasSalvas());
+  const [presetAtivo, setPresetAtivo] = useState<string | null>('amigo-assinatura-135k');
+  const [modoComparacao, setModoComparacao] = useState<'reaplicando_cdi' | 'sem_reaplicar'>('reaplicando_cdi');
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(premissas));
+    } catch {
+      // ignora erro de privacidade
+    }
+  }, [premissas]);
+
+  const resultado = useMemo(() => calcularCapitalTerceiros(premissas), [premissas]);
+
+  function atualizar(patch: Partial<PremissasCapitalTerceiros>) {
+    setPresetAtivo(null);
+    setPremissas((prev) => ({ ...prev, ...patch }));
+  }
+
+  function aplicarPreset(id: string) {
+    const found = PRESETS_CAPITAL_TERCEIROS.find((x) => x.id === id);
+    if (!found) return;
+    setPresetAtivo(found.id);
+    setPremissas(found.premissas);
+  }
+
+  function mudarModalidade(mod: ModalidadeOperacaoTerceiros) {
+    atualizar({
+      modalidade: mod,
+      aluguelSemanal: mod === 'assinatura' ? 1700 : 1400,
+      efetividadePct: mod === 'assinatura' ? 97 : 86.4,
+      rachaDespesasMotoristaPct: mod === 'assinatura' ? 50 : 0,
+    });
+  }
+
+  function alternarCompra(forma: 'avista' | 'financiado') {
+    if (forma === 'avista') {
+      atualizar({ formaAquisicao: 'avista', valorEntrada: premissas.precoVeiculo });
+    } else {
+      const ent =
+        premissas.valorEntrada >= premissas.precoVeiculo || premissas.valorEntrada <= 0
+          ? Math.round(premissas.precoVeiculo * 0.3)
+          : premissas.valorEntrada;
+      atualizar({
+        formaAquisicao: 'financiado',
+        valorEntrada: ent,
+        prazoFinanciamentoMeses: premissas.horizonteMeses,
+      });
+    }
+  }
+
+  const usarReaplicado = modoComparacao === 'reaplicando_cdi';
+  const inv = resultado.investidor;
+  const rv = resultado.rodavolt;
+
+  const invLucro = usarReaplicado ? inv.lucroTotalComCdi : inv.lucroTotalSemCdi;
+  const invLucroAno = usarReaplicado ? inv.lucroAnualMedioComCdi : inv.lucroAnualMedioSemCdi;
+  const invRentabAa = usarReaplicado ? inv.rentabAnualComCdiPct : inv.rentabAnualSemCdiPct;
+  const invPctCdi = usarReaplicado ? inv.pctDoCdiComCdi : inv.pctDoCdiSemCdi;
+  const invVsCdi = usarReaplicado ? inv.diferencaVsCdiComCdi : inv.diferencaVsCdiSemCdi;
+  const invFinal = usarReaplicado ? inv.patrimonioComCdi : inv.totalSemCdi;
+
+  const taxaDescricao =
+    premissas.modeloCobranca === 'pct_receita'
+      ? `${premissas.taxaPctReceita}% da receita`
+      : premissas.modeloCobranca === 'pct_lucro'
+        ? `${premissas.taxaPctLucro}% do lucro op.`
+        : `${formatMoeda(premissas.taxaFixaMensalPorCarro)}/mês fixo`;
+
+  return (
+    <div className="space-y-6">
+      {/* 1. Cabeçalho, Escala de Carros de Terceiros e 5 Presets Prontos */}
+      <Card>
+        <CardContent className="space-y-4 pt-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-cyan-700 dark:text-cyan-300">
+                <Handshake className="h-3.5 w-3.5" />
+                Administração &amp; Rentabilidade sobre Capital de Terceiros (CAPEX R$ 0)
+              </p>
+              <h2 className="mt-0.5 text-base font-bold text-[#0F1D33]">
+                Simule gerir carros de amigos e investidores — os dois lados na ponta do lápis
+              </h2>
+              <p className="mt-0.5 text-xs text-[#5B7290]">
+                Seu amigo compra o carro (à vista ou financiado), a RodaVolt encontra o motorista (Assinatura ou Aluguel), administra tudo e cobra a taxa de gestão sem imobilizar capital próprio.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1 rounded-xl border border-[#DCEBFF] bg-[#F6FAFF] p-1 dark:border-sky-400/25 dark:bg-[#071327]">
+                <span className="px-2 text-[11px] font-semibold text-[#5B7290]">Frota de terceiros:</span>
+                {[1, 5, 10, 20, 30, 50].map((qtd) => (
+                  <button
+                    key={qtd}
+                    type="button"
+                    onClick={() => atualizar({ quantidadeCarros: qtd })}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                      premissas.quantidadeCarros === qtd
+                        ? 'bg-brand-600 text-white shadow-sm'
+                        : 'text-[#526680] hover:text-[#0F1D33] dark:text-sky-200/80 dark:hover:text-white'
+                    }`}
+                  >
+                    {qtd}
+                  </button>
+                ))}
+              </div>
+              <Button type="button" variant="secondary" size="sm" onClick={() => aplicarPreset('amigo-assinatura-135k')}>
+                <RotateCcw className="h-3.5 w-3.5" />
+                Resetar
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+            {PRESETS_CAPITAL_TERCEIROS.map((preset) => {
+              const ativo = presetAtivo === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => aplicarPreset(preset.id)}
+                  className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                    ativo
+                      ? 'border-brand-500 bg-[#EAF3FF] shadow-sm dark:border-[#00D4FF]/70 dark:bg-[#0E2447] dark:shadow-[0_0_16px_rgba(0,212,255,0.16)]'
+                      : 'border-[#E1EEFF] bg-[#F8FBFF] hover:border-brand-300 hover:bg-[#F0F7FF] dark:border-sky-400/20 dark:bg-[#081327] dark:hover:border-sky-400/45 dark:hover:bg-[#0D1E3B]'
+                  }`}
+                >
+                  <p className={`text-xs font-bold ${ativo ? 'text-brand-700 dark:text-[#38BDF8]' : 'text-[#0F1D33]'}`}>
+                    {preset.nome}
+                  </p>
+                  <p className="mt-0.5 text-[11px] leading-snug text-[#5B7290]">{preset.subtitulo}</p>
+                </button>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 2. HERO DUPLO — OS 2 LADOS DO NEGÓCIO (INVESTIDOR vs. RODAVOLT GESTORA) */}
+      <Card className="border-[#CFE3FF]">
+        <CardHeader className="flex flex-col gap-3 border-b border-[#EDF4FF] sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
+              Os 2 lados do negócio · {premissas.modalidade === 'assinatura' ? 'Plano Assinatura' : 'Aluguel Tradicional'} ({premissas.horizonteMeses}m) · Taxa {taxaDescricao}
+            </p>
+            <CardTitle className="mt-0.5 text-lg">
+              {rv.quantidadeCarros === 1
+                ? '1 carro de investidor (seu amigo) gerido pela RodaVolt'
+                : `${rv.quantidadeCarros} carros de terceiros sob gestão (${formatMoeda(rv.capitalTerceirosGeridoAum)} de frota sem CAPEX)`}
+            </CardTitle>
+          </div>
+
+          <div className="inline-flex shrink-0 rounded-xl border border-[#DCEBFF] bg-[#F6FAFF] p-1 text-xs dark:border-sky-400/25 dark:bg-[#071327]">
+            <button
+              type="button"
+              onClick={() => setModoComparacao('reaplicando_cdi')}
+              className={`rounded-lg px-3 py-1.5 font-semibold transition ${
+                usarReaplicado ? 'bg-brand-600 text-white shadow-sm' : 'text-[#526680] hover:text-[#0F1D33] dark:text-sky-200/80'
+              }`}
+            >
+              Comparação justa (sobras no CDI)
+            </button>
+            <button
+              type="button"
+              onClick={() => setModoComparacao('sem_reaplicar')}
+              className={`rounded-lg px-3 py-1.5 font-semibold transition ${
+                !usarReaplicado ? 'bg-brand-600 text-white shadow-sm' : 'text-[#526680] hover:text-[#0F1D33] dark:text-sky-200/80'
+              }`}
+            >
+              Dinheiro parado (0%/mês)
+            </button>
+          </div>
+        </CardHeader>
+
+        <CardContent className="space-y-5 pt-5">
+          {/* Banner de Veredito Ganha-Ganha */}
+          <div
+            className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 ${
+              resultado.veredito.status === 'ganha_ganha'
+                ? 'border-emerald-400/60 bg-emerald-50/70 dark:border-emerald-400/40 dark:bg-emerald-500/10'
+                : 'border-amber-400/60 bg-amber-50/70 dark:border-amber-400/40 dark:bg-amber-500/10'
+            }`}
+          >
+            <div className="flex items-start gap-2.5">
+              {resultado.veredito.status === 'ganha_ganha' ? (
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-300" />
+              ) : (
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-300" />
+              )}
+              <div>
+                <p
+                  className={`text-sm font-bold ${
+                    resultado.veredito.status === 'ganha_ganha'
+                      ? 'text-emerald-900 dark:text-emerald-200'
+                      : 'text-amber-900 dark:text-amber-200'
+                  }`}
+                >
+                  {resultado.veredito.titulo}
+                </p>
+                <p
+                  className={`mt-0.5 text-xs leading-relaxed ${
+                    resultado.veredito.status === 'ganha_ganha'
+                      ? 'text-emerald-800/90 dark:text-emerald-100/85'
+                      : 'text-amber-800/90 dark:text-amber-100/85'
+                  }`}
+                >
+                  {resultado.veredito.resumo}
+                </p>
+              </div>
+            </div>
+            <Badge variant={resultado.veredito.status === 'ganha_ganha' ? 'success' : 'warning'}>
+              {resultado.veredito.status === 'ganha_ganha' ? 'Ganha-Ganha' : 'Ajustar taxa / premissas'}
+            </Badge>
+          </div>
+
+          {/* Grid Duplo: Lado do Investidor (Amigo) vs. Lado da RodaVolt (Gestora) */}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            {/* LADO 1: INVESTIDOR / AMIGO */}
+            <div
+              className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border p-5 ${
+                inv.fechaParaInvestidor
+                  ? 'border-emerald-500/70 bg-white shadow-[0_6px_24px_rgba(16,185,129,0.12)] dark:border-emerald-400/60 dark:bg-[#09212E]'
+                  : 'border-amber-400/60 bg-[#FFFDF7] dark:border-amber-400/40 dark:bg-[#1B170C]'
+              }`}
+            >
+              <span
+                aria-hidden
+                className={`absolute inset-x-0 top-0 h-1 ${
+                  inv.fechaParaInvestidor
+                    ? 'bg-gradient-to-r from-emerald-500 via-emerald-300 to-emerald-500'
+                    : 'bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500'
+                }`}
+              />
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 text-sm font-extrabold text-[#0F1D33]">
+                    <Users className="h-4 w-4 text-emerald-500" />
+                    1. Lado do Investidor / Amigo (por 1 carro)
+                  </span>
+                  <Badge variant={inv.fechaParaInvestidor ? 'success' : 'warning'}>
+                    {invPctCdi !== null ? `${Math.round(invPctCdi)}% do CDI` : 'Abaixo do CDI'}
+                  </Badge>
+                </div>
+                <p className="mt-1 text-xs text-[#5B7290]">
+                  Tela pronta para mostrar ao amigo: ele coloca o capital, não gerencia nada e recebe o repasse líquido todo mês (CDI ref.:{' '}
+                  <strong>{fmtPct(inv.cdiTaxaLiquidaAaPct, 2)} a.a. líq.</strong>).
+                </p>
+
+                <div className="mt-4 space-y-2 border-t border-[#E1EEFF] pt-3 text-xs">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#526680]">
+                      Capital colocado pelo amigo ({premissas.formaAquisicao === 'avista' ? 'à vista' : 'entrada financ.'} + setup)
+                    </span>
+                    <strong className="tabular-nums text-[#0F1D33]">{formatMoeda(inv.capitalInvestido)}</strong>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#526680]">Receita efetiva do carro</span>
+                    <strong className="tabular-nums text-[#0F1D33]">{formatMoeda(inv.receitaEfetivaMensal)}/mês</strong>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#526680]">Taxa de administração paga à RodaVolt ({taxaDescricao})</span>
+                    <strong className="tabular-nums text-cyan-700 dark:text-cyan-300">
+                      -{formatMoeda(inv.taxaAdmMensal)}/mês
+                    </strong>
+                  </div>
+                  {inv.parcelaBancoMes1 > 0 && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#526680]">Parcela do banco ({premissas.prazoFinanciamentoMeses}×)</span>
+                      <strong className="tabular-nums text-amber-700 dark:text-amber-300">
+                        -{formatMoeda(inv.parcelaBancoMes1)}/mês
+                      </strong>
+                    </div>
+                  )}
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#526680]">Repasse líquido livre na conta do amigo</span>
+                    <strong
+                      className={`tabular-nums ${
+                        inv.sobraLiquidaMensal >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600'
+                      }`}
+                    >
+                      {fmtMoedaSinal(inv.sobraLiquidaMensal)}/mês
+                    </strong>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#526680]">Média de lucro por ano · Payback</span>
+                    <strong className="tabular-nums text-[#0F1D33]">
+                      {fmtMoedaSinal(invLucroAno)}/ano ·{' '}
+                      {inv.paybackMeses !== null ? `Mês ${inv.paybackMeses}` : `Mês ${premissas.horizonteMeses}`}
+                    </strong>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#526680]">Total no bolso do amigo no fim de {premissas.horizonteMeses}m</span>
+                    <strong className="tabular-nums text-sm text-[#0F1D33]">{formatMoeda(invFinal)}</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4 rounded-xl border border-[#E1EEFF] bg-[#F5F9FF] p-4 dark:border-sky-400/20 dark:bg-[#050D1E]">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-medium text-[#5B7290]">
+                      Lucro líquido do Investidor ({premissas.horizonteMeses}m)
+                    </p>
+                    <p
+                      className={`mt-0.5 tabular-nums text-2xl font-extrabold ${
+                        invLucro >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600'
+                      }`}
+                    >
+                      {fmtMoedaSinal(invLucro)}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-emerald-400/40 bg-emerald-50/75 px-2.5 py-1 text-right dark:border-emerald-400/35 dark:bg-emerald-500/15">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
+                      Rentab. anual
+                    </p>
+                    <p className="tabular-nums text-sm font-extrabold text-emerald-900 dark:text-emerald-200">
+                      {fmtPct(invRentabAa)} a.a.
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <div
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      invVsCdi >= 0
+                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                        : 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-300'
+                    }`}
+                  >
+                    {invVsCdi >= 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
+                    {fmtMoedaSinal(invVsCdi)} vs. CDI ({formatMoeda(inv.cdiLucroMesmoCapital)})
+                  </div>
+                  {inv.tirAnualPct !== null && (
+                    <span className="text-[11px] text-[#647B99]">TIR real: {fmtPct(inv.tirAnualPct)} a.a.</span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* LADO 2: RODAVOLT GESTORA (CAPEX R$ 0) */}
+            <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-cyan-500/70 bg-white p-5 shadow-[0_6px_24px_rgba(6,182,212,0.14)] dark:border-cyan-400/65 dark:bg-[#081A33]">
+              <span
+                aria-hidden
+                className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#2389FF] via-[#00D4FF] to-[#2389FF]"
+              />
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 text-sm font-extrabold text-[#0F1D33]">
+                    <Briefcase className="h-4 w-4 text-cyan-500" />
+                    2. Lado da RodaVolt Gestora ({rv.quantidadeCarros} {rv.quantidadeCarros === 1 ? 'carro' : 'carros'})
+                  </span>
+                  <Badge variant="default">CAPEX R$ 0</Badge>
+                </div>
+                <p className="mt-1 text-xs text-[#5B7290]">
+                  Frota de terceiros sob gestão (AUM):{' '}
+                  <strong className="text-brand-700 dark:text-cyan-300">{formatMoeda(rv.capitalTerceirosGeridoAum)}</strong>{' '}
+                  sem tirar 1 real do bolso para comprar carros ou assumir depreciação.
+                </p>
+
+                <div className="mt-4 space-y-2 border-t border-[#E1EEFF] pt-3 text-xs">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#526680]">Taxa bruta por carro</span>
+                    <strong className="tabular-nums text-[#0F1D33]">{formatMoeda(rv.taxaBrutaMensalPorCarro)}/mês</strong>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#526680]">
+                      Imposto ({premissas.impostoRodaVoltPct}%) + custo op. RodaVolt/carro
+                    </span>
+                    <strong className="tabular-nums text-amber-700 dark:text-amber-300">
+                      -{formatMoeda(rv.impostoMensalPorCarro + rv.custoOpMensalPorCarro)}/mês
+                    </strong>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#526680]">Lucro líquido por carro gerido</span>
+                    <strong className="tabular-nums text-emerald-700 dark:text-emerald-300">
+                      +{formatMoeda(rv.lucroLiquidoMensalPorCarro)}/mês
+                    </strong>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#526680]">
+                      Receita bruta total ({rv.quantidadeCarros} {rv.quantidadeCarros === 1 ? 'carro' : 'carros'})
+                    </span>
+                    <strong className="tabular-nums text-[#0F1D33]">{formatMoeda(rv.receitaBrutaMensalTotal)}/mês</strong>
+                  </div>
+                  {premissas.custoFixoEquipeRvMes > 0 && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#526680]">Estrutura fixa / equipe da gestora</span>
+                      <strong className="tabular-nums text-amber-700 dark:text-amber-300">
+                        -{formatMoeda(premissas.custoFixoEquipeRvMes)}/mês
+                      </strong>
+                    </div>
+                  )}
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#526680]">Setup inicial + comissão saída ({rv.quantidadeCarros} car.)</span>
+                    <strong className="tabular-nums text-[#0F1D33]">
+                      +{formatMoeda(rv.receitaSetupTotal + rv.comissaoSaidaTotal)}
+                    </strong>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#526680]">Lucro acumulado RodaVolt em {premissas.horizonteMeses}m</span>
+                    <strong className="tabular-nums text-sm text-brand-700 dark:text-cyan-300">
+                      {fmtMoedaSinal(rv.lucroTotalNoHorizonte)}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4 rounded-xl border border-cyan-400/40 bg-[#F0F9FF] p-4 dark:border-cyan-400/30 dark:bg-[#050F21]">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-medium text-cyan-800 dark:text-cyan-300">
+                      Lucro líquido recorrente da RodaVolt
+                    </p>
+                    <p
+                      className={`mt-0.5 tabular-nums text-2xl font-extrabold ${
+                        rv.lucroLiquidoMensalTotal >= 0 ? 'text-brand-700 dark:text-cyan-300' : 'text-red-600'
+                      }`}
+                    >
+                      {fmtMoedaSinal(rv.lucroLiquidoMensalTotal)}
+                      <span className="text-xs font-semibold text-[#5B7290]">/mês</span>
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-cyan-400/40 bg-white px-2.5 py-1 text-right dark:border-cyan-400/35 dark:bg-cyan-500/15">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-cyan-800 dark:text-cyan-300">
+                      Lucro anual
+                    </p>
+                    <p className="tabular-nums text-sm font-extrabold text-brand-800 dark:text-cyan-200">
+                      {fmtMoedaSinal(rv.lucroLiquidoAnualRecorrente)}/ano
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <span className="font-semibold text-[#4A6282] dark:text-sky-200/85">
+                    Margem líquida: <strong>{fmtPct(rv.margemLiquidaPct)}</strong>
+                  </span>
+                  <span className="rounded-full bg-cyan-600/15 px-2.5 py-0.5 font-bold text-cyan-800 dark:bg-cyan-400/15 dark:text-cyan-200">
+                    Valuation gestora (4×–6×): {formatMoeda(rv.valuationConservador4x)} a {formatMoeda(rv.valuationAlvo6x)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Alertas objetivos */}
+          {resultado.veredito.alertas.length > 0 && (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-amber-950 dark:border-amber-400/35 dark:bg-amber-500/[0.08] dark:text-amber-200">
+              <p className="flex items-center gap-2 text-xs font-bold text-amber-900 dark:text-amber-300">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
+                Pontos de atenção neste desenho
+              </p>
+              <ul className="mt-2 space-y-1.5">
+                {resultado.veredito.alertas.map((alerta) => (
+                  <li key={alerta} className="flex items-start gap-2 text-xs text-amber-900 dark:text-amber-100/90">
+                    <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+                    <span>{alerta}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* 3. CONTROLES INTERATIVOS EM 3 COLUNAS */}
+      <Card>
+        <CardHeader className="border-b border-[#EDF4FF]">
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <SlidersHorizontal className="h-4 w-4 text-brand-600" />
+            Configure a Taxa de Administração, o Carro do Investidor e os Custos
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-5">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            {/* Coluna 1: Remuneração da RodaVolt */}
+            <div className="space-y-3 rounded-2xl border border-cyan-400/40 bg-[#F4FAFF] p-4 dark:border-cyan-400/30 dark:bg-[#081A33]">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-[#0F1D33]">
+                <Briefcase className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-300" />
+                1. Quanto a RodaVolt cobra (Gestão)
+              </p>
+
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-medium text-[#4A6282]">Modelo de cobrança</span>
+                <div className="grid grid-cols-3 gap-1">
+                  {(
+                    [
+                      { id: 'pct_receita', label: '% Receita' },
+                      { id: 'pct_lucro', label: '% Lucro op.' },
+                      { id: 'fixo_mensal', label: 'Fixo R$/mês' },
+                    ] as const
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => atualizar({ modeloCobranca: m.id as ModeloCobrancaGestao })}
+                      className={`rounded-lg border py-1.5 text-[11px] font-bold transition ${
+                        premissas.modeloCobranca === m.id
+                          ? 'border-brand-500 bg-brand-600 text-white'
+                          : 'border-[#D3E4FF] bg-white text-[#4A6282] hover:bg-[#EAF3FF] dark:border-sky-400/25 dark:bg-[#071327] dark:text-sky-200'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {premissas.modeloCobranca === 'pct_receita' && (
+                <div className="space-y-2">
+                  <CampoNumero
+                    id="terc-taxa-rec"
+                    label="Taxa sobre receita"
+                    valor={premissas.taxaPctReceita}
+                    sufixo="%"
+                    min={0}
+                    max={50}
+                    onChange={(v) => atualizar({ taxaPctReceita: v })}
+                  />
+                  <div className="grid grid-cols-4 gap-1">
+                    {[10, 12, 15, 20].map((pct) => (
+                      <button
+                        key={pct}
+                        type="button"
+                        onClick={() => atualizar({ taxaPctReceita: pct })}
+                        className={`rounded-md border py-1 text-[11px] font-semibold transition ${
+                          premissas.taxaPctReceita === pct
+                            ? 'border-brand-500 bg-brand-600 text-white'
+                            : 'border-[#D3E4FF] bg-white text-[#4A6282] hover:bg-[#EAF3FF] dark:border-sky-400/25 dark:bg-[#071327] dark:text-sky-200'
+                        }`}
+                      >
+                        {pct}%
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {premissas.modeloCobranca === 'pct_lucro' && (
+                <div className="space-y-2">
+                  <CampoNumero
+                    id="terc-taxa-lucro"
+                    label="Taxa sobre lucro op."
+                    valor={premissas.taxaPctLucro}
+                    sufixo="%"
+                    min={0}
+                    max={70}
+                    onChange={(v) => atualizar({ taxaPctLucro: v })}
+                  />
+                  <div className="grid grid-cols-4 gap-1">
+                    {[15, 20, 25, 30].map((pct) => (
+                      <button
+                        key={pct}
+                        type="button"
+                        onClick={() => atualizar({ taxaPctLucro: pct })}
+                        className={`rounded-md border py-1 text-[11px] font-semibold transition ${
+                          premissas.taxaPctLucro === pct
+                            ? 'border-brand-500 bg-brand-600 text-white'
+                            : 'border-[#D3E4FF] bg-white text-[#4A6282] hover:bg-[#EAF3FF] dark:border-sky-400/25 dark:bg-[#071327] dark:text-sky-200'
+                        }`}
+                      >
+                        {pct}%
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {premissas.modeloCobranca === 'fixo_mensal' && (
+                <div className="space-y-2">
+                  <CampoMoeda
+                    id="terc-taxa-fixa"
+                    label="Taxa fixa / carro"
+                    valor={premissas.taxaFixaMensalPorCarro}
+                    onChange={(v) => atualizar({ taxaFixaMensalPorCarro: v })}
+                  />
+                  <div className="grid grid-cols-3 gap-1">
+                    {[600, 800, 1000].map((v) => (
+                      <button
+                        key={v}
+                        type="button"
+                        onClick={() => atualizar({ taxaFixaMensalPorCarro: v })}
+                        className={`rounded-md border py-1 text-[11px] font-semibold transition ${
+                          premissas.taxaFixaMensalPorCarro === v
+                            ? 'border-brand-500 bg-brand-600 text-white'
+                            : 'border-[#D3E4FF] bg-white text-[#4A6282] hover:bg-[#EAF3FF] dark:border-sky-400/25 dark:bg-[#071327] dark:text-sky-200'
+                        }`}
+                      >
+                        R$ {v}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <CampoNumero
+                id="terc-qtd-carros"
+                label="Carros de terceiros"
+                valor={premissas.quantidadeCarros}
+                sufixo="un."
+                integer
+                min={1}
+                max={200}
+                onChange={(v) => atualizar({ quantidadeCarros: v })}
+              />
+              <CampoMoeda
+                id="terc-setup"
+                label="Setup inicial / carro"
+                valor={premissas.taxaSetupInicialPorCarro}
+                onChange={(v) => atualizar({ taxaSetupInicialPorCarro: v })}
+              />
+              <CampoNumero
+                id="terc-imp-rv"
+                label="Imposto RodaVolt"
+                valor={premissas.impostoRodaVoltPct}
+                sufixo="%"
+                min={0}
+                max={35}
+                onChange={(v) => atualizar({ impostoRodaVoltPct: v })}
+              />
+              <CampoMoeda
+                id="terc-custo-rv"
+                label="Custo op. / carro"
+                valor={premissas.custoOperacionalRvPorCarroMes}
+                onChange={(v) => atualizar({ custoOperacionalRvPorCarroMes: v })}
+              />
+              <CampoMoeda
+                id="terc-equipe-rv"
+                label="Equipe fixa gestora"
+                valor={premissas.custoFixoEquipeRvMes}
+                onChange={(v) => atualizar({ custoFixoEquipeRvMes: v })}
+              />
+            </div>
+
+            {/* Coluna 2: Carro & Modalidade do Investidor */}
+            <div className="space-y-3 rounded-2xl border border-[#E1EEFF] bg-[#F8FBFF] p-4 dark:border-sky-400/20 dark:bg-[#0A162D]">
+              <div className="flex items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 text-xs font-bold text-[#0F1D33]">
+                  <Car className="h-3.5 w-3.5 text-brand-600" />
+                  2. Carro &amp; Plano do Investidor
+                </p>
+                <div className="inline-flex rounded-lg border border-[#D3E4FF] bg-white p-0.5 text-[11px] dark:border-sky-400/25 dark:bg-[#071327]">
+                  <button
+                    type="button"
+                    onClick={() => mudarModalidade('assinatura')}
+                    className={`rounded-md px-2 py-0.5 font-semibold ${
+                      premissas.modalidade === 'assinatura' ? 'bg-brand-600 text-white' : 'text-[#526680] dark:text-sky-200'
+                    }`}
+                  >
+                    Assinatura
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => mudarModalidade('tradicional')}
+                    className={`rounded-md px-2 py-0.5 font-semibold ${
+                      premissas.modalidade === 'tradicional' ? 'bg-brand-600 text-white' : 'text-[#526680] dark:text-sky-200'
+                    }`}
+                  >
+                    Tradicional
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[#4A6282]">Compra do amigo</span>
+                <div className="inline-flex rounded-lg border border-[#D3E4FF] bg-white p-0.5 text-[11px] dark:border-sky-400/25 dark:bg-[#071327]">
+                  <button
+                    type="button"
+                    onClick={() => alternarCompra('avista')}
+                    className={`rounded-md px-2.5 py-0.5 font-semibold ${
+                      premissas.formaAquisicao === 'avista' ? 'bg-brand-600 text-white' : 'text-[#526680] dark:text-sky-200'
+                    }`}
+                  >
+                    À vista
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => alternarCompra('financiado')}
+                    className={`rounded-md px-2.5 py-0.5 font-semibold ${
+                      premissas.formaAquisicao === 'financiado' ? 'bg-brand-600 text-white' : 'text-[#526680] dark:text-sky-200'
+                    }`}
+                  >
+                    Financiado
+                  </button>
+                </div>
+              </div>
+
+              <CampoMoeda
+                id="terc-preco"
+                label="Preço do veículo"
+                valor={premissas.precoVeiculo}
+                onChange={(v) =>
+                  atualizar(
+                    premissas.formaAquisicao === 'avista' ? { precoVeiculo: v, valorEntrada: v } : { precoVeiculo: v }
+                  )
+                }
+              />
+
+              {premissas.formaAquisicao === 'financiado' && (
+                <>
+                  <CampoMoeda
+                    id="terc-entrada"
+                    label="Entrada do amigo"
+                    valor={premissas.valorEntrada}
+                    onChange={(v) => atualizar({ valorEntrada: v })}
+                  />
+                  <div className="grid grid-cols-4 gap-1">
+                    {[20, 30, 40, 50].map((pct) => {
+                      const valPct = Math.round((premissas.precoVeiculo * pct) / 100);
+                      return (
+                        <button
+                          key={pct}
+                          type="button"
+                          onClick={() => atualizar({ valorEntrada: valPct })}
+                          className={`rounded-md border py-1 text-[11px] font-semibold transition ${
+                            Math.abs(premissas.valorEntrada - valPct) < 500
+                              ? 'border-brand-500 bg-brand-600 text-white'
+                              : 'border-[#D3E4FF] bg-white text-[#4A6282] dark:border-sky-400/25 dark:bg-[#071327] dark:text-sky-200'
+                          }`}
+                        >
+                          {pct}%
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <CampoNumero
+                      id="terc-juros"
+                      label="Juros a.m."
+                      valor={premissas.taxaJurosAmPct}
+                      sufixo="%"
+                      min={0}
+                      max={10}
+                      onChange={(v) => atualizar({ taxaJurosAmPct: v })}
+                    />
+                    <CampoNumero
+                      id="terc-prazofin"
+                      label="Parcelas"
+                      valor={premissas.prazoFinanciamentoMeses}
+                      sufixo="m"
+                      integer
+                      min={1}
+                      max={72}
+                      onChange={(v) => atualizar({ prazoFinanciamentoMeses: v })}
+                    />
+                  </div>
+                </>
+              )}
+
+              <CampoMoeda
+                id="terc-semanal"
+                label="Semanal motorista"
+                valor={premissas.aluguelSemanal}
+                onChange={(v) => atualizar({ aluguelSemanal: v })}
+              />
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[#4A6282]">Prazo do contrato</span>
+                <div className="inline-flex gap-1">
+                  {([24, 36, 48] as PrazoTerceirosMeses[]).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() =>
+                        atualizar({
+                          horizonteMeses: m,
+                          ...(premissas.formaAquisicao === 'financiado' ? { prazoFinanciamentoMeses: m } : {}),
+                        })
+                      }
+                      className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                        premissas.horizonteMeses === m
+                          ? 'border-brand-500 bg-brand-600 text-white'
+                          : 'border-[#D3E4FF] bg-white text-[#4A6282] dark:border-sky-400/25 dark:bg-[#071327] dark:text-sky-200'
+                      }`}
+                    >
+                      {m}m
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {premissas.modalidade === 'assinatura' ? (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[#4A6282]">Racha despesas mot.</span>
+                    <div className="inline-flex gap-1">
+                      {[0, 50, 100].map((pct) => (
+                        <button
+                          key={pct}
+                          type="button"
+                          onClick={() => atualizar({ rachaDespesasMotoristaPct: pct })}
+                          className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                            premissas.rachaDespesasMotoristaPct === pct
+                              ? 'border-brand-500 bg-brand-600 text-white'
+                              : 'border-[#D3E4FF] bg-white text-[#4A6282] dark:border-sky-400/25 dark:bg-[#071327] dark:text-sky-200'
+                          }`}
+                        >
+                          {pct}%
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <CampoMoeda
+                    id="terc-opcao-final"
+                    label="Aporte final (opção)"
+                    valor={premissas.valorOpcaoCompraFinal}
+                    onChange={(v) => atualizar({ valorOpcaoCompraFinal: v })}
+                  />
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[#4A6282]">Giro sem depreciação?</span>
+                    <button
+                      type="button"
+                      onClick={() => atualizar({ giroSemDepreciacao: !premissas.giroSemDepreciacao })}
+                      className={`rounded-lg border px-3 py-1 text-xs font-bold transition ${
+                        premissas.giroSemDepreciacao
+                          ? 'border-cyan-500 bg-cyan-600 text-white'
+                          : 'border-[#D3E4FF] bg-white text-[#4A6282] dark:border-sky-400/25 dark:bg-[#071327] dark:text-sky-200'
+                      }`}
+                    >
+                      {premissas.giroSemDepreciacao ? 'ATIVO (0% deprec.)' : 'Desligado (vende no fim)'}
+                    </button>
+                  </div>
+                  {!premissas.giroSemDepreciacao && (
+                    <CampoNumero
+                      id="terc-residual"
+                      label="Revenda no fim"
+                      valor={premissas.valorResidualVendaPct}
+                      sufixo="%"
+                      min={0}
+                      max={100}
+                      onChange={(v) => atualizar({ valorResidualVendaPct: v })}
+                    />
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Coluna 3: Custos do Carro & Referência CDI */}
+            <div className="space-y-3 rounded-2xl border border-[#E1EEFF] bg-[#F8FBFF] p-4 dark:border-sky-400/20 dark:bg-[#0A162D]">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-[#0F1D33]">
+                <Building2 className="h-3.5 w-3.5 text-amber-500" />
+                3. Custos do Carro &amp; Referência CDI
+              </p>
+
+              <CampoNumero
+                id="terc-cdi"
+                label="CDI bruto atual"
+                valor={premissas.cdiBrutoAaPct}
+                sufixo="%"
+                min={0}
+                max={30}
+                onChange={(v) => atualizar({ cdiBrutoAaPct: v })}
+              />
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[#4A6282]">IR sobre CDI</span>
+                <div className="inline-flex rounded-lg border border-[#D3E4FF] bg-white p-0.5 text-[11px] dark:border-sky-400/25 dark:bg-[#071327]">
+                  <button
+                    type="button"
+                    onClick={() => atualizar({ descontarIrCdi: true, aliquotaIrCdiPct: 15 })}
+                    className={`rounded-md px-2 py-0.5 font-semibold ${
+                      premissas.descontarIrCdi ? 'bg-brand-600 text-white' : 'text-[#526680] dark:text-sky-200'
+                    }`}
+                  >
+                    IR 15%
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => atualizar({ descontarIrCdi: false })}
+                    className={`rounded-md px-2 py-0.5 font-semibold ${
+                      !premissas.descontarIrCdi ? 'bg-brand-600 text-white' : 'text-[#526680] dark:text-sky-200'
+                    }`}
+                  >
+                    Isento
+                  </button>
+                </div>
+              </div>
+
+              <CampoNumero
+                id="terc-imp-inv"
+                label="Imposto do investidor"
+                valor={premissas.aliquotaImpostoInvestidorPct}
+                sufixo="%"
+                min={0}
+                max={35}
+                onChange={(v) => atualizar({ aliquotaImpostoInvestidorPct: v })}
+              />
+              <CampoMoeda
+                id="terc-seguro"
+                label="Seguro APP (mês)"
+                valor={premissas.seguroMensal}
+                onChange={(v) => atualizar({ seguroMensal: v })}
+              />
+              <CampoMoeda
+                id="terc-ipva"
+                label="IPVA (anual)"
+                valor={premissas.ipvaAnual}
+                onChange={(v) => atualizar({ ipvaAnual: v })}
+              />
+              <CampoMoeda
+                id="terc-manut"
+                label="Manutenção + pneus"
+                valor={premissas.manutencaoMensal}
+                onChange={(v) => atualizar({ manutencaoMensal: v })}
+              />
+              <CampoNumero
+                id="terc-com-saida"
+                label="Comissão saída RV"
+                valor={premissas.taxaComissaoSaidaPct}
+                sufixo="%"
+                min={0}
+                max={15}
+                onChange={(v) => atualizar({ taxaComissaoSaidaPct: v })}
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 4. GRÁFICO DE ESCALA (1 -> 50 CARROS) + TABELA "PONTO DOCE DA TAXA" */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <Card className="xl:col-span-6">
+          <CardHeader className="border-b border-[#EDF4FF]">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <TrendingUp className="h-4 w-4 text-cyan-500" />
+              Escala da RodaVolt Gestora (CAPEX R$ 0 — de 1 a 50 carros de terceiros)
+            </CardTitle>
+            <p className="text-xs text-[#5B7290]">
+              Veja o lucro líquido anual recorrente da RodaVolt crescendo conforme amigos e investidores colocam carros sob sua gestão.
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-3 pt-4">
+            <div className="h-[260px] w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={resultado.projecaoEscala} margin={{ top: 10, right: 16, left: 4, bottom: 4 }} barGap={6}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.22)" vertical={false} />
+                  <XAxis dataKey="rotulo" tick={{ fill: '#64748B', fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <YAxis
+                    tickFormatter={(v) => `R$ ${Math.round(Number(v) / 1000)}k`}
+                    tick={{ fill: '#64748B', fontSize: 11 }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={66}
+                  />
+                  <Tooltip
+                    formatter={(value, name) => [formatMoeda(Number(value)), String(name)]}
+                    contentStyle={{
+                      backgroundColor: '#07142B',
+                      borderColor: 'rgba(56, 189, 248, 0.35)',
+                      borderRadius: '12px',
+                      color: '#F8FAFC',
+                      fontSize: '12px',
+                    }}
+                    itemStyle={{ color: '#E2E8F0' }}
+                    labelStyle={{ color: '#FFFFFF', fontWeight: 700, marginBottom: 4 }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: '12px' }} />
+                  <ReferenceLine y={0} stroke="#94A3B8" strokeDasharray="3 3" />
+                  <Bar
+                    dataKey="lucroAnualRv"
+                    name="Lucro líquido anual RodaVolt"
+                    fill="#06B6D4"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={42}
+                    isAnimationActive={false}
+                  />
+                  <Bar
+                    dataKey="lucroMensalRv"
+                    name="Lucro líquido mensal RodaVolt"
+                    fill="#10B981"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={42}
+                    isAnimationActive={false}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-center text-xs">
+              {[10, 20, 50].map((alvo) => {
+                const item = resultado.projecaoEscala.find((x) => x.carros === alvo);
+                if (!item) return null;
+                return (
+                  <button
+                    key={alvo}
+                    type="button"
+                    onClick={() => atualizar({ quantidadeCarros: alvo })}
+                    className="rounded-xl border border-[#DCEBFF] bg-[#F8FBFF] p-2.5 text-left transition hover:border-cyan-400 dark:border-sky-400/20 dark:bg-[#0A162D]"
+                  >
+                    <p className="text-[10px] font-bold uppercase text-[#5B7290]">
+                      {alvo} carros ({formatMoeda(item.aumTerceiros)} AUM)
+                    </p>
+                    <p className="mt-0.5 tabular-nums text-sm font-extrabold text-brand-700 dark:text-cyan-300">
+                      {fmtMoedaSinal(item.lucroMensalRv)}/mês
+                    </p>
+                    <p className="tabular-nums text-[10px] text-emerald-700 dark:text-emerald-300">
+                      {fmtMoedaSinal(item.lucroAnualRv)}/ano
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="xl:col-span-6">
+          <CardHeader className="border-b border-[#EDF4FF]">
+            <CardTitle className="text-sm">
+              Ponto doce da taxa (% da receita) — equilíbrio RodaVolt × Investidor
+            </CardTitle>
+            <p className="text-xs text-[#5B7290]">
+              Clique em qualquer linha para aplicar essa taxa na hora e achar o máximo de ganho mantendo seu amigo acima do CDI ({fmtPct(inv.cdiTaxaLiquidaAaPct, 2)} a.a. líq.).
+            </p>
+          </CardHeader>
+          <CardContent className="overflow-x-auto pt-3">
+            <table className="w-full min-w-[540px] text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#E1EEFF] text-[11px] uppercase tracking-wide text-[#5B7290]">
+                  <th className="py-2 pr-2">Taxa</th>
+                  <th className="px-2 py-2 text-right">RodaVolt/car</th>
+                  <th className="px-2 py-2 text-right">Lucro RV ({rv.quantidadeCarros}×)</th>
+                  <th className="px-2 py-2 text-right">Repasse Amigo</th>
+                  <th className="px-2 py-2 text-right">Amigo % a.a.</th>
+                  <th className="py-2 pl-2 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EDF4FF]">
+                {resultado.comparativoTaxas.map((row) => {
+                  const selecionada =
+                    premissas.modeloCobranca === 'pct_receita' && premissas.taxaPctReceita === row.taxaPct;
+                  return (
+                    <tr
+                      key={row.taxaPct}
+                      onClick={() => atualizar({ modeloCobranca: 'pct_receita', taxaPctReceita: row.taxaPct })}
+                      className={`cursor-pointer transition hover:bg-[#F0F7FF] dark:hover:bg-sky-500/10 ${
+                        selecionada ? 'bg-[#EAF3FF]/80 font-semibold dark:bg-sky-500/15' : ''
+                      }`}
+                    >
+                      <td className="py-2.5 pr-2 tabular-nums font-bold text-[#0F1D33]">{row.taxaPct}%</td>
+                      <td className="px-2 py-2.5 text-right tabular-nums text-[#4A6282]">
+                        {formatMoeda(row.taxaMensalPorCarro)}/m
+                      </td>
+                      <td className="px-2 py-2.5 text-right tabular-nums font-semibold text-brand-700 dark:text-cyan-300">
+                        {fmtMoedaSinal(row.lucroRvMensalTotal)}/m
+                      </td>
+                      <td className="px-2 py-2.5 text-right tabular-nums text-[#0F1D33]">
+                        {formatMoeda(row.sobraInvestidorMensal)}/m
+                      </td>
+                      <td
+                        className={`px-2 py-2.5 text-right tabular-nums font-semibold ${
+                          (row.pctDoCdiInvestidor ?? 0) >= 100
+                            ? 'text-emerald-700 dark:text-emerald-300'
+                            : 'text-amber-700 dark:text-amber-300'
+                        }`}
+                      >
+                        {fmtPct(row.rentabInvestidorComCdiPct)}{' '}
+                        <span className="text-[10px] font-normal text-[#5B7290]">
+                          ({row.pctDoCdiInvestidor !== null ? `${Math.round(row.pctDoCdiInvestidor)}% CDI` : '—'})
+                        </span>
+                      </td>
+                      <td className="py-2.5 pl-2 text-right">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            row.ganhaGanha
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300'
+                              : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
+                          }`}
+                        >
+                          {row.ganhaGanha ? 'Ganha-Ganha' : 'Aperto'}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* 5. 4 Regras Jurídicas e Tributárias da Gestão de Frota de Terceiros */}
+      <Card className="border-[#DCEBFF] bg-[#F8FBFF]">
+        <CardContent className="pt-4">
+          <p className="flex items-center gap-2 text-xs font-bold text-[#0F1D33]">
+            <CheckCircle2 className="h-4 w-4 text-brand-600" />
+            4 Regras Obrigatórias para Gerir Carros de Terceiros com Segurança Jurídica e Tributária
+          </p>
+          <div className="mt-2.5 grid grid-cols-1 gap-3 text-xs text-[#4A6282] md:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-[#E1EEFF] bg-white p-3 dark:border-sky-400/20 dark:bg-[#0A162D]">
+              <p className="font-semibold text-[#0F1D33]">1. Mandato Mercantil / Administração</p>
+              <p className="mt-1 leading-relaxed">
+                Assine <strong>Contrato de Administração de Veículo</strong> (mandato), e não sublocação informal — assim a RodaVolt atua como gestora/intermediadora, igual uma imobiliária de alto padrão.
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#E1EEFF] bg-white p-3 dark:border-sky-400/20 dark:bg-[#0A162D]">
+              <p className="font-semibold text-[#0F1D33]">2. NF-e só sobre a Taxa de Gestão</p>
+              <p className="mt-1 leading-relaxed">
+                A RodaVolt emite nota fiscal <strong>apenas sobre a comissão de administração</strong> (ex.: 15%), evitando bitributação sobre o valor total que pertence ao investidor.
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#E1EEFF] bg-white p-3 dark:border-sky-400/20 dark:bg-[#0A162D]">
+              <p className="font-semibold text-[#0F1D33]">3. Seguro APP e Responsabilidade</p>
+              <p className="mt-1 leading-relaxed">
+                A apólice comercial APP deve estar no nome do proprietário (amigo) com autorização expressa de locação para motoristas de app geridos pela RodaVolt e rastreador ativo.
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#E1EEFF] bg-white p-3 dark:border-sky-400/20 dark:bg-[#0A162D]">
+              <p className="font-semibold text-[#0F1D33]">4. Prestação de Contas Transparente</p>
+              <p className="mt-1 leading-relaxed">
+                Envie extrato mensal fixo ao investidor (receita recebida, custos comprovados, taxa RodaVolt e repasse líquido) — transparência total é o que faz um amigo trazer outros 5 investidores.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
