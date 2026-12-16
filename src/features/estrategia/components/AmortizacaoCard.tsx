@@ -11,7 +11,9 @@ const ESTRATEGIAS_COM_VALOR: EstrategiaAmortizacao[] = ['todo_mes', 'a_cada_6_me
 
 const DICA_POR_ESTRATEGIA: Record<EstrategiaAmortizacao, string> = {
   nunca: 'Só a parcela normal do financiamento — nenhum pagamento extra.',
-  quando_sobrar_caixa: 'Depois que a frota atinge o objetivo de veículos, todo caixa parado vira amortização — em vez de acumular sem uso.',
+  sobra_do_mes:
+    'Todo mês, 100% do lucro líquido que sobrar (após custos, parcela e imposto) vai direto para abater a dívida — sem mexer no caixa já acumulado nem na reserva.',
+  quando_sobrar_caixa: 'Só depois que a frota atinge o objetivo de veículos, todo caixa acima da reserva vira amortização — em vez de acumular parado.',
   todo_mes: 'O valor abaixo é descontado todo mês, a partir do mês 1, além da parcela normal.',
   a_cada_6_meses: 'O valor abaixo é descontado a cada 6 meses (mês 6, 12, 18…), além da parcela normal.',
   manual: 'O valor abaixo é descontado uma única vez, no mês 1 — um aporte extraordinário pontual.',
@@ -55,7 +57,7 @@ export function AmortizacaoCard({
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <Label className="text-xs font-normal text-neutral-500">Estratégia</Label>
-            <div className="w-36 shrink-0">
+            <div className="w-44 shrink-0 sm:w-48">
               <Select
                 value={valor.amortizacao_estrategia}
                 onChange={(e) => onChange({ amortizacao_estrategia: e.target.value as EstrategiaAmortizacao })}
@@ -99,6 +101,14 @@ export function AmortizacaoCard({
               <span className="text-neutral-500">Total efetivamente amortizado</span>
               <span className="font-semibold text-emerald-600 dark:text-emerald-400">{formatMoeda(resumo.totalAplicado)}</span>
             </div>
+            {resumo.mesesComAmortizacao > 0 && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-neutral-500">Meses com amortização</span>
+                <span className="font-medium text-neutral-600 dark:text-neutral-300">
+                  {resumo.mesesComAmortizacao} meses (média {formatMoeda(resumo.totalAplicado / resumo.mesesComAmortizacao)}/mês)
+                </span>
+              </div>
+            )}
             {resumo.algumMesLimitadoPorCaixa && (
               <p className="text-[10px] leading-snug text-amber-600 dark:text-amber-400">
                 Em alguns meses o valor aplicado ficou abaixo do configurado — o caixa ou o saldo devedor disponível limitou o pagamento (o

@@ -380,6 +380,8 @@ export type ResumoAmortizacaoExtra = {
    * sinal de que o caixa ou o saldo devedor limitou o pagamento naquele mês. Não marca meses com
    * 0 (dívida já quitada ou estratégia sem evento naquele mês não são "limitação"). */
   algumMesLimitadoPorCaixa: boolean;
+  /** Quantidade de meses (mês > 0) em que houve amortização extraordinária efetiva. */
+  mesesComAmortizacao: number;
 };
 
 /** Fase amortização (2026-08-14) — agrega o que o motor já calculou por mês. Sem fórmula financeira
@@ -388,12 +390,17 @@ export type ResumoAmortizacaoExtra = {
  * `simularCrescimentoEmpresarial` (Math.min com caixaDisponivel e com o saldo devedor) — aqui só se
  * observa o resultado. */
 export function resumirAmortizacaoExtra(meses: MesSimulado[], cenario: CenarioSimulacaoInput): ResumoAmortizacaoExtra {
-  const configuradoPorEvento = cenario.amortizacao_valor_manual ?? 0;
+  const usaValorManual =
+    cenario.amortizacao_estrategia === 'todo_mes' ||
+    cenario.amortizacao_estrategia === 'a_cada_6_meses' ||
+    cenario.amortizacao_estrategia === 'manual';
+  const configuradoPorEvento = usaValorManual ? (cenario.amortizacao_valor_manual ?? 0) : 0;
   const totalAplicado = meses.length > 0 ? meses[meses.length - 1].amortizacaoExtraAcumulada : 0;
   const algumMesLimitadoPorCaixa =
     configuradoPorEvento > 0 &&
     meses.some((m) => m.amortizacaoExtraMensal > 0.005 && m.amortizacaoExtraMensal < configuradoPorEvento - 0.005);
-  return { configuradoPorEvento, totalAplicado, algumMesLimitadoPorCaixa };
+  const mesesComAmortizacao = meses.filter((m) => m.mes > 0 && m.amortizacaoExtraMensal > 0.005).length;
+  return { configuradoPorEvento, totalAplicado, algumMesLimitadoPorCaixa, mesesComAmortizacao };
 }
 
 type VeiculoSimulado = {
@@ -419,9 +426,11 @@ export const SEMANAS_POR_MES = 52 / 12;
 // mês 1 — o schema guarda só um valor escalar (não uma lista de mês→valor), então "manual" aqui
 // significa "um aporte extraordinário único, logo no início do horizonte simulado", não uma data
 // livre. Se você quiser escolher o mês exato, isso vira um campo novo (me avisa).
-function calcularValorAmortizacaoExtra(cenario: CenarioSimulacaoInput, mes: number): number {
+function calcularValorAmortizacaoExtra(cenario: CenarioSimulacaoInput, mes: number, lucroMensal: number): number {
   const valorManual = cenario.amortizacao_valor_manual ?? 0;
   switch (cenario.amortizacao_estrategia) {
+    case 'sobra_do_mes':
+      return mes > 0 ? Math.max(0, lucroMensal) : 0;
     case 'todo_mes':
       return mes > 0 ? valorManual : 0;
     case 'a_cada_6_meses':
@@ -731,15 +740,27 @@ export function simularCrescimentoEmpresarial(
 
     // Amortização extraordinária SEMPRE respeita o piso da reserva de segurança.
     let amortizacaoExtraMensal = 0;
-    const caixaAcimaReserva = Math.max(0, caixaDisponivel - cenario.reserva_de_seguranca);
-    if (caixaAcimaReserva > 0) {
-      let valorAlvo = calcularValorAmortizacaoExtra(cenario, mes);
-      if (valorAlvo === Infinity) {
-        valorAlvo = veiculos.length >= cenario.objetivo_veiculos ? caixaAcimaReserva : 0;
+    if (cenario.amortizacao_estrategia === 'sobra_do_mes' && !cenario.reinvestir_lucro) {
+      // Quando o dono não acumula lucro no caixa, a sobra positiva do mês vai direto para abater
+      // a dívida (antes de eventual retirada do que sobrar após quitar), sem drenar o caixa existente.
+      const sobraPositiva = Math.max(0, lucroMensal);
+      if (sobraPositiva > 0) {
+        amortizacaoExtraMensal = aplicarAmortizacaoExtra(veiculos, sobraPositiva);
       }
-      if (valorAlvo > 0) {
-        amortizacaoExtraMensal = aplicarAmortizacaoExtra(veiculos, Math.min(valorAlvo, caixaAcimaReserva));
-        caixaDisponivel -= amortizacaoExtraMensal;
+    } else {
+      const caixaAcimaReserva = Math.max(0, caixaDisponivel - cenario.reserva_de_seguranca);
+      if (caixaAcimaReserva > 0) {
+        let valorAlvo = calcularValorAmortizacaoExtra(cenario, mes, lucroMensal);
+        if (valorAlvo === Infinity) {
+          valorAlvo = veiculos.length >= cenario.objetivo_veiculos ? caixaAcimaReserva : 0;
+        }
+        if (valorAlvo > 0) {
+          amortizacaoExtraMensal = aplicarAmortizacaoExtra(veiculos, Math.min(valorAlvo, caixaAcimaReserva));
+          caixaDisponivel -= amortizacaoExtraMensal;
+          if (Math.abs(caixaDisponivel - cenario.reserva_de_seguranca) < 1e-6) {
+            caixaDisponivel = cenario.reserva_de_seguranca;
+          }
+        }
       }
     }
     amortizacaoExtraAcumulada += amortizacaoExtraMensal;
