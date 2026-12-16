@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { ArrowRight, Landmark } from 'lucide-react';
 import { Tabs } from '@/shared/components/ui/tabs';
 import { CapitalAllocationCenter } from '../components/CapitalAllocationCenter';
 import { PoliticasForm } from '../components/PoliticasForm';
@@ -6,8 +8,6 @@ import { GrowthTimeline } from '../components/GrowthTimeline';
 import { RoadmapAutomatico } from '../components/RoadmapAutomatico';
 import { SimulacaoEmpresarial } from '../components/SimulacaoEmpresarial';
 import { SimuladorAluguelVsAssinatura } from '../components/SimuladorAluguelVsAssinatura';
-import { SimuladorCapitalTerceiros } from '../components/SimuladorCapitalTerceiros';
-import { ExpansaoDaFrota } from '../expansao/components/ExpansaoDaFrota';
 
 // Épico 3 — "Central de Decisão Empresarial" (reconstrução completa, 2026-08-09): deixou de ser
 // um formulário com botão Simular — agora é um dashboard interativo, tudo recalcula em tempo
@@ -25,33 +25,63 @@ import { ExpansaoDaFrota } from '../expansao/components/ExpansaoDaFrota';
 export function CentroDeEstrategiaPage() {
   return (
     <div className="mx-auto max-w-[1680px] space-y-6 p-4 sm:p-6 lg:p-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#0F1D33]">Estratégia e Simulações</h1>
-        <p className="mt-1 text-sm text-[#5B7290]">
-          Simule custos fixos, financiamento, fluxo de caixa e o melhor momento para comprar o próximo carro.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1D33]">Estratégia e Simulações</h1>
+          <p className="mt-1 text-sm text-[#5B7290]">
+            Simule o crescimento da sua frota própria, compare CDI × Aluguel × Assinatura e acompanhe os dados reais da operação.
+          </p>
+        </div>
+
+        <Link
+          to="/investidor"
+          className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/45 bg-emerald-50/80 px-3.5 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100/80 dark:border-emerald-400/35 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
+        >
+          <Landmark className="h-3.5 w-3.5" />
+          Capital de Terceiros? Ir para Painel do Investidor
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
       </div>
 
       <Tabs
         defaultValue="simulacao"
         items={[
-          { value: 'simulacao', label: 'Simulador Financeiro', content: <SimulacaoEmpresarial /> },
-          { value: 'assinatura', label: 'Aluguel vs. Assinatura', content: <SimuladorAluguelVsAssinatura /> },
-          { value: 'terceiros', label: 'Gestão de Terceiros', content: <SimuladorCapitalTerceiros /> },
+          { value: 'simulacao', label: 'Simulador de Frota e Caixa', content: <SimulacaoEmpresarial /> },
+          { value: 'assinatura', label: 'Aluguel vs. Assinatura (CDI)', content: <SimuladorAluguelVsAssinatura /> },
           {
-            value: 'master-plan',
-            label: 'Plano de Crescimento',
+            value: 'operacao-real',
+            label: 'Operação Real & Regras',
             content: (
-              <div className="space-y-6">
-                <MasterPlanForm />
-                <RoadmapAutomatico />
-                <GrowthTimeline />
+              <div className="space-y-8">
+                <section className="space-y-4">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-brand-600 dark:text-cyan-300">
+                      1. Desempenho Real da Frota
+                    </p>
+                    <p className="text-xs text-[#5B7290]">
+                      ROI por veículo, próximo marco e projeção baseada nos dados reais cadastrados na RodaVolt.
+                    </p>
+                  </div>
+                  <CapitalAllocationCenter />
+                  <RoadmapAutomatico />
+                  <GrowthTimeline />
+                </section>
+
+                <section className="space-y-4 border-t border-[#E1EEFF] pt-6 dark:border-sky-400/15">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-brand-600 dark:text-cyan-300">
+                      2. Diretrizes &amp; Regras da Empresa
+                    </p>
+                    <p className="text-xs text-[#5B7290]">
+                      Missão, visão, frentes futuras e limites financeiros da RodaVolt.
+                    </p>
+                  </div>
+                  <MasterPlanForm />
+                  <PoliticasForm />
+                </section>
               </div>
             ),
           },
-          { value: 'capital', label: 'Alocação de Capital', content: <CapitalAllocationCenter /> },
-          { value: 'expansao', label: 'Expansão da Frota', content: <ExpansaoDaFrota /> },
-          { value: 'politicas', label: 'Regras da Empresa', content: <PoliticasForm /> },
         ]}
       />
     </div>

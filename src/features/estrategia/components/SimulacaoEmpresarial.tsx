@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Loader2 } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
 import { useCurrentUsuario } from '@/shared/hooks/useCurrentUsuario';
 import { PainelDePremissas } from './PainelDePremissas';
 import { VisaoExecutivaCard } from './VisaoExecutivaCard';
@@ -8,11 +8,9 @@ import { FluxoDeCaixaChart } from './FluxoDeCaixaChart';
 import { SaldoDevedorPatrimonioChart } from './SaldoDevedorPatrimonioChart';
 import { LinhaDoTempo } from './LinhaDoTempo';
 import { EvolucaoDoCaixaChart } from './EvolucaoDoCaixaChart';
-import { EvolucaoPatrimonioCard } from './EvolucaoPatrimonioCard';
 import { MomentoIdealDeCompraCard } from './MomentoIdealDeCompraCard';
 import { FluxoDetalhadoTable } from './FluxoDetalhadoTable';
 import { MargemDeSegurancaCard } from './MargemDeSegurancaCard';
-import { DinheiroDoBolsoCard } from './DinheiroDoBolsoCard';
 import { useCenarios, useCriarCenario, useAtualizarCenario } from '../hooks/useSimulacao';
 import { useSimulacaoResultado } from '../hooks/useSimulacaoResultado';
 import { useMomentoDeCompra } from '../hooks/useMomentoDeCompra';
@@ -136,6 +134,7 @@ export function SimulacaoEmpresarial() {
   const [input, setInput] = useState<CenarioSimulacaoInput>(CENARIO_PADRAO);
   const [opcoesAvancadas, setOpcoesAvancadas] = useState<OpcoesAvancadasSimulacao>(() => lerOpcoesLocais());
   const [inicializado, setInicializado] = useState(false);
+  const [mostrarAnalisesExtras, setMostrarAnalisesExtras] = useState(false);
   const [status, setStatus] = useState<'idle' | 'salvando' | 'salvo'>('idle');
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cenarioIdRef = useRef<string | null>(null);
@@ -311,27 +310,41 @@ export function SimulacaoEmpresarial() {
       <div className="min-w-0 space-y-4">
         {resultado && <AquisicaoInicialAlerta aquisicaoInicial={resultado.aquisicaoInicial} />}
         {mesAtual && resultado && <VisaoExecutivaCard mesAtual={mesAtual} payback={resultado.payback} />}
-        {mesAtual && <DinheiroDoBolsoCard mesAtual={mesAtual} />}
-        {/* Fluxo Detalhado (tabela ano a ano) vem antes do gráfico de Fluxo de Caixa — pedido
-            explícito do Carlos: quem quer o número exato lê a tabela, quem quer a tendência olha
-            o gráfico logo abaixo. */}
         {resultado && <FluxoDetalhadoTable meses={resultado.meses} reservaMinima={input.reserva_de_seguranca} />}
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          {resultado && <FluxoDeCaixaChart meses={resultado.meses} />}
+          {resultado && (
+            <EvolucaoDoCaixaChart
+              meses={resultado.meses}
+              reservaMinima={input.reserva_de_seguranca}
+              gatilhoNovaCompra={
+                opcoesAvancadas.usarGatilhoCaixaNovaCompra ? (opcoesAvancadas.gatilhoCaixaNovaCompra ?? 0) : 0
+              }
+            />
+          )}
           {resultado && <SaldoDevedorPatrimonioChart meses={resultado.meses} />}
         </div>
-        {resultado && (
-          <EvolucaoDoCaixaChart
-            meses={resultado.meses}
-            reservaMinima={input.reserva_de_seguranca}
-            gatilhoNovaCompra={
-              opcoesAvancadas.usarGatilhoCaixaNovaCompra ? (opcoesAvancadas.gatilhoCaixaNovaCompra ?? 0) : 0
-            }
-          />
-        )}
-        {resultado && <EvolucaoPatrimonioCard meses={resultado.meses} />}
-        {momentoDeCompra && <MomentoIdealDeCompraCard comparacao={momentoDeCompra} />}
         {resultado && <LinhaDoTempo meses={resultado.meses} />}
+
+        <div className="rounded-2xl border border-[#DCEBFF] bg-[#F8FBFF] dark:border-sky-400/20 dark:bg-[#08152C]">
+          <button
+            type="button"
+            onClick={() => setMostrarAnalisesExtras((v) => !v)}
+            className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs font-bold text-[#0F1D33] transition hover:bg-[#EDF5FF]/60 dark:text-sky-100 dark:hover:bg-sky-500/10"
+          >
+            <span>Ver análises complementares (Fluxo mês a mês e Momento Ideal de Compra)</span>
+            {mostrarAnalisesExtras ? (
+              <ChevronUp className="h-4 w-4 shrink-0 text-brand-600 dark:text-cyan-300" />
+            ) : (
+              <ChevronDown className="h-4 w-4 shrink-0 text-brand-600 dark:text-cyan-300" />
+            )}
+          </button>
+          {mostrarAnalisesExtras && (
+            <div className="space-y-4 border-t border-[#E1EEFF] p-4 dark:border-sky-400/15">
+              {resultado && <FluxoDeCaixaChart meses={resultado.meses} />}
+              {momentoDeCompra && <MomentoIdealDeCompraCard comparacao={momentoDeCompra} />}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
