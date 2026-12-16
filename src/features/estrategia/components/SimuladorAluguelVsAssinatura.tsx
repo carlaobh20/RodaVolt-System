@@ -12,6 +12,7 @@ import {
   Landmark,
   Minus,
   Plus,
+  RefreshCw,
   RotateCcw,
   ShieldAlert,
   SlidersHorizontal,
@@ -330,6 +331,8 @@ export function SimuladorAluguelVsAssinatura() {
   const assPctCdi = usarReaplicado ? resultado.assinatura.pctDoCdiComCdi : resultado.assinatura.pctDoCdiSemCdi;
   const tradTirAaPct = resultado.tradicional.tirAnualPct;
   const assTirAaPct = resultado.assinatura.tirAnualPct;
+  const yieldSimplesAluguelAaPct =
+    capitalColocado > 0 ? ((resultado.tradicional.caixaMensalMedio * 12) / capitalColocado) * 100 : null;
 
   const faixasCdiOrdenadas = useMemo(
     () => [...premissas.historicoCdi].sort((a, b) => a.mesInicio - b.mesInicio),
@@ -412,7 +415,7 @@ export function SimuladorAluguelVsAssinatura() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {PRESETS_ALUGUEL_VS_ASSINATURA.map((preset) => {
               const ativo = presetAtivo === preset.id;
               return (
@@ -819,8 +822,42 @@ export function SimuladorAluguelVsAssinatura() {
                   </Badge>
                 </div>
                 <p className="mt-1.5 text-xs text-[#5B7290]">
-                  R$ {premissas.aluguelSemanalTradicional.toLocaleString('pt-BR')}/sem · você paga os custos e vende o carro no mês {premissas.horizonteMeses}.
+                  {premissas.giroFrotaTradicionalAtivo
+                    ? `R$ ${premissas.aluguelSemanalTradicional.toLocaleString('pt-BR')}/sem · troca a cada ${premissas.giroFrotaIntervaloMeses}m (${fmtPct(premissas.giroFrotaPerdaPorTrocaPct, 1)} deprec.) · capital preservado no giro.`
+                    : `R$ ${premissas.aluguelSemanalTradicional.toLocaleString('pt-BR')}/sem · você paga os custos e vende o carro no mês ${premissas.horizonteMeses}.`}
                 </p>
+
+                <button
+                  type="button"
+                  onClick={() => atualizar({ giroFrotaTradicionalAtivo: !premissas.giroFrotaTradicionalAtivo })}
+                  className={`mt-2.5 flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition ${
+                    premissas.giroFrotaTradicionalAtivo
+                      ? 'border-cyan-400/70 bg-cyan-50 text-cyan-900 hover:bg-cyan-100 dark:border-cyan-400/60 dark:bg-cyan-500/15 dark:text-cyan-200 dark:hover:bg-cyan-500/25'
+                      : 'border-[#CFE3FF] bg-white text-brand-700 hover:bg-[#EAF3FF] dark:border-sky-400/30 dark:bg-[#071327] dark:text-sky-200 dark:hover:bg-sky-500/15'
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 text-left">
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        premissas.giroFrotaTradicionalAtivo
+                          ? 'text-cyan-600 dark:text-cyan-300'
+                          : 'text-brand-600 dark:text-sky-300'
+                      }`}
+                    />
+                    {premissas.giroFrotaTradicionalAtivo
+                      ? `Giro de Frota ATIVO (troca a cada ${premissas.giroFrotaIntervaloMeses}m)`
+                      : 'Ativar Giro de Frota (troca 6m sem deprec.)'}
+                  </span>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${
+                      premissas.giroFrotaTradicionalAtivo
+                        ? 'bg-cyan-600 text-white dark:bg-cyan-400 dark:text-[#04101F]'
+                        : 'bg-[#EAF3FF] text-brand-700 dark:bg-sky-500/20 dark:text-sky-200'
+                    }`}
+                  >
+                    {premissas.giroFrotaTradicionalAtivo ? 'ON' : 'OFF'}
+                  </span>
+                </button>
 
                 <div className="mt-4 space-y-2 border-t border-[#E1EEFF] pt-3 text-xs">
                   <div className="flex justify-between gap-2">
@@ -834,9 +871,21 @@ export function SimuladorAluguelVsAssinatura() {
                     <strong className="tabular-nums text-[#0F1D33]">{fmtMoedaSinal(tradLucroAnual)}/ano</strong>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <span className="text-[#526680]">Venda líquida do carro (mês {premissas.horizonteMeses})</span>
+                    <span className="text-[#526680]">
+                      {premissas.giroFrotaTradicionalAtivo
+                        ? `Capital preservado no giro (mês ${premissas.horizonteMeses})`
+                        : `Venda líquida do carro (mês ${premissas.horizonteMeses})`}
+                    </span>
                     <strong className="tabular-nums text-[#0F1D33]">{formatMoeda(resultado.tradicional.valorFinalLiquidoAtivo)}</strong>
                   </div>
+                  {premissas.giroFrotaTradicionalAtivo && resultado.tradicional.custoTotalGiros > 0 && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#526680]">Atrito total ({resultado.tradicional.numeroGiros} ciclos)</span>
+                      <strong className="tabular-nums text-amber-700 dark:text-amber-300">
+                        -{formatMoeda(resultado.tradicional.custoTotalGiros)}
+                      </strong>
+                    </div>
+                  )}
                   <div className="flex justify-between gap-2">
                     <span className="text-[#526680]">Total no fim de {premissas.horizonteMeses}m</span>
                     <strong className="tabular-nums text-sm text-[#0F1D33]">{formatMoeda(tradFinal)}</strong>
@@ -984,6 +1033,140 @@ export function SimuladorAluguelVsAssinatura() {
             </div>
           </div>
 
+          {/* Painel Interativo de Configuração do Giro de Frota (quando ativo no Aluguel Tradicional) */}
+          {premissas.giroFrotaTradicionalAtivo && (
+            <div className="space-y-4 rounded-2xl border border-cyan-400/55 bg-[#F0F9FF] p-4 dark:border-cyan-400/40 dark:bg-[#071A33]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-cyan-800 dark:text-cyan-300">
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Configurar Giro de Frota — Aluguel Tradicional ({resultado.tradicional.numeroGiros} ciclos em {premissas.horizonteMeses}m)
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#4A6282] dark:text-sky-200/80">
+                    Simule trocar o veículo periodicamente sem perder na desvalorização — ajuste intervalo, perda na revenda, custo de transferência e dias parados.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Badge variant="default">
+                    Yield só do aluguel: {fmtPct(yieldSimplesAluguelAaPct)} a.a.
+                  </Badge>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      atualizar({
+                        giroFrotaIntervaloMeses: 6,
+                        giroFrotaPerdaPorTrocaPct: 0,
+                        giroFrotaCustoTrocaReais: 0,
+                        giroFrotaDiasParadosPorTroca: 0,
+                      })
+                    }
+                    className="rounded-lg border border-cyan-400/45 bg-white px-2.5 py-1 text-[11px] font-semibold text-cyan-900 transition hover:bg-cyan-50 dark:border-cyan-400/35 dark:bg-[#0A2240] dark:text-cyan-200 dark:hover:bg-cyan-500/20"
+                  >
+                    Ideal (0% · R$ 0 · 0d)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      atualizar({
+                        giroFrotaIntervaloMeses: 6,
+                        giroFrotaPerdaPorTrocaPct: 0,
+                        giroFrotaCustoTrocaReais: 1500,
+                        giroFrotaDiasParadosPorTroca: 7,
+                      })
+                    }
+                    className="rounded-lg border border-cyan-400/45 bg-white px-2.5 py-1 text-[11px] font-semibold text-cyan-900 transition hover:bg-cyan-50 dark:border-cyan-400/35 dark:bg-[#0A2240] dark:text-cyan-200 dark:hover:bg-cyan-500/20"
+                  >
+                    Realista 6m (R$ 1,5k · 7d)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      atualizar({
+                        giroFrotaIntervaloMeses: 12,
+                        giroFrotaPerdaPorTrocaPct: 0,
+                        giroFrotaCustoTrocaReais: 1500,
+                        giroFrotaDiasParadosPorTroca: 7,
+                      })
+                    }
+                    className="rounded-lg border border-emerald-400/50 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25"
+                  >
+                    Realista 12m (sem ICMS 64/06)
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-[#DCEBFF] bg-white px-3 py-2 dark:border-sky-400/20 dark:bg-[#0A1830]">
+                  <span className="text-xs font-medium text-[#4A6282]">Trocar a cada</span>
+                  <div className="inline-flex gap-1">
+                    {[6, 12, 18].map((meses) => (
+                      <button
+                        key={meses}
+                        type="button"
+                        onClick={() => atualizar({ giroFrotaIntervaloMeses: meses })}
+                        className={`rounded-md border px-2 py-1 text-xs font-bold transition ${
+                          premissas.giroFrotaIntervaloMeses === meses
+                            ? 'border-brand-500 bg-brand-600 text-white'
+                            : 'border-[#D3E4FF] bg-[#F8FBFF] text-[#4A6282] hover:bg-[#EAF3FF] dark:border-sky-400/25 dark:bg-[#071327] dark:text-sky-200'
+                        }`}
+                      >
+                        {meses}m
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-[#DCEBFF] bg-white px-3 py-2 dark:border-sky-400/20 dark:bg-[#0A1830]">
+                  <CampoNumero
+                    id="giro-perda-pct"
+                    label="Perda na troca"
+                    valor={premissas.giroFrotaPerdaPorTrocaPct}
+                    sufixo="%"
+                    step="0.5"
+                    min={-5}
+                    max={20}
+                    onChange={(v) => atualizar({ giroFrotaPerdaPorTrocaPct: v })}
+                  />
+                </div>
+
+                <div className="rounded-xl border border-[#DCEBFF] bg-white px-3 py-2 dark:border-sky-400/20 dark:bg-[#0A1830]">
+                  <CampoMoeda
+                    id="giro-custo-troca"
+                    label="Doc/preparo"
+                    valor={premissas.giroFrotaCustoTrocaReais}
+                    onChange={(v) => atualizar({ giroFrotaCustoTrocaReais: v })}
+                  />
+                </div>
+
+                <div className="rounded-xl border border-[#DCEBFF] bg-white px-3 py-2 dark:border-sky-400/20 dark:bg-[#0A1830]">
+                  <CampoNumero
+                    id="giro-dias-parados"
+                    label="Dias parados"
+                    valor={premissas.giroFrotaDiasParadosPorTroca}
+                    sufixo="d"
+                    step="1"
+                    min={0}
+                    max={30}
+                    onChange={(v) => atualizar({ giroFrotaDiasParadosPorTroca: Math.max(0, Math.round(v)) })}
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-cyan-300/45 bg-white/85 px-3.5 py-2.5 text-xs text-[#1E3354] dark:border-cyan-400/25 dark:bg-[#050F21] dark:text-sky-100">
+                <strong>Placar com Giro de Frota ({premissas.giroFrotaIntervaloMeses}m):</strong> o Aluguel Tradicional sobe para{' '}
+                <strong className="text-brand-700 dark:text-cyan-300">{fmtPct(tradRentabAaPct)} a.a.</strong> (
+                <strong>{tradPctCdi !== null ? `${Math.round(tradPctCdi)}% do CDI` : '—'}</strong> · TIR{' '}
+                <strong>{fmtPct(tradTirAaPct)} a.a.</strong> · lucro{' '}
+                <strong>{fmtMoedaSinal(tradLucro)}</strong> em {premissas.horizonteMeses}m), frente à Assinatura em{' '}
+                <strong className="text-emerald-700 dark:text-emerald-300">{fmtPct(assRentabAaPct)} a.a.</strong> (
+                {assPctCdi !== null ? `${Math.round(assPctCdi)}% do CDI` : '—'} · lucro {fmtMoedaSinal(assLucro)}).{' '}
+                {tradLucro >= assLucro
+                  ? 'Neste cenário o Giro de Frota vira o jogo e supera a Assinatura mantendo o carro 100% seu!'
+                  : 'Mesmo com o Giro de Frota, a Assinatura ainda lidera neste preço semanal — compare o esforço operacional de trocar carros vs. fidelizar 1 motorista.'}
+              </div>
+            </div>
+          )}
+
           {/* Barras Visuais de Ganho Limpo (Bater o olho e entender) */}
           <div className="space-y-3 rounded-2xl border border-[#E1EEFF] bg-[#F8FBFF] p-4 dark:border-sky-400/20 dark:bg-[#0A162D]">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1007,7 +1190,9 @@ export function SimuladorAluguelVsAssinatura() {
                   extra: '100% do CDI',
                 },
                 {
-                  nome: 'Aluguel Tradicional',
+                  nome: premissas.giroFrotaTradicionalAtivo
+                    ? `Aluguel Trad. (Giro ${premissas.giroFrotaIntervaloMeses}m)`
+                    : 'Aluguel Tradicional',
                   valor: tradLucro,
                   rentabAa: tradRentabAaPct,
                   cor: 'bg-gradient-to-r from-[#2389FF] to-[#00D4FF]',
@@ -1336,7 +1521,18 @@ export function SimuladorAluguelVsAssinatura() {
                   <Legend wrapperStyle={{ fontSize: '12px' }} />
                   <ReferenceLine y={0} stroke="#94A3B8" strokeDasharray="3 3" />
                   <Bar dataKey="CDI" name={`CDI (${fmtPct(cdiRentabAaPct, 2)} a.a. líq.)`} fill="#94A3B8" radius={[6, 6, 0, 0]} maxBarSize={36} isAnimationActive={false} />
-                  <Bar dataKey="Aluguel" name={`Aluguel Tradicional (R$ ${premissas.aluguelSemanalTradicional}/sem)`} fill="#2389FF" radius={[6, 6, 0, 0]} maxBarSize={36} isAnimationActive={false} />
+                  <Bar
+                    dataKey="Aluguel"
+                    name={
+                      premissas.giroFrotaTradicionalAtivo
+                        ? `Aluguel c/ Giro ${premissas.giroFrotaIntervaloMeses}m (R$ ${premissas.aluguelSemanalTradicional}/sem)`
+                        : `Aluguel Tradicional (R$ ${premissas.aluguelSemanalTradicional}/sem)`
+                    }
+                    fill="#2389FF"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={36}
+                    isAnimationActive={false}
+                  />
                   <Bar dataKey="Assinatura" name={`Plano Assinatura (R$ ${premissas.aluguelSemanalAssinatura}/sem)`} fill="#10B981" radius={[6, 6, 0, 0]} maxBarSize={36} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
@@ -1639,7 +1835,15 @@ export function SimuladorAluguelVsAssinatura() {
                   <CampoNumero id="det-imp" label="Imposto s/ receita" valor={premissas.aliquotaImpostoPct} sufixo="%" step="0.5" max={30} onChange={(v) => atualizar({ aliquotaImpostoPct: v })} />
                   <CampoMoeda id="det-sem-trad" label="Semanal Tradicional" valor={premissas.aluguelSemanalTradicional} onChange={(v) => atualizar({ aluguelSemanalTradicional: v })} />
                   <CampoNumero id="det-ocup" label="Ocupação Tradicional" valor={premissas.ocupacaoTradicionalPct} sufixo="%" step="1" max={100} onChange={(v) => atualizar({ ocupacaoTradicionalPct: v })} />
-                  <CampoNumero id="det-resid" label="Revenda no fim" valor={premissas.valorResidualVendaPct} sufixo="%" step="1" max={100} onChange={(v) => atualizar({ valorResidualVendaPct: v })} />
+                  <CampoNumero
+                    id="det-resid"
+                    label={premissas.giroFrotaTradicionalAtivo ? 'Revenda (ignorado no Giro)' : 'Revenda no fim'}
+                    valor={premissas.valorResidualVendaPct}
+                    sufixo="%"
+                    step="1"
+                    max={100}
+                    onChange={(v) => atualizar({ valorResidualVendaPct: v })}
+                  />
                 </div>
 
                 <div className="space-y-2.5">
@@ -1740,7 +1944,11 @@ export function SimuladorAluguelVsAssinatura() {
                 <Line
                   type="monotone"
                   dataKey="patrimonioTradicional"
-                  name="Aluguel Tradicional"
+                  name={
+                    premissas.giroFrotaTradicionalAtivo
+                      ? `Aluguel Trad. (Giro ${premissas.giroFrotaIntervaloMeses}m)`
+                      : 'Aluguel Tradicional'
+                  }
                   stroke="#2389FF"
                   strokeWidth={2.5}
                   dot={false}
