@@ -138,21 +138,21 @@ export type ResultadoAluguelVsAssinatura = {
   };
 };
 
-// Presets prontos alinhados à realidade de Maringá-PR 2026 (base limpa: R$ 139.900 exatos no AION UT)
-export const PREMISSAS_PADRAO_AION_HIBRIDO_36M: PremissasAluguelVsAssinatura = {
-  precoVeiculo: 139900,
+// Presets prontos alinhados à realidade de Maringá-PR 2026 (IPVA locadora PJ PR = 1%)
+export const PREMISSAS_PADRAO_B03X_ASSINATURA_36M: PremissasAluguelVsAssinatura = {
+  precoVeiculo: 150000,
   custoAtivacao: 0,
   formaAquisicao: 'avista',
-  valorEntrada: 139900,
+  valorEntrada: 150000,
   taxaJurosAmPct: 1.85,
   prazoFinanciamentoMeses: 48,
   sistemaAmortizacao: 'price',
 
-  seguroMensal: 640,
-  ipvaAnual: 1400,
+  seguroMensal: 680,
+  ipvaAnual: 1500,
   licenciamentoAnual: 95,
   rastreadorMensal: 79,
-  manutencaoMensal: 450,
+  manutencaoMensal: 500,
   lavagemMensal: 100,
   contadorMensalRateado: 200,
   aliquotaImpostoPct: 4,
@@ -163,7 +163,7 @@ export const PREMISSAS_PADRAO_AION_HIBRIDO_36M: PremissasAluguelVsAssinatura = {
   valorResidualVendaPct: 50,
   custoVendaPct: 3,
 
-  aluguelSemanalAssinatura: 1400,
+  aluguelSemanalAssinatura: 1700,
   efetividadeAssinaturaPct: 97,
   rachaDespesasMotoristaPct: 50,
   taxaAdesaoEntradaMotorista: 0,
@@ -171,8 +171,17 @@ export const PREMISSAS_PADRAO_AION_HIBRIDO_36M: PremissasAluguelVsAssinatura = {
 
   horizonteMeses: 36,
   cdiLiquidoAaPct: 12,
-  faturamentoBrutoMotoristaMes: 10500,
+  faturamentoBrutoMotoristaMes: 11500,
   custoEnergiaMotoristaMes: 780,
+};
+
+export const PREMISSAS_PADRAO_AION_HIBRIDO_36M: PremissasAluguelVsAssinatura = {
+  ...PREMISSAS_PADRAO_B03X_ASSINATURA_36M,
+  precoVeiculo: 139900,
+  valorEntrada: 139900,
+  seguroMensal: 640,
+  ipvaAnual: 1400,
+  manutencaoMensal: 450,
 };
 
 export type PresetAluguelVsAssinatura = {
@@ -184,69 +193,61 @@ export type PresetAluguelVsAssinatura = {
 
 export const PRESETS_ALUGUEL_VS_ASSINATURA: PresetAluguelVsAssinatura[] = [
   {
-    id: 'aion-36m-puro',
-    nome: 'AION R$ 139.900 · 36m Puro',
-    subtitulo: 'Racha 50/50 · Sem entrada · Fica c/ carro',
+    id: 'b03x-36m-site',
+    nome: 'B03X 0 km · 36m (Site R$ 1.700)',
+    subtitulo: 'R$ 150k à vista · R$ 1.700/sem · 50/50 · Aporte R$ 0',
+    premissas: PREMISSAS_PADRAO_B03X_ASSINATURA_36M,
+  },
+  {
+    id: 'aion-36m-1700',
+    nome: 'AION UT · 36m (R$ 1.700)',
+    subtitulo: 'R$ 139.900 à vista · R$ 1.700/sem · 50/50 · Aporte R$ 0',
     premissas: PREMISSAS_PADRAO_AION_HIBRIDO_36M,
   },
   {
-    id: 'aion-48m-puro',
-    nome: 'AION R$ 139.900 · 48m Puro',
-    subtitulo: 'Racha 50/50 · 48 meses · Sem entrada',
+    id: 'b03x-24m-aporte',
+    nome: '24m + Aporte Final R$ 45k',
+    subtitulo: 'R$ 150k · R$ 1.700/sem · Motorista dá R$ 45k no fim',
     premissas: {
-      ...PREMISSAS_PADRAO_AION_HIBRIDO_36M,
-      valorResidualVendaPct: 40,
-      horizonteMeses: 48,
+      ...PREMISSAS_PADRAO_B03X_ASSINATURA_36M,
+      horizonteMeses: 24,
+      valorResidualVendaPct: 62,
+      valorOpcaoCompraFinal: 45000,
     },
   },
   {
-    id: 'aion-36m-hibrido',
-    nome: 'AION R$ 139.900 · 36m Híbrido',
-    subtitulo: 'Adesão R$ 10k + Opção final R$ 15k',
+    id: 'b03x-48m-leve',
+    nome: '48m Semanal Leve (R$ 1.500)',
+    subtitulo: 'R$ 150k · R$ 1.500/sem · 48 meses · Folga p/ motorista',
     premissas: {
-      ...PREMISSAS_PADRAO_AION_HIBRIDO_36M,
-      taxaAdesaoEntradaMotorista: 10000,
-      valorOpcaoCompraFinal: 15000,
-      horizonteMeses: 36,
-    },
-  },
-  {
-    id: 'b03x-fin-36m',
-    nome: 'B03X Financiado · 36m',
-    subtitulo: 'R$ 45k entrada + 48× 1,85% · Alerta banco',
-    premissas: {
-      ...PREMISSAS_PADRAO_AION_HIBRIDO_36M,
-      precoVeiculo: 150000,
-      formaAquisicao: 'financiado',
-      valorEntrada: 45000,
-      taxaJurosAmPct: 1.85,
-      prazoFinanciamentoMeses: 48,
-      seguroMensal: 680,
-      ipvaAnual: 1500,
-      aluguelSemanalTradicional: 1500,
+      ...PREMISSAS_PADRAO_B03X_ASSINATURA_36M,
       aluguelSemanalAssinatura: 1500,
-      taxaAdesaoEntradaMotorista: 0,
-      valorOpcaoCompraFinal: 0,
+      horizonteMeses: 48,
+      valorResidualVendaPct: 40,
+    },
+  },
+  {
+    id: 'b03x-36m-hibrido',
+    nome: '36m Híbrido (10k + 15k)',
+    subtitulo: 'R$ 150k · R$ 1.600/sem · Adesão R$ 10k + Final R$ 15k',
+    premissas: {
+      ...PREMISSAS_PADRAO_B03X_ASSINATURA_36M,
+      aluguelSemanalAssinatura: 1600,
+      taxaAdesaoEntradaMotorista: 10000,
+      valorOpcaoCompraFinal: 15000,
       horizonteMeses: 36,
     },
   },
   {
-    id: 'b03x-fin-48m-hibrido',
-    nome: 'B03X Financiado · 48m Híbrido',
-    subtitulo: 'Quita c/ o banco · Adesão 10k + Opção 15k',
+    id: 'b03x-fin-48m',
+    nome: 'B03X Financiado · 48m',
+    subtitulo: 'R$ 45k entrada + 48× 1,85% · R$ 1.700/sem · Quita banco',
     premissas: {
-      ...PREMISSAS_PADRAO_AION_HIBRIDO_36M,
-      precoVeiculo: 150000,
+      ...PREMISSAS_PADRAO_B03X_ASSINATURA_36M,
       formaAquisicao: 'financiado',
       valorEntrada: 45000,
       taxaJurosAmPct: 1.85,
       prazoFinanciamentoMeses: 48,
-      seguroMensal: 680,
-      ipvaAnual: 1500,
-      aluguelSemanalTradicional: 1500,
-      aluguelSemanalAssinatura: 1400,
-      taxaAdesaoEntradaMotorista: 10000,
-      valorOpcaoCompraFinal: 15000,
       valorResidualVendaPct: 40,
       horizonteMeses: 48,
     },
@@ -569,8 +570,8 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
     { ...resolverSemanalParaTir(tirTradicionalRef), rotulo: `Empatar Aluguel (${tirTradicionalRef.toFixed(1).replace('.', ',')}% a.a.)` },
   ];
 
-  // --- Tabela de sensibilidade (R$ 1.200 a R$ 1.700/sem) ---
-  const faixas = [1200, 1300, 1400, 1500, 1600, 1700];
+  // --- Tabela de sensibilidade (R$ 1.300 a R$ 1.900/sem) ---
+  const faixas = [1300, 1400, 1500, 1600, 1700, 1800, 1900];
   const sensibilidade: LinhaSensibilidadeSemanal[] = faixas.map((sem) => {
     const t = rodarTradicional(sem);
     const a = rodarAssinatura(sem);
@@ -689,4 +690,145 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
     serieMensal,
     veredito: { vencedor, titulo, resumo, alertas },
   };
+}
+
+export type ComparacaoPrazoAssinatura = {
+  prazoMeses: 24 | 36 | 48;
+  residualTradicionalPct: number;
+  capitalInicial: number;
+  lucroCdi: number;
+  lucroTradicionalSemCdi: number;
+  lucroTradicionalComCdi: number;
+  lucroAssinaturaSemCdi: number;
+  lucroAssinaturaComCdi: number;
+  rentabAnualSemCdiPct: number | null;
+  rentabAnualComCdiPct: number | null;
+  tirAssinaturaAaPct: number | null;
+  tirTradicionalAaPct: number | null;
+  caixaMensalMedio: number;
+  saldoDevedorNoFim: number;
+  sobraMensalMotorista: number;
+  totalPagoMotorista: number;
+  aporteFinalMinimoBaterCdi: number;
+  aporteFinalParaTirAlvo25Aa: number;
+  bateCdiSemCdi: boolean;
+  bateCdiComCdi: boolean;
+  statusViabilidade: 'excelente' | 'bom' | 'precisa_aporte' | 'alerta_banco';
+  resumoCurto: string;
+};
+
+function arredondarCima500(valor: number): number {
+  if (!Number.isFinite(valor) || valor <= 0) return 0;
+  return Math.ceil(valor / 500) * 500;
+}
+
+function calcRentabAnualComposta(capital: number, final: number, lucro: number, anos: number): number | null {
+  if (capital <= 0 || anos <= 0) return null;
+  if (final > 0) return (Math.pow(final / capital, 1 / anos) - 1) * 100;
+  return (lucro / capital / anos) * 100;
+}
+
+/**
+ * Simula simultaneamente 24 meses, 36 meses e 48 meses com as premissas atuais do admin,
+ * resolvendo automaticamente o aporte final mínimo para bater o CDI e para atingir 25% a.a. de TIR.
+ */
+export function compararPrazosAssinatura(p: PremissasAluguelVsAssinatura): ComparacaoPrazoAssinatura[] {
+  const prazos: ReadonlyArray<{ prazo: 24 | 36 | 48; residualPct: number }> = [
+    { prazo: 24, residualPct: 62 },
+    { prazo: 36, residualPct: 50 },
+    { prazo: 48, residualPct: 40 },
+  ];
+
+  return prazos.map(({ prazo, residualPct }) => {
+    const premissasPrazo: PremissasAluguelVsAssinatura = {
+      ...p,
+      horizonteMeses: prazo,
+      valorResidualVendaPct: residualPct,
+    };
+    const res = calcularAluguelVsAssinatura(premissasPrazo);
+    const anos = prazo / 12;
+    const cap = res.cdi.capitalReferenciaAssinatura;
+
+    const rentabSemCdi = calcRentabAnualComposta(cap, res.assinatura.totalNaMaoSemCdi, res.assinatura.lucroLiquidoTotal, anos);
+    const rentabComCdi = calcRentabAnualComposta(cap, res.assinatura.patrimonioFinalComCdi, res.assinatura.lucroLiquidoComCdi, anos);
+
+    // Aporte final mínimo (em R$) no mês `prazo` para empatar o CDI no modo dinheiro puro
+    const semOpcaoFinal = res.assinatura.totalNaMaoSemCdi - Math.max(0, p.valorOpcaoCompraFinal || 0);
+    const faltaParaCdi = res.cdi.patrimonioFinalAssinatura - semOpcaoFinal;
+    const aporteFinalMinimoBaterCdi = arredondarCima500(faltaParaCdi);
+
+    // Aporte final necessário no mês `prazo` para entregar 25% a.a. de TIR real
+    const rAlvoMensal = Math.pow(1.25, 1 / 12) - 1;
+    const entradaFin = p.formaAquisicao === 'avista' ? Math.max(0, p.precoVeiculo) : clamp(p.valorEntrada || 0, 0, Math.max(0, p.precoVeiculo));
+    const valorFin = p.formaAquisicao === 'avista' ? 0 : Math.max(0, p.precoVeiculo - entradaFin);
+    const tabelaFin =
+      valorFin > 0
+        ? gerarTabelaAmortizacao(valorFin, Math.max(0, p.taxaJurosAmPct || 0), Math.max(1, Math.round(p.prazoFinanciamentoMeses || 1)), p.sistemaAmortizacao)
+        : [];
+    const fluxoOperacionalSemParcela = res.assinatura.caixaMensalMedio + res.assinatura.parcelaMediaMensal;
+    let pvFluxos = 0;
+    for (let t = 1; t <= prazo; t++) {
+      const parc = t <= tabelaFin.length ? tabelaFin[t - 1].parcela : 0;
+      const fx = fluxoOperacionalSemParcela - parc;
+      pvFluxos += fx / Math.pow(1 + rAlvoMensal, t);
+    }
+    const pvNecessarioNoFim = res.assinatura.capitalDoBolso - pvFluxos;
+    const valorLiquidoNecessarioNoFim = pvNecessarioNoFim * Math.pow(1 + rAlvoMensal, prazo);
+    const aporteBruto25 = valorLiquidoNecessarioNoFim + res.assinatura.saldoDevedorNoFim;
+    const aporteFinalParaTirAlvo25Aa = arredondarCima500(aporteBruto25);
+
+    const bateCdiSemCdi = res.assinatura.lucroLiquidoTotal >= res.cdi.lucroAssinatura;
+    const bateCdiComCdi = res.assinatura.lucroLiquidoComCdi >= res.cdi.lucroAssinatura;
+
+    const totalPagoMotorista =
+      Math.max(0, p.taxaAdesaoEntradaMotorista || 0) +
+      (res.assinatura.receitaBrutaMensal + res.assinatura.custoCarroMotoristaMensal) * prazo +
+      Math.max(0, p.valorOpcaoCompraFinal || 0);
+
+    let statusViabilidade: ComparacaoPrazoAssinatura['statusViabilidade'] = 'precisa_aporte';
+    let resumoCurto = `Sem aporte final, faltam ${formatarRealSimples(aporteFinalMinimoBaterCdi)} no mês ${prazo} para bater o CDI.`;
+
+    if (res.assinatura.saldoDevedorNoFim > 100) {
+      statusViabilidade = 'alerta_banco';
+      resumoCurto = `Ainda restam ${formatarRealSimples(res.assinatura.saldoDevedorNoFim)} no financiamento no mês ${prazo}.`;
+    } else if (bateCdiSemCdi && (res.assinatura.tirAnualPct ?? 0) >= 22) {
+      statusViabilidade = 'excelente';
+      resumoCurto =
+        p.valorOpcaoCompraFinal > 0
+          ? `Bate o CDI com folga e entrega ${((res.assinatura.tirAnualPct ?? 0)).toFixed(1).replace('.', ',')}% a.a. de TIR com o aporte atual.`
+          : `Fecha muito bem mesmo com aporte R$ 0 e bate o CDI em dinheiro puro.`;
+    } else if (bateCdiComCdi) {
+      statusViabilidade = 'bom';
+      resumoCurto = `Bate o CDI reaplicando o caixa; com aporte de ${formatarRealSimples(aporteFinalMinimoBaterCdi)} já ganha até sem reaplicar.`;
+    }
+
+    return {
+      prazoMeses: prazo,
+      residualTradicionalPct: residualPct,
+      capitalInicial: cap,
+      lucroCdi: res.cdi.lucroAssinatura,
+      lucroTradicionalSemCdi: res.tradicional.lucroLiquidoTotal,
+      lucroTradicionalComCdi: res.tradicional.lucroLiquidoComCdi,
+      lucroAssinaturaSemCdi: res.assinatura.lucroLiquidoTotal,
+      lucroAssinaturaComCdi: res.assinatura.lucroLiquidoComCdi,
+      rentabAnualSemCdiPct: rentabSemCdi,
+      rentabAnualComCdiPct: rentabComCdi,
+      tirAssinaturaAaPct: res.assinatura.tirAnualPct,
+      tirTradicionalAaPct: res.tradicional.tirAnualPct,
+      caixaMensalMedio: res.assinatura.caixaMensalMedio,
+      saldoDevedorNoFim: res.assinatura.saldoDevedorNoFim,
+      sobraMensalMotorista: res.assinatura.sobraMensalMotorista,
+      totalPagoMotorista,
+      aporteFinalMinimoBaterCdi,
+      aporteFinalParaTirAlvo25Aa,
+      bateCdiSemCdi,
+      bateCdiComCdi,
+      statusViabilidade,
+      resumoCurto,
+    };
+  });
+}
+
+function formatarRealSimples(v: number): string {
+  return `R$ ${Math.round(v).toLocaleString('pt-BR')}`;
 }
