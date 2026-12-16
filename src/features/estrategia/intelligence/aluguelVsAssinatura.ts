@@ -4,6 +4,15 @@ import type { FormaAquisicao } from '../types';
 
 export type PrazoAssinaturaMeses = 24 | 36 | 42 | 48;
 
+export type FaixaCdi = {
+  id: string;
+  /** Mês do projeto em que esta taxa passa a vigorar (1 = início). */
+  mesInicio: number;
+  dataLabel: string;
+  taxaBrutaAaPct: number;
+  observacao?: string;
+};
+
 export type PremissasAluguelVsAssinatura = {
   // Veículo & aquisição
   precoVeiculo: number;
@@ -43,7 +52,18 @@ export type PremissasAluguelVsAssinatura = {
 
   // Horizonte e referências
   horizonteMeses: PrazoAssinaturaMeses;
+  /** Mantido para compatibilidade; calculado automaticamente pela curva de CDI real. */
   cdiLiquidoAaPct: number;
+  /** Taxa CDI bruta de referência atual (% a.a., ex.: 13,75%). */
+  cdiBrutoAaPct: number;
+  /** Se true, desconta IR da renda fixa (padrão 15% para prazos longos). */
+  descontarIrCdi: boolean;
+  /** Alíquota de IR aplicada ao CDI quando descontarIrCdi = true (ex.: 15%). */
+  aliquotaIrCdiPct: number;
+  /** Quantos meses já foram realizados (congelados no histórico); os demais são provisão futura. */
+  mesesDecorridosCdi: number;
+  /** Histórico/curva de mudanças do CDI ao longo do horizonte (sempre começa no Mês 1). */
+  historicoCdi: FaixaCdi[];
   faturamentoBrutoMotoristaMes: number;
   custoEnergiaMotoristaMes: number;
 };
@@ -80,6 +100,13 @@ export type ResultadoModeloComparativo = {
   patrimonioFinalSemCdi: number;
   roiTotalPct: number;
   tirAnualPct: number | null;
+  paybackMeses: number | null;
+  lucroAnualMedioSemCdi: number;
+  lucroAnualMedioComCdi: number;
+  rentabAnualSemCdiPct: number | null;
+  rentabAnualComCdiPct: number | null;
+  pctDoCdiSemCdi: number | null;
+  pctDoCdiComCdi: number | null;
   breakEvenOcupacaoPct: number | null;
   custoTotalMotoristaMensal: number;
   custoTotalMotoristaSemanalSemEnergia: number;
@@ -126,6 +153,15 @@ export type ResultadoAluguelVsAssinatura = {
     capitalReferenciaAssinatura: number;
     patrimonioFinalAssinatura: number;
     lucroAssinatura: number;
+    taxaEfetivaLiquidaAaPct: number;
+    taxaEfetivaBrutaAaPct: number;
+    taxaAtualBrutaAaPct: number;
+    taxaAtualLiquidaAaPct: number;
+    mesesRealizados: number;
+    mesesProvisao: number;
+    lucroRealizado: number;
+    lucroProvisao: number;
+    lucroAnualMedio: number;
   };
   metasPrecoAssinatura: MetaPrecoAssinatura[];
   sensibilidade: LinhaSensibilidadeSemanal[];
@@ -170,7 +206,20 @@ export const PREMISSAS_PADRAO_B03X_ASSINATURA_36M: PremissasAluguelVsAssinatura 
   valorOpcaoCompraFinal: 0,
 
   horizonteMeses: 36,
-  cdiLiquidoAaPct: 12,
+  cdiBrutoAaPct: 13.75,
+  descontarIrCdi: true,
+  aliquotaIrCdiPct: 15,
+  cdiLiquidoAaPct: 11.69,
+  mesesDecorridosCdi: 0,
+  historicoCdi: [
+    {
+      id: 'cdi-inicial',
+      mesInicio: 1,
+      dataLabel: 'Hoje (Mês 1)',
+      taxaBrutaAaPct: 13.75,
+      observacao: 'CDI atual de referência',
+    },
+  ],
   faturamentoBrutoMotoristaMes: 11500,
   custoEnergiaMotoristaMes: 780,
 };
@@ -310,6 +359,102 @@ function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
 }
 
+export type CurvaCdiMensal = {
+  taxasMensais: number[];
+  taxasBrutasMensaisAaPct: number[];
+  mesesRealizados: number;
+  mesesProvisao: number;
+  fatorRealizado: number;
+  fatorProvisao: number;
+  fatorTotal: number;
+  taxaEfetivaLiquidaAaPct: number;
+  taxaEfetivaBrutaAaPct: number;
+  taxaAtualBrutaAaPct: number;
+  taxaAtualLiquidaAaPct: number;
+};
+
+/**
+ * Constrói a curva mês a mês do CDI respeitando todas as mudanças registradas em `historicoCdi`.
+ * Os meses `1..mesesDecorridosCdi` são contabilizados como Realizado; os demais como Provisão.
+ */
+export function construirCurvaCdiMensal(p: PremissasAluguelVsAssinatura, horizonte: number): CurvaCdiMensal {
+  const ir = p.descontarIrCdi ? clamp(p.aliquotaIrCdiPct ?? 15, 0, 27.5) / 100 : 0;
+  const fallbackBruta = Number.isFinite(p.cdiBrutoAaPct)
+    ? Math.max(0, p.cdiBrutoAaPct)
+    : ir < 0.99
+      ? Math.max(0, (p.cdiLiquidoAaPct || 11.69) / (1 - ir))
+      : 13.75;
+
+  const faixasOrdenadas = [...(Array.isArray(p.historicoCdi) && p.historicoCdi.length > 0 ? p.historicoCdi : [])]
+    .filter((f) => Number.isFinite(f.mesInicio) && Number.isFinite(f.taxaBrutaAaPct))
+    .sort((a, b) => a.mesInicio - b.mesInicio);
+
+  const mesesRealizados = Math.round(clamp(p.mesesDecorridosCdi || 0, 0, horizonte));
+  const mesesProvisao = Math.max(0, horizonte - mesesRealizados);
+
+  const taxasMensais: number[] = [];
+  const taxasBrutasMensaisAaPct: number[] = [];
+  let fatorRealizado = 1;
+  let fatorProvisao = 1;
+  let fatorBrutoTotal = 1;
+
+  for (let m = 1; m <= horizonte; m++) {
+    let taxaBrutaAa = fallbackBruta;
+    for (const faixa of faixasOrdenadas) {
+      if (faixa.mesInicio <= m) {
+        taxaBrutaAa = Math.max(0, faixa.taxaBrutaAaPct);
+      } else {
+        break;
+      }
+    }
+    const taxaLiquidaAa = taxaBrutaAa * (1 - ir);
+    const rMensalLiq = Math.pow(1 + taxaLiquidaAa / 100, 1 / 12) - 1;
+    const rMensalBruto = Math.pow(1 + taxaBrutaAa / 100, 1 / 12) - 1;
+
+    taxasMensais.push(rMensalLiq);
+    taxasBrutasMensaisAaPct.push(taxaBrutaAa);
+    fatorBrutoTotal *= 1 + rMensalBruto;
+
+    if (m <= mesesRealizados) {
+      fatorRealizado *= 1 + rMensalLiq;
+    } else {
+      fatorProvisao *= 1 + rMensalLiq;
+    }
+  }
+
+  const fatorTotal = fatorRealizado * fatorProvisao;
+  const taxaEfetivaLiquidaAaPct = horizonte > 0 ? (Math.pow(fatorTotal, 12 / horizonte) - 1) * 100 : 0;
+  const taxaEfetivaBrutaAaPct = horizonte > 0 ? (Math.pow(fatorBrutoTotal, 12 / horizonte) - 1) * 100 : 0;
+  const taxaAtualBrutaAaPct =
+    taxasBrutasMensaisAaPct[taxasBrutasMensaisAaPct.length - 1] ?? fallbackBruta;
+  const taxaAtualLiquidaAaPct = taxaAtualBrutaAaPct * (1 - ir);
+
+  return {
+    taxasMensais,
+    taxasBrutasMensaisAaPct,
+    mesesRealizados,
+    mesesProvisao,
+    fatorRealizado,
+    fatorProvisao,
+    fatorTotal,
+    taxaEfetivaLiquidaAaPct,
+    taxaEfetivaBrutaAaPct,
+    taxaAtualBrutaAaPct,
+    taxaAtualLiquidaAaPct,
+  };
+}
+
+function calcularPaybackMeses(capitalInicial: number, adesaoInicial: number, fluxosMensais: number[]): number | null {
+  if (capitalInicial <= 0) return 0;
+  let acumulado = adesaoInicial;
+  if (acumulado >= capitalInicial) return 0;
+  for (let idx = 0; idx < fluxosMensais.length; idx++) {
+    acumulado += fluxosMensais[idx];
+    if (acumulado >= capitalInicial) return idx + 1;
+  }
+  return null;
+}
+
 export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): ResultadoAluguelVsAssinatura {
   const preco = Math.max(0, p.precoVeiculo || 0);
   const ativacao = Math.max(0, p.custoAtivacao || 0);
@@ -338,8 +483,9 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
 
   const contador = Math.max(0, p.contadorMensalRateado || 0);
   const taxaImposto = clamp(p.aliquotaImpostoPct || 0, 0, 50) / 100;
-  const taxaCdiAnual = Math.max(0, p.cdiLiquidoAaPct || 0) / 100;
-  const taxaCdiMensal = Math.pow(1 + taxaCdiAnual, 1 / 12) - 1;
+  const curvaCdi = construirCurvaCdiMensal(p, horizonte);
+  const taxaCdiEfetivaAaPct = curvaCdi.taxaEfetivaLiquidaAaPct;
+  const anosHorizonte = horizonte / 12;
 
   const rachaMotorista = clamp(p.rachaDespesasMotoristaPct || 0, 0, 100) / 100;
   const rachaDono = 1 - rachaMotorista;
@@ -350,8 +496,9 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
   const parcelaMedia = parcelasNoHorizonte.reduce((a, b) => a + b, 0) / horizonte;
 
   const capitalBase = entrada + ativacao;
-  const fatorCdiHorizonte = Math.pow(1 + taxaCdiAnual, horizonte / 12);
-  const patrimonioCdiBase = capitalBase * fatorCdiHorizonte;
+  const patrimonioCdiBase = capitalBase * curvaCdi.fatorTotal;
+  const lucroCdiRealizado = capitalBase * (curvaCdi.fatorRealizado - 1);
+  const lucroCdiProvisao = capitalBase * curvaCdi.fatorRealizado * (curvaCdi.fatorProvisao - 1);
 
   // --- Helper para simular Aluguel Tradicional para um semanal específico ---
   function rodarTradicional(semanal: number): ResultadoModeloComparativo {
@@ -375,10 +522,11 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
     const cfs = [-capitalDoBolso, ...fluxosMensais];
     cfs[cfs.length - 1] += valorFinalLiquidoAtivo;
 
-    // Caixa mensal reaplicado no CDI
+    // Caixa mensal reaplicado na curva real do CDI (respeitando mudanças de taxa mês a mês)
     let caixaComCdi = 0;
-    for (const fx of fluxosMensais) {
-      caixaComCdi = caixaComCdi * (1 + taxaCdiMensal) + fx;
+    for (let idx = 0; idx < fluxosMensais.length; idx++) {
+      const rMes = curvaCdi.taxasMensais[idx] ?? 0;
+      caixaComCdi = caixaComCdi * (1 + rMes) + fluxosMensais[idx];
     }
 
     const totalNaMaoSemCdi = caixaAcumuladoOperacional + valorFinalLiquidoAtivo;
@@ -390,6 +538,19 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
     const diferencaVsCdiComCdi = patrimonioFinalComCdi - patrimonioCdiBase;
     const roiTotalPct = capitalTotalInicial > 0 ? (lucroLiquidoTotal / capitalTotalInicial) * 100 : 0;
     const tirAnualPct = calcularTirAnualPct(cfs);
+    const paybackMeses = calcularPaybackMeses(capitalTotalInicial, 0, fluxosMensais);
+    const lucroAnualMedioSemCdi = anosHorizonte > 0 ? lucroLiquidoTotal / anosHorizonte : 0;
+    const lucroAnualMedioComCdi = anosHorizonte > 0 ? lucroLiquidoComCdi / anosHorizonte : 0;
+    const rentabAnualSemCdiPct = calcRentabAnualComposta(capitalTotalInicial, totalNaMaoSemCdi, lucroLiquidoTotal, anosHorizonte);
+    const rentabAnualComCdiPct = calcRentabAnualComposta(capitalTotalInicial, patrimonioFinalComCdi, lucroLiquidoComCdi, anosHorizonte);
+    const pctDoCdiSemCdi =
+      taxaCdiEfetivaAaPct > 0.01 && rentabAnualSemCdiPct !== null
+        ? (rentabAnualSemCdiPct / taxaCdiEfetivaAaPct) * 100
+        : null;
+    const pctDoCdiComCdi =
+      taxaCdiEfetivaAaPct > 0.01 && rentabAnualComCdiPct !== null
+        ? (rentabAnualComCdiPct / taxaCdiEfetivaAaPct) * 100
+        : null;
 
     const despFixaMes1 = custoDiretoTotalCarroMensal + contador + parcelaMes1;
     const recMinima = taxaImposto < 0.99 ? despFixaMes1 / (1 - taxaImposto) : Infinity;
@@ -422,6 +583,13 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
       patrimonioFinalSemCdi,
       roiTotalPct,
       tirAnualPct,
+      paybackMeses,
+      lucroAnualMedioSemCdi,
+      lucroAnualMedioComCdi,
+      rentabAnualSemCdiPct,
+      rentabAnualComCdiPct,
+      pctDoCdiSemCdi,
+      pctDoCdiComCdi,
       breakEvenOcupacaoPct,
       custoTotalMotoristaMensal,
       custoTotalMotoristaSemanalSemEnergia: Math.max(0, semanal),
@@ -455,10 +623,11 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
     const cfs = [-capitalDoBolso, ...fluxosMensais];
     cfs[cfs.length - 1] += valorFinalLiquidoAtivo;
 
-    // Comparação justa 1-para-1 sobre capitalTotalInicial: eventual adesão entra no caixa no mês 0 e rende CDI
+    // Comparação justa 1-para-1 sobre capitalTotalInicial: adesão e sobras mensais rendem a curva real do CDI
     let caixaComCdi = adesao;
-    for (const fx of fluxosMensais) {
-      caixaComCdi = caixaComCdi * (1 + taxaCdiMensal) + fx;
+    for (let idx = 0; idx < fluxosMensais.length; idx++) {
+      const rMes = curvaCdi.taxasMensais[idx] ?? 0;
+      caixaComCdi = caixaComCdi * (1 + rMes) + fluxosMensais[idx];
     }
 
     const totalNaMaoSemCdi = adesao + caixaAcumuladoOperacional + valorFinalLiquidoAtivo;
@@ -470,6 +639,19 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
     const diferencaVsCdiComCdi = patrimonioFinalComCdi - patrimonioCdiBase;
     const roiTotalPct = capitalTotalInicial > 0 ? (lucroLiquidoTotal / capitalTotalInicial) * 100 : 0;
     const tirAnualPct = calcularTirAnualPct(cfs);
+    const paybackMeses = calcularPaybackMeses(capitalTotalInicial, adesao, fluxosMensais);
+    const lucroAnualMedioSemCdi = anosHorizonte > 0 ? lucroLiquidoTotal / anosHorizonte : 0;
+    const lucroAnualMedioComCdi = anosHorizonte > 0 ? lucroLiquidoComCdi / anosHorizonte : 0;
+    const rentabAnualSemCdiPct = calcRentabAnualComposta(capitalTotalInicial, totalNaMaoSemCdi, lucroLiquidoTotal, anosHorizonte);
+    const rentabAnualComCdiPct = calcRentabAnualComposta(capitalTotalInicial, patrimonioFinalComCdi, lucroLiquidoComCdi, anosHorizonte);
+    const pctDoCdiSemCdi =
+      taxaCdiEfetivaAaPct > 0.01 && rentabAnualSemCdiPct !== null
+        ? (rentabAnualSemCdiPct / taxaCdiEfetivaAaPct) * 100
+        : null;
+    const pctDoCdiComCdi =
+      taxaCdiEfetivaAaPct > 0.01 && rentabAnualComCdiPct !== null
+        ? (rentabAnualComCdiPct / taxaCdiEfetivaAaPct) * 100
+        : null;
 
     const despFixaMes1 = custoCarroDono + contador + parcelaMes1;
     const recMinima = taxaImposto < 0.99 ? despFixaMes1 / (1 - taxaImposto) : Infinity;
@@ -503,6 +685,13 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
       patrimonioFinalSemCdi,
       roiTotalPct,
       tirAnualPct,
+      paybackMeses,
+      lucroAnualMedioSemCdi,
+      lucroAnualMedioComCdi,
+      rentabAnualSemCdiPct,
+      rentabAnualComCdiPct,
+      pctDoCdiSemCdi,
+      pctDoCdiComCdi,
       breakEvenOcupacaoPct,
       custoTotalMotoristaMensal,
       custoTotalMotoristaSemanalSemEnergia: custoSemEnergiaMes / SEMANAS_POR_MES,
@@ -513,7 +702,7 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
   const tradicional = rodarTradicional(p.aluguelSemanalTradicional);
   const assinatura = rodarAssinatura(p.aluguelSemanalAssinatura);
 
-  // Benchmark CDI usando exatamente capitalBase (mesmo dinheiro colocado no dia 0 nos 3 caminhos)
+  // Benchmark CDI usando exatamente capitalBase + curva mensal variável (Realizado vs. Provisão)
   const cdi = {
     capitalReferenciaTradicional: capitalBase,
     patrimonioFinalTradicional: patrimonioCdiBase,
@@ -521,6 +710,15 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
     capitalReferenciaAssinatura: capitalBase,
     patrimonioFinalAssinatura: patrimonioCdiBase,
     lucroAssinatura: patrimonioCdiBase - capitalBase,
+    taxaEfetivaLiquidaAaPct: taxaCdiEfetivaAaPct,
+    taxaEfetivaBrutaAaPct: curvaCdi.taxaEfetivaBrutaAaPct,
+    taxaAtualBrutaAaPct: curvaCdi.taxaAtualBrutaAaPct,
+    taxaAtualLiquidaAaPct: curvaCdi.taxaAtualLiquidaAaPct,
+    mesesRealizados: curvaCdi.mesesRealizados,
+    mesesProvisao: curvaCdi.mesesProvisao,
+    lucroRealizado: lucroCdiRealizado,
+    lucroProvisao: lucroCdiProvisao,
+    lucroAnualMedio: anosHorizonte > 0 ? (patrimonioCdiBase - capitalBase) / anosHorizonte : 0,
   };
 
   // --- Preço semanal mínimo na Assinatura para bater metas de TIR ---
@@ -565,7 +763,7 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
   const tirTradicionalRef = tradicional.tirAnualPct !== null && tradicional.tirAnualPct > 0 ? tradicional.tirAnualPct : 25;
   const metasPrecoAssinatura: MetaPrecoAssinatura[] = [
     { ...resolverSemanalParaTir(0), rotulo: 'Empate real (0% lucro)' },
-    { ...resolverSemanalParaTir(p.cdiLiquidoAaPct), rotulo: `Bater o CDI (${p.cdiLiquidoAaPct.toFixed(1).replace('.', ',')}% a.a.)` },
+    { ...resolverSemanalParaTir(taxaCdiEfetivaAaPct), rotulo: `Bater o CDI (${taxaCdiEfetivaAaPct.toFixed(2).replace('.', ',')}% a.a.)` },
     { ...resolverSemanalParaTir(20), rotulo: 'Meta de negócio (20% a.a.)' },
     { ...resolverSemanalParaTir(tirTradicionalRef), rotulo: `Empatar Aluguel (${tirTradicionalRef.toFixed(1).replace('.', ',')}% a.a.)` },
   ];
@@ -606,16 +804,19 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
 
   let caixaTradCdi = 0;
   let caixaAssCdi = adesao; // adesão entra no mês 0 no caixa da operação
+  let patrimonioCdiMes = capitalBase;
   const serieMensal: PontoEvolucaoComparativa[] = [];
 
   for (let mes = 0; mes <= horizonte; mes++) {
     const saldoDev = saldoDevedorFimMes(mes);
     if (mes > 0) {
+      const rMes = curvaCdi.taxasMensais[mes - 1] ?? 0;
       const parc = parcelasNoHorizonte[mes - 1];
       const fxTrad = recEfetTrad - custoDiretoTotalCarroMensal - contador - impTrad - parc;
       const fxAss = recEfetAss - custoDonoAss - contador - impAss - parc;
-      caixaTradCdi = caixaTradCdi * (1 + taxaCdiMensal) + fxTrad;
-      caixaAssCdi = caixaAssCdi * (1 + taxaCdiMensal) + fxAss;
+      caixaTradCdi = caixaTradCdi * (1 + rMes) + fxTrad;
+      caixaAssCdi = caixaAssCdi * (1 + rMes) + fxAss;
+      patrimonioCdiMes = patrimonioCdiMes * (1 + rMes);
     }
 
     // Interpolação linear suave do valor de revenda do carro no Aluguel Tradicional
@@ -628,20 +829,18 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
         ? caixaAssCdi + opcaoFinal - saldoDev
         : caixaAssCdi + Math.max(0, valorCarroTradMes * (1 - mes / horizonte)) - saldoDev;
 
-    const patrimonioCdi = tradicional.capitalDoBolso * Math.pow(1 + taxaCdiMensal, mes);
-
     serieMensal.push({
       mes,
       patrimonioTradicional: Math.round(patrimonioTradicional),
       patrimonioAssinatura: Math.round(patrimonioAssinatura),
-      patrimonioCdi: Math.round(patrimonioCdi),
+      patrimonioCdi: Math.round(patrimonioCdiMes),
     });
   }
 
   // --- Veredito objetivo e alertas práticos ---
   const tirTrad = tradicional.tirAnualPct ?? -999;
   const tirAss = assinatura.tirAnualPct ?? -999;
-  const tirCdi = p.cdiLiquidoAaPct;
+  const tirCdi = taxaCdiEfetivaAaPct;
 
   let vencedor: 'tradicional' | 'assinatura' | 'cdi' = 'cdi';
   let titulo = 'Neste cenário, deixar o dinheiro no CDI rende mais com risco zero';
@@ -703,6 +902,9 @@ export type ComparacaoPrazoAssinatura = {
   lucroAssinaturaComCdi: number;
   rentabAnualSemCdiPct: number | null;
   rentabAnualComCdiPct: number | null;
+  pctDoCdiSemCdi: number | null;
+  pctDoCdiComCdi: number | null;
+  paybackMeses: number | null;
   tirAssinaturaAaPct: number | null;
   tirTradicionalAaPct: number | null;
   caixaMensalMedio: number;
@@ -813,6 +1015,9 @@ export function compararPrazosAssinatura(p: PremissasAluguelVsAssinatura): Compa
       lucroAssinaturaComCdi: res.assinatura.lucroLiquidoComCdi,
       rentabAnualSemCdiPct: rentabSemCdi,
       rentabAnualComCdiPct: rentabComCdi,
+      pctDoCdiSemCdi: res.assinatura.pctDoCdiSemCdi,
+      pctDoCdiComCdi: res.assinatura.pctDoCdiComCdi,
+      paybackMeses: res.assinatura.paybackMeses,
       tirAssinaturaAaPct: res.assinatura.tirAnualPct,
       tirTradicionalAaPct: res.tradicional.tirAnualPct,
       caixaMensalMedio: res.assinatura.caixaMensalMedio,
@@ -831,4 +1036,10 @@ export function compararPrazosAssinatura(p: PremissasAluguelVsAssinatura): Compa
 
 function formatarRealSimples(v: number): string {
   return `R$ ${Math.round(v).toLocaleString('pt-BR')}`;
+}
+
+export function mesclarFaixaCdi(historico: FaixaCdi[], nova: FaixaCdi): FaixaCdi[] {
+  const mes = Math.max(1, Math.round(nova.mesInicio));
+  const semDuplicado = historico.filter((f) => f.mesInicio !== mes);
+  return [...semDuplicado, { ...nova, mesInicio: mes }].sort((a, b) => a.mesInicio - b.mesInicio);
 }
