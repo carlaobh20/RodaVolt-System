@@ -7,6 +7,7 @@ import { AmortizacaoCard } from './AmortizacaoCard';
 import { FormaAquisicaoCard } from './FormaAquisicaoCard';
 import type {
   ComparacaoAmortizarVsComprar,
+  ModeloOperacaoFrota,
   ModoCompraFutura,
   OpcoesAvancadasSimulacao,
   RegimeTributario,
@@ -154,6 +155,7 @@ export function PainelDePremissas({
   onAplicarPresetB03xFinanciado,
   onAplicarPresetMisto1Av2Fin,
   onAplicarPresetMisto2Av2Fin,
+  onAplicarPresetAssinatura36m,
   resumoAmortizacao,
   comparacaoAmortizar,
   veiculosDisponiveisAgora,
@@ -167,12 +169,19 @@ export function PainelDePremissas({
   onAplicarPresetB03xFinanciado: () => void;
   onAplicarPresetMisto1Av2Fin: () => void;
   onAplicarPresetMisto2Av2Fin: () => void;
+  onAplicarPresetAssinatura36m: () => void;
   resumoAmortizacao?: ResumoAmortizacaoExtra;
   comparacaoAmortizar: ComparacaoAmortizarVsComprar;
   veiculosDisponiveisAgora: number;
 }) {
   const regime: RegimeTributario = opcoesAvancadas.regimeTributario ?? 'faturamento';
   const custoAtivacao = opcoesAvancadas.custoAtivacaoPorVeiculo ?? 0;
+  const modeloOperacao: ModeloOperacaoFrota = opcoesAvancadas.modeloOperacao === 'assinatura' ? 'assinatura' : 'aluguel';
+  const rachaMotoristaPct = Math.min(100, Math.max(0, opcoesAvancadas.rachaCustosAssinaturaPct ?? 50));
+  const parteLocadoraPct = Math.max(0, 100 - rachaMotoristaPct);
+  const entradaAdesao = Math.max(0, opcoesAvancadas.entradaAdesaoAssinatura ?? 0);
+  const prazoAssinaturaMeses = Math.max(1, Math.round(opcoesAvancadas.prazoContratoAssinaturaMeses ?? 36));
+  const valorFinalAssinatura = Math.max(0, opcoesAvancadas.valorFinalAssinatura ?? 0);
   const mistoAtivo = Boolean(opcoesAvancadas.compraInicialMistaAtiva);
   const qtdAvistaMisto = Math.max(0, Math.round(opcoesAvancadas.veiculosIniciaisAvista ?? 1));
   const qtdFinMisto = Math.max(0, Math.round(opcoesAvancadas.veiculosIniciaisFinanciados ?? 2));
@@ -216,6 +225,198 @@ export function PainelDePremissas({
     <div className="min-w-0 columns-1 gap-3 sm:columns-2 lg:columns-3">
       {GRUPOS.map((grupo) => (
         <Fragment key={grupo.titulo}>
+          {grupo.titulo === 'Receita' && (
+            <Card className="mb-3 break-inside-avoid">
+              <CardContent className="py-2.5">
+                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">Modelo de Operação</p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onChangeOpcoesAvancadas({ modeloOperacao: 'aluguel' })}
+                    className={`rounded-md px-2 py-1.5 text-xs font-semibold transition-colors ${
+                      modeloOperacao === 'aluguel'
+                        ? 'bg-brand-600 text-white shadow-sm'
+                        : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300'
+                    }`}
+                  >
+                    Aluguel tradicional
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onChangeOpcoesAvancadas({ modeloOperacao: 'assinatura' })}
+                    className={`rounded-md px-2 py-1.5 text-xs font-semibold transition-colors ${
+                      modeloOperacao === 'assinatura'
+                        ? 'bg-emerald-600 text-white shadow-sm'
+                        : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300'
+                    }`}
+                  >
+                    Plano Assinatura
+                  </button>
+                </div>
+
+                {modeloOperacao === 'aluguel' ? (
+                  <p className="mt-2 text-[11px] leading-snug text-neutral-400">
+                    Locadora arca com 100% dos custos do carro e mantém a propriedade do veículo ao longo do horizonte.
+                  </p>
+                ) : (
+                  <div className="mt-2.5 space-y-2 rounded-lg border border-emerald-500/30 bg-emerald-50/45 p-2.5 dark:border-emerald-400/25 dark:bg-emerald-500/[0.08]">
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label htmlFor="racha_custos_assinatura" className="text-xs font-normal text-neutral-600 dark:text-emerald-100/90">
+                          Divisão custos (motorista)
+                        </Label>
+                        <div className="flex w-32 shrink-0 items-center gap-1">
+                          <NumberInput
+                            id="racha_custos_assinatura"
+                            min={0}
+                            max={100}
+                            className="h-7 min-w-0 px-1.5 text-right text-xs font-semibold tabular-nums"
+                            value={rachaMotoristaPct}
+                            onChange={(v) => onChangeOpcoesAvancadas({ rachaCustosAssinaturaPct: Math.min(100, Math.max(0, v)) })}
+                          />
+                          <span className="w-9 shrink-0 text-[10px] text-neutral-400">%</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-end gap-1">
+                        {[0, 50, 100].map((pct) => (
+                          <button
+                            key={pct}
+                            type="button"
+                            onClick={() => onChangeOpcoesAvancadas({ rachaCustosAssinaturaPct: pct })}
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                              rachaMotoristaPct === pct
+                                ? 'bg-emerald-600 text-white'
+                                : 'border border-emerald-400/35 bg-white text-emerald-900 hover:bg-emerald-100 dark:bg-[#07152B] dark:text-emerald-200'
+                            }`}
+                          >
+                            {pct}%
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label htmlFor="entrada_adesao_assinatura" className="text-xs font-normal text-neutral-600 dark:text-emerald-100/90">
+                          Entrada / adesão
+                        </Label>
+                        <div className="flex w-32 shrink-0 items-center gap-1">
+                          <CurrencyInput
+                            id="entrada_adesao_assinatura"
+                            className="h-7 min-w-0 px-1.5 text-right text-xs font-semibold tabular-nums"
+                            value={entradaAdesao}
+                            onChange={(v) => onChangeOpcoesAvancadas({ entradaAdesaoAssinatura: Math.max(0, v) })}
+                          />
+                          <span className="w-9 shrink-0 text-[10px] text-neutral-400">R$</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-end gap-1">
+                        {[0, 5000, 10000].map((v) => (
+                          <button
+                            key={v}
+                            type="button"
+                            onClick={() => onChangeOpcoesAvancadas({ entradaAdesaoAssinatura: v })}
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                              entradaAdesao === v
+                                ? 'bg-emerald-600 text-white'
+                                : 'border border-emerald-400/35 bg-white text-emerald-900 hover:bg-emerald-100 dark:bg-[#07152B] dark:text-emerald-200'
+                            }`}
+                          >
+                            {v === 0 ? 'R$ 0' : `${v / 1000}k`}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label htmlFor="prazo_assinatura_meses" className="text-xs font-normal text-neutral-600 dark:text-emerald-100/90">
+                          Prazo p/ transferir
+                        </Label>
+                        <div className="flex w-32 shrink-0 items-center gap-1">
+                          <NumberInput
+                            id="prazo_assinatura_meses"
+                            integer
+                            min={1}
+                            max={120}
+                            className="h-7 min-w-0 px-1.5 text-right text-xs font-semibold tabular-nums"
+                            value={prazoAssinaturaMeses}
+                            onChange={(v) => onChangeOpcoesAvancadas({ prazoContratoAssinaturaMeses: Math.max(1, Math.round(v)) })}
+                          />
+                          <span className="w-9 shrink-0 text-[10px] text-neutral-400">meses</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-end gap-1">
+                        {[24, 36, 48].map((m) => (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => onChangeOpcoesAvancadas({ prazoContratoAssinaturaMeses: m })}
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                              prazoAssinaturaMeses === m
+                                ? 'bg-emerald-600 text-white'
+                                : 'border border-emerald-400/35 bg-white text-emerald-900 hover:bg-emerald-100 dark:bg-[#07152B] dark:text-emerald-200'
+                            }`}
+                          >
+                            {m}m
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label htmlFor="valor_final_assinatura" className="text-xs font-normal text-neutral-600 dark:text-emerald-100/90">
+                          Venda / opção final
+                        </Label>
+                        <div className="flex w-32 shrink-0 items-center gap-1">
+                          <CurrencyInput
+                            id="valor_final_assinatura"
+                            className="h-7 min-w-0 px-1.5 text-right text-xs font-semibold tabular-nums"
+                            value={valorFinalAssinatura}
+                            onChange={(v) => onChangeOpcoesAvancadas({ valorFinalAssinatura: Math.max(0, v) })}
+                          />
+                          <span className="w-9 shrink-0 text-[10px] text-neutral-400">R$</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-end gap-1">
+                        {[0, 5000, 15000].map((v) => (
+                          <button
+                            key={v}
+                            type="button"
+                            onClick={() => onChangeOpcoesAvancadas({ valorFinalAssinatura: v })}
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                              valorFinalAssinatura === v
+                                ? 'bg-emerald-600 text-white'
+                                : 'border border-emerald-400/35 bg-white text-emerald-900 hover:bg-emerald-100 dark:bg-[#07152B] dark:text-emerald-200'
+                            }`}
+                          >
+                            {v === 0 ? 'R$ 0' : `${v / 1000}k`}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {valor.aluguel_esperado_semanal_por_veiculo < 1600 && (
+                      <button
+                        type="button"
+                        onClick={() => onChange({ aluguel_esperado_semanal_por_veiculo: 1700 })}
+                        className="w-full rounded-md border border-emerald-500/40 bg-emerald-600/15 px-2 py-1 text-[11px] font-semibold text-emerald-800 transition hover:bg-emerald-600/25 dark:text-emerald-200"
+                      >
+                        Aplicar aluguel semanal de R$ 1.700 (Assinatura)
+                      </button>
+                    )}
+
+                    <p className="text-[10px] leading-snug text-emerald-900/85 dark:text-emerald-200/85">
+                      Locadora paga <strong>{parteLocadoraPct}%</strong> dos custos do carro. Ao fechar{' '}
+                      <strong>{prazoAssinaturaMeses} meses</strong>, recebe{' '}
+                      <strong>{formatMoeda(valorFinalAssinatura)}</strong> e transfere o carro ao motorista.
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
           <Card className="mb-3 break-inside-avoid">
             <CardContent className="py-2.5">
               <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">{grupo.titulo}</p>
@@ -251,6 +452,11 @@ export function PainelDePremissas({
                       agora, mantendo a reserva de {formatMoeda(valor.reserva_de_seguranca)}.
                     </>
                   )}
+                </p>
+              )}
+              {grupo.titulo === 'Custos (por veículo)' && modeloOperacao === 'assinatura' && (
+                <p className="mt-2 border-t border-emerald-500/20 pt-2 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                  Racha ativo: motorista paga {rachaMotoristaPct}% · locadora arca com {parteLocadoraPct}% destes custos.
                 </p>
               )}
               {grupo.titulo === 'Crescimento' && (
@@ -516,6 +722,13 @@ export function PainelDePremissas({
               : 'Lucro Real: deduz despesas operacionais, juros do financiamento e depreciação contábil (20%/ano) — nunca deduz amortização do principal.'}
           </p>
           <div className="mt-2 grid grid-cols-1 gap-1.5">
+            <button
+              type="button"
+              onClick={onAplicarPresetAssinatura36m}
+              className="w-full rounded-lg border border-emerald-500/45 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-900 transition-colors hover:bg-emerald-100 dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25"
+            >
+              Preset Assinatura 36m (R$ 1.700/sem · Racha 50% · +5k/+5k)
+            </button>
             <button
               type="button"
               onClick={onAplicarPresetMisto1Av2Fin}

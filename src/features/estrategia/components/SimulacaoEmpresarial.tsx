@@ -23,11 +23,13 @@ import {
   calcularComparacaoAmortizarVsComprar,
   calcularVeiculosDisponiveisAgora,
   PRESET_AION_QUITADO_PR,
+  PRESET_ASSINATURA_36M_PR,
   PRESET_B03X_FINANCIADO_PR,
   PRESET_LOCADORA_PR_2026,
   PRESET_MISTO_1AV_2FIN_PR,
   PRESET_MISTO_2AV_2FIN_PR,
   resumirAmortizacaoExtra,
+  type ModeloOperacaoFrota,
   type ModoCompraFutura,
   type OpcoesAvancadasSimulacao,
 } from '../intelligence/simulacaoEmpresarial';
@@ -44,6 +46,11 @@ const OPCOES_PADRAO: OpcoesAvancadasSimulacao = {
   formaCompraFutura: 'mesmo_inicial',
   usarGatilhoCaixaNovaCompra: false,
   gatilhoCaixaNovaCompra: 150000,
+  modeloOperacao: 'aluguel',
+  rachaCustosAssinaturaPct: 50,
+  entradaAdesaoAssinatura: 0,
+  prazoContratoAssinaturaMeses: 36,
+  valorFinalAssinatura: 0,
 };
 
 function lerOpcoesLocais(): OpcoesAvancadasSimulacao {
@@ -56,6 +63,7 @@ function lerOpcoesLocais(): OpcoesAvancadasSimulacao {
       parsed.formaCompraFutura === 'financiado' || parsed.formaCompraFutura === 'avista'
         ? parsed.formaCompraFutura
         : 'mesmo_inicial';
+    const modeloOperacao: ModeloOperacaoFrota = parsed.modeloOperacao === 'assinatura' ? 'assinatura' : 'aluguel';
     return {
       regimeTributario: parsed.regimeTributario === 'lucro_real' ? 'lucro_real' : 'faturamento',
       custoAtivacaoPorVeiculo:
@@ -77,6 +85,23 @@ function lerOpcoesLocais(): OpcoesAvancadasSimulacao {
         typeof parsed.gatilhoCaixaNovaCompra === 'number' && parsed.gatilhoCaixaNovaCompra >= 0
           ? parsed.gatilhoCaixaNovaCompra
           : 150000,
+      modeloOperacao,
+      rachaCustosAssinaturaPct:
+        typeof parsed.rachaCustosAssinaturaPct === 'number' && parsed.rachaCustosAssinaturaPct >= 0 && parsed.rachaCustosAssinaturaPct <= 100
+          ? parsed.rachaCustosAssinaturaPct
+          : 50,
+      entradaAdesaoAssinatura:
+        typeof parsed.entradaAdesaoAssinatura === 'number' && parsed.entradaAdesaoAssinatura >= 0
+          ? parsed.entradaAdesaoAssinatura
+          : 0,
+      prazoContratoAssinaturaMeses:
+        typeof parsed.prazoContratoAssinaturaMeses === 'number' && parsed.prazoContratoAssinaturaMeses >= 1
+          ? Math.round(parsed.prazoContratoAssinaturaMeses)
+          : 36,
+      valorFinalAssinatura:
+        typeof parsed.valorFinalAssinatura === 'number' && parsed.valorFinalAssinatura >= 0
+          ? parsed.valorFinalAssinatura
+          : 0,
     };
   } catch {
     return OPCOES_PADRAO;
@@ -212,6 +237,7 @@ export function SimulacaoEmpresarial() {
       compraInicialMistaAtiva: false,
       formaCompraFutura: 'mesmo_inicial',
       usarGatilhoCaixaNovaCompra: false,
+      modeloOperacao: 'aluguel',
     });
   }
 
@@ -223,6 +249,7 @@ export function SimulacaoEmpresarial() {
       compraInicialMistaAtiva: false,
       formaCompraFutura: 'mesmo_inicial',
       usarGatilhoCaixaNovaCompra: false,
+      modeloOperacao: 'aluguel',
     });
   }
 
@@ -234,6 +261,7 @@ export function SimulacaoEmpresarial() {
       compraInicialMistaAtiva: false,
       formaCompraFutura: 'mesmo_inicial',
       usarGatilhoCaixaNovaCompra: false,
+      modeloOperacao: 'aluguel',
     });
   }
 
@@ -248,6 +276,7 @@ export function SimulacaoEmpresarial() {
       formaCompraFutura: 'financiado',
       usarGatilhoCaixaNovaCompra: true,
       gatilhoCaixaNovaCompra: 150000,
+      modeloOperacao: 'aluguel',
     });
   }
 
@@ -262,6 +291,23 @@ export function SimulacaoEmpresarial() {
       formaCompraFutura: 'financiado',
       usarGatilhoCaixaNovaCompra: true,
       gatilhoCaixaNovaCompra: 150000,
+      modeloOperacao: 'aluguel',
+    });
+  }
+
+  function aplicarPresetAssinatura36m() {
+    setInput((prev) => ({ ...prev, ...PRESET_ASSINATURA_36M_PR }));
+    atualizarOpcoesAvancadas({
+      regimeTributario: 'faturamento',
+      custoAtivacaoPorVeiculo: 3000,
+      compraInicialMistaAtiva: false,
+      formaCompraFutura: 'mesmo_inicial',
+      usarGatilhoCaixaNovaCompra: false,
+      modeloOperacao: 'assinatura',
+      rachaCustosAssinaturaPct: 50,
+      entradaAdesaoAssinatura: 5000,
+      prazoContratoAssinaturaMeses: 36,
+      valorFinalAssinatura: 5000,
     });
   }
 
@@ -336,6 +382,7 @@ export function SimulacaoEmpresarial() {
         onAplicarPresetB03xFinanciado={aplicarPresetB03xFinanciado}
         onAplicarPresetMisto1Av2Fin={aplicarPresetMisto1Av2Fin}
         onAplicarPresetMisto2Av2Fin={aplicarPresetMisto2Av2Fin}
+        onAplicarPresetAssinatura36m={aplicarPresetAssinatura36m}
         resumoAmortizacao={resultado ? resumirAmortizacaoExtra(resultado.meses, input) : undefined}
         comparacaoAmortizar={calcularComparacaoAmortizarVsComprar(input, opcoesAvancadas)}
         veiculosDisponiveisAgora={calcularVeiculosDisponiveisAgora(input, opcoesAvancadas)}
@@ -343,7 +390,14 @@ export function SimulacaoEmpresarial() {
 
       <div className="min-w-0 space-y-4">
         {resultado && <AquisicaoInicialAlerta aquisicaoInicial={resultado.aquisicaoInicial} />}
-        {mesAtual && resultado && <VisaoExecutivaCard mesAtual={mesAtual} payback={resultado.payback} />}
+        {mesAtual && resultado && (
+          <VisaoExecutivaCard
+            mesAtual={mesAtual}
+            payback={resultado.payback}
+            rentabilidade={resultado.rentabilidade}
+            modeloOperacao={opcoesAvancadas.modeloOperacao}
+          />
+        )}
         {resultado && (
           <FluxoDetalhadoTable
             meses={resultado.meses}
@@ -352,6 +406,8 @@ export function SimulacaoEmpresarial() {
             amortizacaoValorManual={input.amortizacao_valor_manual}
             onChangeAmortizacao={atualizarCampo}
             temFinanciamento={temAlgumFinanciamento}
+            rentabilidade={resultado.rentabilidade}
+            modeloOperacao={opcoesAvancadas.modeloOperacao}
           />
         )}
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">

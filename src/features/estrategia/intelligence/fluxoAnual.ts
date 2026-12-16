@@ -42,6 +42,10 @@ export type FluxoAnual = {
   ir: number;
   /** Quantidade de veículos ativos na frota ao fim do período. */
   frotaFinal: number;
+  /** Quantidade de veículos transferidos ao motorista no modelo Assinatura neste ano. */
+  veiculosTransferidos: number;
+  /** Entradas extras de assinatura (adesões + vendas/opções finais) somadas no ano. */
+  entradasAssinatura: number;
 };
 
 export type ResumoFluxoPeriodo = {
@@ -56,6 +60,8 @@ export type ResumoFluxoPeriodo = {
   totalIr: number;
   totalLucroLiquido: number;
   totalVeiculosComprados: number;
+  totalVeiculosTransferidos: number;
+  totalEntradasAssinatura: number;
   mesesCount: number;
   mediaMensalEntradas: number;
   saldoDividaFinal: number;
@@ -102,6 +108,8 @@ export function agruparFluxoPorAno(meses: MesSimulado[]): FluxoAnual[] {
     const jurosInvestimento = mesesDoAno.reduce((acc, m) => acc + m.jurosInvestimentoMensal, 0);
     const ir = mesesDoAno.reduce((acc, m) => acc + m.irMensal, 0);
     const frotaFinal = mesesDoAno[mesesDoAno.length - 1].frota;
+    const veiculosTransferidos = mesesDoAno.reduce((acc, m) => acc + m.veiculosTransferidosNoMes, 0);
+    const entradasAssinatura = mesesDoAno.reduce((acc, m) => acc + m.entradasAssinaturaMensal, 0);
 
     anos.push({
       rotulo: anoIncompleto ? `Ano ${ano} (${mesesDoAno.length} meses)` : `Ano ${ano}`,
@@ -123,6 +131,8 @@ export function agruparFluxoPorAno(meses: MesSimulado[]): FluxoAnual[] {
       jurosInvestimento,
       ir,
       frotaFinal,
+      veiculosTransferidos,
+      entradasAssinatura,
     });
   }
 
@@ -144,6 +154,8 @@ export function resumirFluxoPeriodo(meses: MesSimulado[]): ResumoFluxoPeriodo {
   const totalIr = mesesOperacionais.reduce((acc, m) => acc + m.irMensal, 0);
   const totalLucroLiquido = mesesOperacionais.reduce((acc, m) => acc + m.lucroMensal, 0);
   const totalVeiculosComprados = mesesOperacionais.reduce((acc, m) => acc + m.comprasNoMes, 0);
+  const totalVeiculosTransferidos = mesesOperacionais.reduce((acc, m) => acc + m.veiculosTransferidosNoMes, 0);
+  const totalEntradasAssinatura = meses.reduce((acc, m) => acc + m.entradasAssinaturaMensal, 0);
 
   const mesesCount = mesesOperacionais.length;
   const mediaMensalEntradas = mesesCount > 0 ? totalEntradas / mesesCount : 0;
@@ -178,6 +190,8 @@ export function resumirFluxoPeriodo(meses: MesSimulado[]): ResumoFluxoPeriodo {
     totalIr,
     totalLucroLiquido,
     totalVeiculosComprados,
+    totalVeiculosTransferidos,
+    totalEntradasAssinatura,
     mesesCount,
     mediaMensalEntradas,
     saldoDividaFinal,
