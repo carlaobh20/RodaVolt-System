@@ -183,6 +183,10 @@ export function SimulacaoEmpresarial() {
   // Mês 0 é marco de aquisição; KPIs operacionais (Margem de Segurança, Visão Executiva, Dinheiro do Bolso)
   // refletem o 1º mês operacional (meses[1]), com fallback para meses[0] se prazo=0.
   const mesAtual = resultado?.meses[1] ?? resultado?.meses[0];
+  const temAlgumFinanciamento =
+    input.forma_aquisicao !== 'avista' ||
+    Boolean(opcoesAvancadas.compraInicialMistaAtiva) ||
+    opcoesAvancadas.formaCompraFutura === 'financiado';
 
   function atualizarCampo(patch: Partial<CenarioSimulacaoInput>) {
     setInput((prev) => ({ ...prev, ...patch }));
@@ -340,7 +344,16 @@ export function SimulacaoEmpresarial() {
       <div className="min-w-0 space-y-4">
         {resultado && <AquisicaoInicialAlerta aquisicaoInicial={resultado.aquisicaoInicial} />}
         {mesAtual && resultado && <VisaoExecutivaCard mesAtual={mesAtual} payback={resultado.payback} />}
-        {resultado && <FluxoDetalhadoTable meses={resultado.meses} reservaMinima={input.reserva_de_seguranca} />}
+        {resultado && (
+          <FluxoDetalhadoTable
+            meses={resultado.meses}
+            reservaMinima={input.reserva_de_seguranca}
+            amortizacaoEstrategia={input.amortizacao_estrategia}
+            amortizacaoValorManual={input.amortizacao_valor_manual}
+            onChangeAmortizacao={atualizarCampo}
+            temFinanciamento={temAlgumFinanciamento}
+          />
+        )}
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {resultado && (
             <EvolucaoDoCaixaChart

@@ -40,6 +40,29 @@ export type FluxoAnual = {
   jurosInvestimento: number;
   /** Soma do IR pago nos meses do período. */
   ir: number;
+  /** Quantidade de veículos ativos na frota ao fim do período. */
+  frotaFinal: number;
+};
+
+export type ResumoFluxoPeriodo = {
+  totalEntradas: number;
+  totalDespesas: number;
+  totalParcelas: number;
+  totalAmortProgramada: number;
+  totalAmortExtra: number;
+  totalAmortTotal: number;
+  totalJurosDivida: number;
+  totalJurosCaixa: number;
+  totalIr: number;
+  totalLucroLiquido: number;
+  totalVeiculosComprados: number;
+  mesesCount: number;
+  mediaMensalEntradas: number;
+  saldoDividaFinal: number;
+  caixaFinal: number;
+  frotaFinal: number;
+  houveDivida: boolean;
+  mesQuitacaoTotal: number | null;
 };
 
 export function agruparFluxoPorAno(meses: MesSimulado[]): FluxoAnual[] {
@@ -78,6 +101,7 @@ export function agruparFluxoPorAno(meses: MesSimulado[]): FluxoAnual[] {
     const caixaFinal = mesesDoAno[mesesDoAno.length - 1].caixaDisponivel;
     const jurosInvestimento = mesesDoAno.reduce((acc, m) => acc + m.jurosInvestimentoMensal, 0);
     const ir = mesesDoAno.reduce((acc, m) => acc + m.irMensal, 0);
+    const frotaFinal = mesesDoAno[mesesDoAno.length - 1].frota;
 
     anos.push({
       rotulo: anoIncompleto ? `Ano ${ano} (${mesesDoAno.length} meses)` : `Ano ${ano}`,
@@ -98,8 +122,68 @@ export function agruparFluxoPorAno(meses: MesSimulado[]): FluxoAnual[] {
       caixaFinal,
       jurosInvestimento,
       ir,
+      frotaFinal,
     });
   }
 
   return anos;
+}
+
+export function resumirFluxoPeriodo(meses: MesSimulado[]): ResumoFluxoPeriodo {
+  const mesesOperacionais = meses.filter((m) => m.mes > 0);
+  const ultimo = mesesOperacionais[mesesOperacionais.length - 1] ?? meses[0];
+
+  const totalEntradas = mesesOperacionais.reduce((acc, m) => acc + m.receitaMensal, 0);
+  const totalDespesas = mesesOperacionais.reduce((acc, m) => acc + m.despesaSemParcelaMensal, 0);
+  const totalParcelas = mesesOperacionais.reduce((acc, m) => acc + m.despesaBreakdown.parcelas, 0);
+  const totalAmortProgramada = mesesOperacionais.reduce((acc, m) => acc + m.amortizacaoProgramadaMensal, 0);
+  const totalAmortExtra = mesesOperacionais.reduce((acc, m) => acc + m.amortizacaoExtraMensal, 0);
+  const totalAmortTotal = mesesOperacionais.reduce((acc, m) => acc + m.amortizacaoTotalMensal, 0);
+  const totalJurosDivida = mesesOperacionais.reduce((acc, m) => acc + m.jurosFinanciamentoMensal, 0);
+  const totalJurosCaixa = mesesOperacionais.reduce((acc, m) => acc + m.jurosInvestimentoMensal, 0);
+  const totalIr = mesesOperacionais.reduce((acc, m) => acc + m.irMensal, 0);
+  const totalLucroLiquido = mesesOperacionais.reduce((acc, m) => acc + m.lucroMensal, 0);
+  const totalVeiculosComprados = mesesOperacionais.reduce((acc, m) => acc + m.comprasNoMes, 0);
+
+  const mesesCount = mesesOperacionais.length;
+  const mediaMensalEntradas = mesesCount > 0 ? totalEntradas / mesesCount : 0;
+  const saldoDividaFinal = ultimo?.saldoDevedorTotal ?? 0;
+  const caixaFinal = ultimo?.caixaDisponivel ?? 0;
+  const frotaFinal = ultimo?.frota ?? 0;
+
+  const houveDivida = meses.some((m) => m.saldoDevedorTotal > 0.01 || m.amortizacaoTotalMensal > 0.01);
+  let mesQuitacaoTotal: number | null = null;
+  if (houveDivida && saldoDividaFinal < 0.01) {
+    for (let i = 0; i < mesesOperacionais.length; i++) {
+      const m = mesesOperacionais[i];
+      if (m.saldoDevedorTotal < 0.01) {
+        const ficaZeradoAteOFim = mesesOperacionais.slice(i).every((prox) => prox.saldoDevedorTotal < 0.01);
+        if (ficaZeradoAteOFim) {
+          mesQuitacaoTotal = m.mes;
+          break;
+        }
+      }
+    }
+  }
+
+  return {
+    totalEntradas,
+    totalDespesas,
+    totalParcelas,
+    totalAmortProgramada,
+    totalAmortExtra,
+    totalAmortTotal,
+    totalJurosDivida,
+    totalJurosCaixa,
+    totalIr,
+    totalLucroLiquido,
+    totalVeiculosComprados,
+    mesesCount,
+    mediaMensalEntradas,
+    saldoDividaFinal,
+    caixaFinal,
+    frotaFinal,
+    houveDivida,
+    mesQuitacaoTotal,
+  };
 }
