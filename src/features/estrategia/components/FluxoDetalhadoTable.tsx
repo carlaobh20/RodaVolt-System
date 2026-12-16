@@ -118,7 +118,7 @@ function classeCor(col: Coluna, l: LinhaFluxo, reservaMinima: number): string {
     case 'lucro':
       return cn('font-semibold', (l.lucro ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500');
     case 'caixa':
-      return (l.caixa ?? 0) < reservaMinima ? 'font-semibold text-red-500' : 'text-neutral-600 dark:text-neutral-300';
+      return (l.caixa ?? 0) < reservaMinima - 0.005 ? 'font-semibold text-red-500' : 'text-neutral-600 dark:text-neutral-300';
     case 'veiculos':
       return 'text-sky-600 dark:text-sky-400';
     default:
@@ -144,7 +144,7 @@ function textoCelula(col: Coluna, l: LinhaFluxo, reservaMinima: number): string 
       return moedaOuTraco(l[col.key]);
     case 'caixa': {
       const base = moeda(l.caixa);
-      return l.caixa !== null && l.caixa < reservaMinima ? `${base} ⚠️` : base;
+      return l.caixa !== null && l.caixa < reservaMinima - 0.005 ? `${base} ⚠️` : base;
     }
     default:
       return moeda(l[col.key as ColKey]);

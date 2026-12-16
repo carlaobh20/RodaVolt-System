@@ -149,13 +149,14 @@ export type MarcoCrescimentoInput = {
 // Central de Decisão Empresarial v2 (2026-08-09) — reconstrução completa a pedido do Carlos.
 // Espelha supabase/migrations/0017_epico3_central_de_decisao_v2.sql. Deixou de ser singleton —
 // N cenários por empresa, cada um com `nome` (Comparador de Cenários).
-export const ESTRATEGIAS_AMORTIZACAO = ['nunca', 'quando_sobrar_caixa', 'todo_mes', 'a_cada_6_meses', 'manual'] as const;
+export const ESTRATEGIAS_AMORTIZACAO = ['nunca', 'sobra_do_mes', 'quando_sobrar_caixa', 'todo_mes', 'a_cada_6_meses', 'manual'] as const;
 export type EstrategiaAmortizacao = (typeof ESTRATEGIAS_AMORTIZACAO)[number];
 
 export const LABEL_ESTRATEGIA_AMORTIZACAO: Record<EstrategiaAmortizacao, string> = {
   nunca: 'Nunca amortizar',
-  quando_sobrar_caixa: 'Amortizar quando sobrar caixa',
-  todo_mes: 'Amortizar todo mês',
+  sobra_do_mes: 'Amortizar sobra do mês',
+  quando_sobrar_caixa: 'Amortizar caixa (pós-meta)',
+  todo_mes: 'Amortizar todo mês (fixo)',
   a_cada_6_meses: 'Amortizar a cada 6 meses',
   manual: 'Amortização manual',
 };
