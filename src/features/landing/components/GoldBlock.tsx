@@ -11,7 +11,7 @@ const offs: { label: string; value: string; destaque?: boolean }[] = [
     })),
   {
     label: `Assinatura ${PLANO_ASSINATURA.meses} meses`,
-    value: `R$ ${PLANO_ASSINATURA.preco.toLocaleString('pt-BR')}/sem · Carro seu`,
+    value: `R$ ${PLANO_ASSINATURA.preco.toLocaleString('pt-BR')}/sem · 0 km seu`,
     destaque: true,
   },
 ];
@@ -32,11 +32,11 @@ const GoldBlock = () => {
           >
             <div>
               <h3 className="text-3xl sm:text-4xl font-bold text-white max-w-md leading-tight">
-                Aluguel com desconto ou Assinatura para ficar com o carro.
+                Aluguel com desconto ou tire um 0 km para ser seu.
               </h3>
               <p className="text-[#B8C9E0] mt-3.5 max-w-md text-[15px] leading-relaxed">
-                No aluguel tradicional, quanto maior o prazo menor a semanal. E na Assinatura 36 meses (R$ 1.700/sem),
-                você divide os custos 50/50 e sai com o carro seu no final.
+                No aluguel tradicional, quanto maior o prazo menor a semanal. Já na Assinatura 36 meses (R$ 1.700/sem),
+                você pode tirar um carro elétrico 0 km, dividir os custos 50/50 e ficar com ele no final.
               </p>
               <button type="button" onClick={() => go('#planos')} className="rv-btn-electric mt-7">
                 Ver planos e fila de espera

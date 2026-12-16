@@ -42,7 +42,6 @@ interface VehicleSpec {
 interface FleetVehicle {
   id: 'b03x' | 'aion-ut';
   nome: string;
-  badge: string;
   resumoCurto: string;
   meta: string;
   descricao: string;
@@ -56,11 +55,10 @@ const fleetVehicles: FleetVehicle[] = [
   {
     id: 'b03x',
     nome: 'Leapmotor B03X',
-    badge: 'SUV Compacto',
     resumoCurto: '53 kWh · Até 382 km (WLTP) · 405 L',
-    meta: '100% Elétrico · Automático · SUV compacto (bateria LFP 53 kWh)',
+    meta: '100% Elétrico · Automático · Bateria LFP 53 kWh',
     descricao:
-      'Posição de dirigir elevada, cabine de piso plano com teto panorâmico e recarga rápida DC para rodar mais horas nos aplicativos com conforto de SUV.',
+      'Posição de dirigir confortável, cabine de piso plano com teto panorâmico e recarga rápida DC para rodar mais horas nos aplicativos com muito conforto e economia.',
     thumb: b03xTraseira,
     photos: [
       {
@@ -99,9 +97,8 @@ const fleetVehicles: FleetVehicle[] = [
   {
     id: 'aion-ut',
     nome: 'GAC AION UT Elite',
-    badge: 'Hatch Médio',
     resumoCurto: '60 kWh · 310 km (Inmetro) · 204 cv',
-    meta: '100% Elétrico · Automático · Hatch médio (versão Elite 60 kWh)',
+    meta: '100% Elétrico · Automático · Versão Elite 60 kWh',
     descricao:
       'Cabine espaçosa para passageiros, 204 cv com torque instantâneo no trânsito urbano e recarga rápida para você rodar mais horas com menos cansaço.',
     thumb: aionExterior,
@@ -228,16 +225,7 @@ const VehicleShowcase = () => {
                             : 'bg-amber-400/15 text-amber-200 border-amber-300/40'
                         }`}
                       >
-                        {info?.statusCurto ?? item.badge}
-                      </span>
-                      <span
-                        className={`text-[10.5px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                          active
-                            ? 'bg-[#2389FF]/25 text-[#7DD3FC] border border-[#38BDF8]/40'
-                            : 'bg-white/5 text-[#94A3B8] border border-white/10'
-                        }`}
-                      >
-                        {item.badge}
+                        {info?.statusCurto ?? 'Fila aberta'}
                       </span>
                     </div>
                     <p
@@ -252,7 +240,7 @@ const VehicleShowcase = () => {
                         active ? 'text-[#E0F2FE] sm:text-[#94A3B8]' : 'text-[#94A3B8] sm:text-[#94A3B8]'
                       }`}
                     >
-                      <span className="sm:hidden">{info?.statusCurto ?? item.badge}</span>
+                      <span className="sm:hidden">{info?.statusCurto ?? 'Fila aberta'}</span>
                       <span className="hidden sm:inline">{item.resumoCurto}</span>
                     </p>
                   </div>

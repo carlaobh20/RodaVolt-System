@@ -7,7 +7,7 @@ import ScrollReveal from './ScrollReveal';
 
 function obterTagPlano(plano: Plano, isRecomendado: boolean): { texto: string; destaqueVerde: boolean } {
   if (plano.tipo === 'assinatura') {
-    return { texto: 'Fica com o carro em 36m · Custos 50/50', destaqueVerde: true };
+    return { texto: 'Tire um 0 km · Fica seu em 36m · Custos 50/50', destaqueVerde: true };
   }
   const economiaSemanal = Math.max(0, PRECO_BASE_ALUGUEL - plano.preco);
   if (economiaSemanal > 0) {
@@ -40,9 +40,10 @@ const PlansSection = () => {
               Escolha seu plano ou Assinatura 36 meses
             </h2>
             <p className="text-[#94A3B8] text-[14px] sm:text-[15.5px] mt-2 sm:mt-3 max-w-[66ch]">
-              No aluguel tradicional (3, 6 e 12 meses), seguro e manutenção preventiva são 100% inclusos. No{' '}
-              <strong className="text-white">Plano Assinatura 36 meses (R$ 1.700/sem)</strong>, todos os custos do
-              veículo são divididos ao meio (50/50) até o fim do contrato e o carro fica com você.
+              No aluguel tradicional (3, 6 e 12 meses), seguro e manutenção preventiva são 100% inclusos. Já na{' '}
+              <strong className="text-white">Assinatura 36 meses (R$ 1.700/sem)</strong>, você pode{' '}
+              <strong className="text-[#34D399]">tirar um carro elétrico 0 km</strong> com custos divididos 50/50 — e ao
+              final dos 36 meses, esse carro 0 km é seu.
             </p>
             <p className="text-[#64748B] text-[11.5px] sm:text-xs mt-1.5">
               Valores de referência — caução, franquia de km e regras contratuais confirmados antes da assinatura.
@@ -83,7 +84,7 @@ const PlansSection = () => {
               <h3 className="text-[18px] font-bold text-white">{mobilePlan.nome}</h3>
               {mobileIsAssinatura ? (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-400/40 text-[11px] font-semibold text-emerald-300">
-                  <Sparkles className="w-3 h-3" /> Carro seu
+                  <Sparkles className="w-3 h-3" /> 0 km seu
                 </span>
               ) : mobilePlan.id === 3 ? (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#2389FF]/20 border border-[#38BDF8]/40 text-[11px] font-semibold text-[#7DD3FC]">
@@ -139,7 +140,7 @@ const PlansSection = () => {
                     {isAssinatura ? (
                       <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-400/15 px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-emerald-300">
                         <Sparkles className="w-3 h-3" aria-hidden="true" />
-                        Carro seu
+                        0 km seu
                       </span>
                     ) : isRecomendado ? (
                       <Zap className="w-4 h-4 text-[#00D4FF]" aria-hidden="true" />
