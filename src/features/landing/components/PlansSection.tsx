@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Award, Check, Clock, Scale, Sparkles, Zap } from 'lucide-react';
+import { Check, Clock, Sparkles, Zap } from 'lucide-react';
 import { PLANO_ASSINATURA, PRECO_BASE_ALUGUEL, planos, type Plano } from '../lib/carData';
+import PatrimonioAssinaturaComparison from './PatrimonioAssinaturaComparison';
 import ScrollReveal from './ScrollReveal';
 
 function obterTagPlano(plano: Plano, isRecomendado: boolean): { texto: string; destaqueVerde: boolean } {
@@ -183,84 +184,8 @@ const PlansSection = () => {
           })}
         </div>
 
-        {/* ===== BANNER DESTAQUE: PLANO ASSINATURA 36 MESES (CUSTOS 50/50 + CARRO SEU) ===== */}
-        <ScrollReveal delayMs={120}>
-          <div
-            className="mt-8 rounded-[24px] border border-[#38BDF8]/35 p-6 sm:p-8 shadow-[0_20px_54px_-24px_rgba(0,212,255,0.35)]"
-            style={{
-              background:
-                'radial-gradient(560px 260px at 85% 20%, rgba(16, 185, 129, 0.16), transparent 62%), linear-gradient(135deg, rgba(13, 36, 76, 0.94), rgba(6, 14, 30, 0.96))',
-            }}
-          >
-            <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-6 items-center">
-              <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-400/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-                  <Award className="w-3.5 h-3.5" aria-hidden="true" />
-                  Novidade · Plano Assinatura 36 Meses
-                </span>
-                <h3 className="mt-3 text-2xl sm:text-3xl font-bold text-white leading-tight">
-                  Pague R$ 1.700/semana e, após 36 meses,{' '}
-                  <span className="text-[#34D399]">o carro fica com você.</span>
-                </h3>
-                <p className="mt-2.5 text-[14px] sm:text-[15px] text-[#B8C9E0] leading-relaxed">
-                  Um caminho transparente para construir patrimônio rodando em um carro elétrico de ponta sem entrada de
-                  financiamento bancário. Durante os 36 meses, <strong className="text-white">todos os custos do veículo são divididos ao meio (50% RodaVolt / 50% motorista)</strong>.
-                </p>
-
-                <div className="mt-5 flex flex-col sm:flex-row gap-3">
-                  <Link
-                    to="/quero-alugar?plano=assinatura-36m&fila=b03x"
-                    className="rv-btn-electric"
-                  >
-                    Entrar na fila — Assinatura 36m
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                  <a href="#veiculo" className="rv-btn-glass">
-                    Ver fila do B03X e AION UT
-                  </a>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
-                <div className="rounded-2xl border border-[#38BDF8]/22 bg-[#060E1F]/80 p-4 flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[#2389FF]/18 border border-[#38BDF8]/30 flex items-center justify-center text-[#00D4FF] shrink-0">
-                    <Zap className="w-4 h-4" aria-hidden="true" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-white">R$ 1.700/semana · 36 meses</p>
-                    <p className="text-xs text-[#94A3B8] mt-0.5">
-                      Semanal fixa durante os 36 meses de contrato para rodar nos apps com previsibilidade.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-[#38BDF8]/22 bg-[#060E1F]/80 p-4 flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-amber-400/15 border border-amber-400/35 flex items-center justify-center text-amber-300 shrink-0">
-                    <Scale className="w-4 h-4" aria-hidden="true" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-white">Todos os custos divididos 50/50</p>
-                    <p className="text-xs text-[#94A3B8] mt-0.5">
-                      Seguro, IPVA/licenciamento, revisões, pneus e manutenção rachados ao meio até o final do contrato.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-emerald-400/25 bg-[#060E1F]/80 p-4 flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-400/15 border border-emerald-400/35 flex items-center justify-center text-emerald-300 shrink-0">
-                    <Award className="w-4 h-4" aria-hidden="true" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-white">Carro seu ao final do prazo</p>
-                    <p className="text-xs text-[#94A3B8] mt-0.5">
-                      Cumpriu os 36 meses em dia? O carro elétrico passa para o seu nome conforme contrato.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </ScrollReveal>
+        {/* ===== COMPARATIVO INTERATIVO: SÓ ALUGAR VS. CONSTRUIR PATRIMÔNIO EM 36 MESES ===== */}
+        <PatrimonioAssinaturaComparison />
       </div>
     </section>
   );
