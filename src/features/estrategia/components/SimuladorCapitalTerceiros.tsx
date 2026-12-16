@@ -350,6 +350,17 @@ export function SimuladorCapitalTerceiros() {
   const invPctCdi = usarReaplicado ? inv.pctDoCdiComCdi : inv.pctDoCdiSemCdi;
   const invVsCdi = usarReaplicado ? inv.diferencaVsCdiComCdi : inv.diferencaVsCdiSemCdi;
   const invFinal = usarReaplicado ? inv.patrimonioComCdi : inv.totalSemCdi;
+  const invPremioPp = usarReaplicado ? inv.premioRiscoAnualComCdiPp : inv.premioRiscoAnualSemCdiPp;
+  const nivelRiscoAtivo: 'forte' | 'apertado' | 'nao_compensa' =
+    inv.sobraLiquidaMensal >= 0 && inv.saldoDevedorNoFim <= 100 && invPremioPp !== null
+      ? invPremioPp >= 8
+        ? 'forte'
+        : invPremioPp >= 2
+          ? 'apertado'
+          : 'nao_compensa'
+      : 'nao_compensa';
+  const invLucroPctTotal = inv.capitalInvestido > 0 ? (invLucro / inv.capitalInvestido) * 100 : 0;
+  const parteDonoCustosPct = premissas.modalidade === 'assinatura' ? 100 - premissas.rachaDespesasMotoristaPct : 100;
 
   const taxaDescricao =
     premissas.modeloCobranca === 'pct_receita'
@@ -573,79 +584,150 @@ export function SimuladorCapitalTerceiros() {
                   <strong>{fmtPct(inv.cdiTaxaLiquidaAaPct, 2)} a.a. líq.</strong>).
                 </p>
 
-                <div className="mt-4 space-y-2 border-t border-[#E1EEFF] pt-3 text-xs">
-                  <div className="flex justify-between gap-2">
-                    <span className="text-[#526680]">
-                      Capital colocado pelo amigo ({premissas.formaAquisicao === 'avista' ? 'à vista' : 'entrada financ.'} + setup)
+                <div className="mt-4 space-y-1.5 border-t border-[#E1EEFF] pt-3 text-xs">
+                  <div className="flex justify-between gap-2 pb-1">
+                    <span className="font-semibold text-[#526680]">
+                      Capital colocado hoje ({premissas.formaAquisicao === 'avista' ? 'à vista' : 'entrada financ.'} + setup)
                     </span>
                     <strong className="tabular-nums text-[#0F1D33]">{formatMoeda(inv.capitalInvestido)}</strong>
                   </div>
+
+                  {/* DRE Mensal Completo — fecha ao centavo */}
+                  <p className="pt-1 text-[10px] font-bold uppercase tracking-wider text-[#647B99]">
+                    DRE mensal do carro (tudo discriminado)
+                  </p>
                   <div className="flex justify-between gap-2">
-                    <span className="text-[#526680]">Receita efetiva do carro</span>
-                    <strong className="tabular-nums text-[#0F1D33]">{formatMoeda(inv.receitaEfetivaMensal)}/mês</strong>
+                    <span className="text-[#526680]">+ Receita efetiva do carro</span>
+                    <strong className="tabular-nums text-[#0F1D33]">+{formatMoeda(inv.receitaEfetivaMensal)}/mês</strong>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <span className="text-[#526680]">Taxa de administração paga à RodaVolt ({taxaDescricao})</span>
+                    <span className="text-[#526680]">
+                      − Custos do carro ({parteDonoCustosPct}% dono: seguro, IPVA, manut., rastr.)
+                    </span>
+                    <strong className="tabular-nums text-rose-700 dark:text-rose-300">
+                      -{formatMoeda(inv.custoCarroDonoMensal)}/mês
+                    </strong>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#526680]">− Taxa ADM paga à RodaVolt ({taxaDescricao})</span>
                     <strong className="tabular-nums text-cyan-700 dark:text-cyan-300">
                       -{formatMoeda(inv.taxaAdmMensal)}/mês
                     </strong>
                   </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#526680]">
+                      − Imposto do investidor ({premissas.aliquotaImpostoInvestidorPct}%)
+                    </span>
+                    <strong className="tabular-nums text-rose-700 dark:text-rose-300">
+                      -{formatMoeda(inv.impostoMensal)}/mês
+                    </strong>
+                  </div>
                   {inv.parcelaBancoMes1 > 0 && (
                     <div className="flex justify-between gap-2">
-                      <span className="text-[#526680]">Parcela do banco ({premissas.prazoFinanciamentoMeses}×)</span>
+                      <span className="text-[#526680]">− Parcela do banco ({premissas.prazoFinanciamentoMeses}×)</span>
                       <strong className="tabular-nums text-amber-700 dark:text-amber-300">
                         -{formatMoeda(inv.parcelaBancoMes1)}/mês
                       </strong>
                     </div>
                   )}
-                  <div className="flex justify-between gap-2">
-                    <span className="text-[#526680]">Repasse líquido livre na conta do amigo</span>
+                  <div className="flex justify-between gap-2 border-t border-[#E1EEFF] pt-1.5">
+                    <span className="font-bold text-[#0F1D33]">
+                      = Repasse líquido livre na conta ({fmtPct(inv.cashOnCashMensalPct, 2)} a.m. fluxo)
+                    </span>
                     <strong
-                      className={`tabular-nums ${
+                      className={`tabular-nums text-sm font-extrabold ${
                         inv.sobraLiquidaMensal >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600'
                       }`}
                     >
                       {fmtMoedaSinal(inv.sobraLiquidaMensal)}/mês
                     </strong>
                   </div>
+                </div>
+
+                {/* Cofre CDI no fim do contrato: quanto saca em dinheiro vivo */}
+                <div className="mt-3 space-y-1.5 rounded-xl border border-[#DCEBFF] bg-[#F8FBFF] p-3 text-xs dark:border-sky-400/20 dark:bg-[#07152B]">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-brand-700 dark:text-cyan-300">
+                    Cofre no fim de {premissas.horizonteMeses}m — quanto ele saca em dinheiro vivo
+                  </p>
                   <div className="flex justify-between gap-2">
-                    <span className="text-[#526680]">Média de lucro por ano · Payback</span>
-                    <strong className="tabular-nums text-[#0F1D33]">
-                      {fmtMoedaSinal(invLucroAno)}/ano ·{' '}
-                      {inv.paybackMeses !== null ? `Mês ${inv.paybackMeses}` : `Mês ${premissas.horizonteMeses}`}
+                    <span className="text-[#526680]">
+                      Soma pura das {premissas.horizonteMeses} parcelas ({premissas.horizonteMeses} ×{' '}
+                      {formatMoeda(inv.sobraLiquidaMensal)})
+                    </span>
+                    <strong className="tabular-nums text-[#0F1D33]">{formatMoeda(inv.totalRepassesPuros)}</strong>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#526680]">
+                      + Juros reaplicando as sobras no CDI ({fmtPct(inv.cdiTaxaLiquidaAmPct, 2)} a.m.)
+                    </span>
+                    <strong className="tabular-nums text-cyan-700 dark:text-cyan-300">
+                      {usarReaplicado ? fmtMoedaSinal(inv.jurosCdiSobreRepasses) : 'R$ 0,00 (sem reaplicar)'}
                     </strong>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <span className="text-[#526680]">Total no bolso do amigo no fim de {premissas.horizonteMeses}m</span>
-                    <strong className="tabular-nums text-sm text-[#0F1D33]">{formatMoeda(invFinal)}</strong>
+                    <span className="text-[#526680]">+ Valor do carro no Mês {premissas.horizonteMeses}</span>
+                    <strong
+                      className={`tabular-nums ${
+                        premissas.modalidade === 'assinatura' && inv.valorFinalAtivo <= 0
+                          ? 'text-amber-700 dark:text-amber-300'
+                          : 'text-emerald-700 dark:text-emerald-300'
+                      }`}
+                    >
+                      {premissas.modalidade === 'assinatura' && inv.valorFinalAtivo <= 0
+                        ? 'R$ 0,00 (passa p/ motorista)'
+                        : fmtMoedaSinal(inv.valorFinalAtivo)}
+                    </strong>
                   </div>
+                  <div className="flex justify-between gap-2 border-t border-[#DCEBFF] pt-1.5 dark:border-sky-400/20">
+                    <span className="font-bold text-[#0F1D33]">
+                      = SAQUE TOTAL EM DINHEIRO NO MÊS {premissas.horizonteMeses}
+                    </span>
+                    <strong className="tabular-nums text-sm font-extrabold text-[#0F1D33]">
+                      {formatMoeda(invFinal)}
+                    </strong>
+                  </div>
+                  <p className="text-[11px] text-[#5B7290]">
+                    No CDI líquido (risco zero), os {formatMoeda(inv.capitalInvestido)} viram{' '}
+                    <strong>{formatMoeda(inv.capitalInvestido + inv.cdiLucroMesmoCapital)}</strong> (Payback na RodaVolt:{' '}
+                    <strong>{inv.paybackMeses !== null ? `Mês ${inv.paybackMeses}` : `Mês ${premissas.horizonteMeses}`}</strong>).
+                  </p>
                 </div>
               </div>
 
-              <div className="mt-4 rounded-xl border border-[#E1EEFF] bg-[#F5F9FF] p-4 dark:border-sky-400/20 dark:bg-[#050D1E]">
-                <div className="flex items-start justify-between gap-2">
+              <div className="mt-4 space-y-2.5 rounded-xl border border-[#E1EEFF] bg-[#F5F9FF] p-4 dark:border-sky-400/20 dark:bg-[#050D1E]">
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="text-[11px] font-medium text-[#5B7290]">
-                      Lucro líquido do Investidor ({premissas.horizonteMeses}m)
+                      Lucro líquido real ({premissas.horizonteMeses}m) · {fmtMoedaSinal(invLucroAno)}/ano
                     </p>
                     <p
                       className={`mt-0.5 tabular-nums text-2xl font-extrabold ${
                         invLucro >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600'
                       }`}
                     >
-                      {fmtMoedaSinal(invLucro)}
+                      {fmtMoedaSinal(invLucro)}{' '}
+                      <span className="text-xs font-bold text-[#5B7290]">
+                        ({invLucroPctTotal > 0 ? '+' : ''}
+                        {invLucroPctTotal.toFixed(1).replace('.', ',')}%)
+                      </span>
                     </p>
                   </div>
-                  <div className="rounded-lg border border-emerald-400/40 bg-emerald-50/75 px-2.5 py-1 text-right dark:border-emerald-400/35 dark:bg-emerald-500/15">
+                  <div className="rounded-lg border border-emerald-400/40 bg-emerald-50/75 px-3 py-1.5 text-right dark:border-emerald-400/35 dark:bg-emerald-500/15">
                     <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
-                      Rentab. anual
+                      Rentab. líquida (mês · ano)
                     </p>
                     <p className="tabular-nums text-sm font-extrabold text-emerald-900 dark:text-emerald-200">
-                      {fmtPct(invRentabAa)} a.a.
+                      {fmtPct(invRentabAm, 2)} a.m. · {fmtPct(invRentabAa, 1)} a.a.
                     </p>
+                    {inv.tirAnualPct !== null && (
+                      <p className="text-[10px] font-semibold text-emerald-800/85 dark:text-emerald-200/80">
+                        TIR real: {fmtPct(inv.tirMensalPct, 2)} a.m. · {fmtPct(inv.tirAnualPct, 1)} a.a.
+                      </p>
+                    )}
                   </div>
                 </div>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
+
+                <div className="flex flex-wrap items-center gap-2">
                   <div
                     className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                       invVsCdi >= 0
@@ -654,10 +736,39 @@ export function SimuladorCapitalTerceiros() {
                     }`}
                   >
                     {invVsCdi >= 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
-                    {fmtMoedaSinal(invVsCdi)} vs. CDI ({formatMoeda(inv.cdiLucroMesmoCapital)})
+                    {fmtMoedaSinal(invVsCdi)} acima do CDI ({formatMoeda(inv.cdiLucroMesmoCapital)})
                   </div>
-                  {inv.tirAnualPct !== null && (
-                    <span className="text-[11px] text-[#647B99]">TIR real: {fmtPct(inv.tirAnualPct)} a.a.</span>
+                  <span className="text-[11px] text-[#647B99]">
+                    CDI líq.: {fmtPct(inv.cdiTaxaLiquidaAmPct, 2)} a.m. · {fmtPct(inv.cdiTaxaLiquidaAaPct, 2)} a.a.
+                  </span>
+                </div>
+
+                {/* Termômetro Honesto de Prêmio de Risco ("Compensa sair do CDI?") */}
+                <div
+                  className={`rounded-lg border px-3 py-2 text-[11px] leading-snug ${
+                    nivelRiscoAtivo === 'forte'
+                      ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200'
+                      : nivelRiscoAtivo === 'apertado'
+                        ? 'border-amber-400/45 bg-amber-500/10 text-amber-900 dark:text-amber-200'
+                        : 'border-rose-400/45 bg-rose-500/10 text-rose-900 dark:text-rose-200'
+                  }`}
+                >
+                  {nivelRiscoAtivo === 'forte' ? (
+                    <>
+                      <strong>Prêmio de risco forte (+{invPremioPp?.toFixed(1).replace('.', ',')} p.p./ano acima do CDI líq.):</strong>{' '}
+                      recompensa com folga sair da renda fixa e facilita fechar com investidores.
+                    </>
+                  ) : nivelRiscoAtivo === 'apertado' ? (
+                    <>
+                      <strong>Prêmio de risco apertado (+{invPremioPp?.toFixed(1).replace('.', ',')} p.p./ano acima do CDI líq.):</strong>{' '}
+                      bate o CDI, mas para tomar risco operacional muitos investidores pedem ≥ +8 p.p./ano. Teste ADM{' '}
+                      <strong>10%–12%</strong> ou <strong>Opção final</strong> para subir acima de 22% a.a.
+                    </>
+                  ) : (
+                    <>
+                      <strong>Não compensa sair do CDI ({invPremioPp !== null ? `${invPremioPp > 0 ? '+' : ''}${invPremioPp.toFixed(1).replace('.', ',')} p.p./ano` : 'abaixo'}):</strong>{' '}
+                      ajuste taxa ADM, semanal, juros ou use Giro 0%.
+                    </>
                   )}
                 </div>
               </div>
@@ -1060,7 +1171,8 @@ export function SimuladorCapitalTerceiros() {
                   invVsCdi >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'
                 }`}
               >
-                {fmtMoedaSinal(invVsCdi * carrosInvestidor)} {invVsCdi >= 0 ? 'acima' : 'abaixo'} do CDI
+                Saca {formatMoeda(invFinal * carrosInvestidor)} no M{premissas.horizonteMeses} (
+                {fmtMoedaSinal(invVsCdi * carrosInvestidor)} vs. CDI)
               </p>
             </div>
 
@@ -1109,7 +1221,16 @@ export function SimuladorCapitalTerceiros() {
               {/* Coluna 1: Composição do resultado em R$ */}
               <div className="space-y-2 rounded-xl border border-[#E1EEFF] bg-white p-3.5 text-xs xl:col-span-6 dark:border-sky-400/15 dark:bg-[#0A1830]">
                 <p className="text-[11px] font-bold uppercase tracking-wide text-[#5B7290]">
-                  1. Conta completa em {premissas.horizonteMeses} meses
+                  1. Conta completa em {premissas.horizonteMeses} meses (saque em dinheiro no fim)
+                </p>
+                <p className="rounded-lg border border-[#E1EEFF] bg-[#F8FBFF] px-2.5 py-1.5 text-[11px] text-[#4A6282] dark:border-sky-400/15 dark:bg-[#071327] dark:text-sky-200/80">
+                  <strong>DRE mensal (1 carro):</strong> {formatMoeda(inv.receitaEfetivaMensal)} receita −{' '}
+                  {formatMoeda(inv.custoCarroDonoMensal)} custos ({parteDonoCustosPct}%) −{' '}
+                  {formatMoeda(inv.taxaAdmMensal)} ADM − {formatMoeda(inv.impostoMensal)} imp.
+                  {inv.parcelaBancoMes1 > 0 ? ` − ${formatMoeda(inv.parcelaBancoMes1)} banco` : ''} ={' '}
+                  <strong className="text-emerald-700 dark:text-emerald-300">
+                    {fmtMoedaSinal(inv.sobraLiquidaMensal)}/mês
+                  </strong>
                 </p>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[#526680]">Capital investido hoje ({carrosInvestidor}×)</span>
