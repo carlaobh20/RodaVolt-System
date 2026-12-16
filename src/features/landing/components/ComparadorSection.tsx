@@ -546,13 +546,23 @@ const ComparadorSection = () => {
           </div>
 
           {resultado.eletrico.ehAssinatura50 && (
-            <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-4 py-3 text-xs sm:text-[13px] text-emerald-100">
-              <Info className="w-4 h-4 shrink-0 mt-0.5 text-emerald-300" aria-hidden="true" />
-              <p>
-                <strong className="text-white">Plano Assinatura 36 meses (R$ 1.700/sem):</strong> a tabela abaixo já
-                considera a sua metade (50%) estimada de seguro, IPVA, revisões, pneus e manutenção. Diferencial
-                exclusivo: ao concluir os 36 meses, <strong className="text-emerald-300">o carro passa a ser seu patrimônio</strong>!
-              </p>
+            <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-4 py-3 text-xs sm:text-[13px] text-emerald-100">
+              <div className="flex items-start gap-2.5">
+                <Info className="w-4 h-4 shrink-0 mt-0.5 text-emerald-300" aria-hidden="true" />
+                <p>
+                  <strong className="text-white">Plano Assinatura 36 meses (R$ 1.700/sem):</strong> a tabela abaixo já
+                  considera a sua metade (50%) estimada de seguro, IPVA, revisões, pneus e manutenção. Diferencial
+                  exclusivo: ao concluir os 36 meses,{' '}
+                  <strong className="text-emerald-300">o carro passa a ser seu patrimônio</strong>!
+                </p>
+              </div>
+              <a
+                href="#patrimonio-assinatura"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 hover:text-white"
+              >
+                Simular patrimônio em 36m
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </a>
             </div>
           )}
         </div>

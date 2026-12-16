@@ -45,6 +45,7 @@ export interface Plano {
 
 // === PARÂMETROS REAIS — MARINGÁ / PARANÁ 2026 ===
 export const SEMANAS_POR_MES = 52 / 12;
+export const SEMANAS_36_MESES = 156; // 3 anos exatos = 36 * (52 / 12)
 export const IPVA_ALIQUOTA_PR = 0.019; // Alíquota geral IPVA Paraná 2026 (1,9%)
 export const LICENCIAMENTO_ANUAL_PR = 95; // Licenciamento anual PR aproximado
 export const FATOR_CONSUMO_APP = 0.88; // Uso real em app (AC ligado + trânsito urbano ≈ -12% vs Inmetro)
@@ -311,6 +312,22 @@ export interface OpcoesCalculoEconomia {
   modeloEletrico?: ModeloEletrico;
 }
 
+function calcularCustosCompartilhadosEletrico50Mensal(kmMensal: number, modeloEletrico: ModeloEletrico) {
+  const revisao = 280 * (kmMensal / 10000) * 0.5;
+  const pneus = (kmMensal / 45000) * 4 * 520 * 0.5;
+  const manutencaoGeral = kmMensal * 0.04 * 0.5;
+  const seguro = seguroAppMensal(modeloEletrico.valorReferencia, 'Comfort') * 0.5;
+  const ipva = (ipvaPrMensal(modeloEletrico.valorReferencia) + LICENCIAMENTO_ANUAL_PR / 12) * 0.5;
+  return {
+    revisao,
+    pneus,
+    manutencaoGeral,
+    seguro,
+    ipva,
+    totalMensal: revisao + pneus + manutencaoGeral + seguro + ipva,
+  };
+}
+
 export const calcularEconomia = (
   carro: CarroCombustao,
   kmMensal: number,
@@ -379,15 +396,15 @@ export const calcularEconomia = (
   const gastoEletricidade = Math.max(0, energiaBruta - descontoRecargasGratis);
 
   const ehAssinatura50 = Boolean(planoSelecionado.custosDivididos50);
-  const revisaoEletrico = ehAssinatura50 ? 280 * (kmMensal / 10000) * 0.5 : 0;
-  const pneusEletrico = ehAssinatura50 ? (kmMensal / 45000) * 4 * 520 * 0.5 : 0;
-  const manutencaoGeralEletrico = ehAssinatura50 ? kmMensal * 0.04 * 0.5 : 0;
-  const seguroEletrico = ehAssinatura50 ? seguroAppMensal(modeloEletrico.valorReferencia, 'Comfort') * 0.5 : 0;
-  const ipvaEletrico = ehAssinatura50
-    ? (ipvaPrMensal(modeloEletrico.valorReferencia) + LICENCIAMENTO_ANUAL_PR / 12) * 0.5
-    : 0;
-  const custosCompartilhadosEletrico =
-    revisaoEletrico + pneusEletrico + manutencaoGeralEletrico + seguroEletrico + ipvaEletrico;
+  const custos50 = ehAssinatura50
+    ? calcularCustosCompartilhadosEletrico50Mensal(kmMensal, modeloEletrico)
+    : { revisao: 0, pneus: 0, manutencaoGeral: 0, seguro: 0, ipva: 0, totalMensal: 0 };
+  const revisaoEletrico = custos50.revisao;
+  const pneusEletrico = custos50.pneus;
+  const manutencaoGeralEletrico = custos50.manutencaoGeral;
+  const seguroEletrico = custos50.seguro;
+  const ipvaEletrico = custos50.ipva;
+  const custosCompartilhadosEletrico = custos50.totalMensal;
 
   const totalAluguel = aluguelMensal + gastoEletricidade + custosCompartilhadosEletrico;
 
@@ -479,6 +496,53 @@ export function calcularComparativoRapidoEnergia(
     economia,
     percentual,
     ratio,
+  };
+}
+
+export function calcularComparativoPatrimonio36m(
+  planoAluguel: Plano,
+  valorPatrimonioMes36: number,
+  kmMensalRef = 6000,
+  modeloEletrico: ModeloEletrico = modelos[0]
+) {
+  const totalAluguel36m = planoAluguel.preco * SEMANAS_36_MESES;
+  const custoMensalAluguelMes37 = planoAluguel.preco * SEMANAS_POR_MES;
+
+  const custos50 = calcularCustosCompartilhadosEletrico50Mensal(kmMensalRef, modeloEletrico);
+  const totalParcelasAssinatura36m = PLANO_ASSINATURA.preco * SEMANAS_36_MESES;
+  const custosCompartilhadosMensal = custos50.totalMensal;
+  const custosCompartilhados36m = custosCompartilhadosMensal * 36;
+  const totalDesembolsoAssinatura36m = totalParcelasAssinatura36m + custosCompartilhados36m;
+  const custoLiquidoAssinatura36m = totalDesembolsoAssinatura36m - valorPatrimonioMes36;
+
+  const economiaLiquidaVsAluguel = totalAluguel36m - custoLiquidoAssinatura36m;
+  const diferencaSemanalAprox = (totalDesembolsoAssinatura36m - totalAluguel36m) / SEMANAS_36_MESES;
+
+  return {
+    aluguel: {
+      plano: planoAluguel,
+      totalAluguel36m,
+      custosExtras36m: 0,
+      patrimonioMes36: 0,
+      custoLiquido36m: totalAluguel36m,
+      custoSemanalMes37: planoAluguel.preco,
+      custoMensalMes37: custoMensalAluguelMes37,
+    },
+    assinatura: {
+      plano: PLANO_ASSINATURA,
+      totalParcelas36m: totalParcelasAssinatura36m,
+      custosCompartilhadosMensal,
+      custosCompartilhados36m,
+      totalDesembolso36m: totalDesembolsoAssinatura36m,
+      patrimonioMes36: valorPatrimonioMes36,
+      custoLiquido36m: custoLiquidoAssinatura36m,
+      custoSemanalMes37: 0,
+      custoMensalMes37: 0,
+    },
+    economiaLiquidaVsAluguel,
+    diferencaSemanalAprox,
+    kmMensalRef,
+    modeloEletrico,
   };
 }
 
