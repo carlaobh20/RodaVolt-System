@@ -6,6 +6,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Label } from '@/shared/components/ui/label';
 import { Select } from '@/shared/components/ui/select';
 import { Secao, Pill, SkeletonPortal, ErroPortal, VazioPortal } from '../components/ui';
+import { ZeVoltDica } from '../components/ZeVoltGuia';
 import { useMeusDocumentos } from '../hooks/useMotoristaApp';
 import { assinarUrlDocumento, type MeuDocumento } from '../api/documentos';
 import { enviarDocumento } from '../api/uploads';
@@ -138,10 +139,21 @@ function EnviarDocumento({ onEnviado }: { onEnviado: () => void }) {
 
 export function MeusDocumentosPage() {
   const { data, isLoading, isError, refetch } = useMeusDocumentos();
+  const temRejeitado = Boolean(data?.some((doc) => doc.status_revisao === 'rejeitado'));
 
   return (
     <div className="space-y-4">
       <h1 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">Meus documentos</h1>
+
+      <ZeVoltDica
+        titulo={temRejeitado ? 'Zé Volt · Documento para reenviar' : 'Zé Volt · Envio de documentos'}
+        tom={temRejeitado ? 'ambar' : 'azul'}
+        mensagem={
+          temRejeitado
+            ? 'Um dos seus arquivos precisou de ajuste. Envie uma nova foto bem iluminada, sem corte nas bordas, ou o PDF oficial da CNH Digital (CDT).'
+            : 'Mande sua CNH ou comprovante de residência (até 3 meses) em foto nítida do celular ou PDF. Eu acompanho o status da análise aqui com você.'
+        }
+      />
 
       <EnviarDocumento onEnviado={() => refetch()} />
 
