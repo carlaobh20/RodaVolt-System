@@ -4,11 +4,10 @@ import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContaine
 import { Card, CardHeader, CardTitle, CardContent } from '@/shared/components/ui/card';
 import { Badge } from '@/shared/components/ui/badge';
 import { Drawer } from '@/shared/components/ui/drawer';
-import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
+import { CurrencyInput } from '@/shared/components/ui/NumericInputs';
 import { SeloOrigemDado } from '@/shared/components/ui/selo-dado';
 import { formatMoeda } from '@/shared/lib/format';
-import { formatarMoedaInput, digitosParaReais } from '@/shared/lib/moedaInput';
 import { compararMomentosDeVenda, type CenarioDecisaoVenda, type ResultadoMomentoDeVenda } from '../intelligence/comparadorMomentosDeVenda';
 import { decomporMomentoDeVenda, type DecomposicaoVenda } from '../intelligence/analiseDecisaoVenda';
 import type { CenarioExpansaoInput } from '../types';
@@ -126,13 +125,11 @@ export function IntelligenciaDeRenovacao({ input }: { input: CenarioExpansaoInpu
               </Label>
               <div className="relative">
                 <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs text-neutral-400">R$</span>
-                <Input
+                <CurrencyInput
                   id="valorVendaEstimadoRenovacao"
-                  type="text"
-                  inputMode="numeric"
-                  className="h-8 w-40 pl-7 text-right text-sm"
-                  value={formatarMoedaInput(valorVenda)}
-                  onChange={(e) => setValorVenda(digitosParaReais(e.target.value))}
+                  className="h-8 w-40 pl-7 text-right text-sm tabular-nums"
+                  value={valorVenda}
+                  onChange={setValorVenda}
                 />
               </div>
             </div>

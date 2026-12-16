@@ -40,9 +40,9 @@ import { Button } from '@/shared/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
+import { CurrencyInput, NumberInput } from '@/shared/components/ui/NumericInputs';
 import { Select } from '@/shared/components/ui/select';
 import { formatMoeda } from '@/shared/lib/format';
-import { digitosParaReais, formatarMoedaInput } from '@/shared/lib/moedaInput';
 import type { SistemaAmortizacao } from '@/shared/lib/amortizacao';
 import {
   calcularAlavancagemAssinatura,
@@ -119,13 +119,11 @@ function CampoMoeda({
       </Label>
       <div className="relative w-32 shrink-0">
         <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-[#7A90AD]">R$</span>
-        <Input
+        <CurrencyInput
           id={id}
-          type="text"
-          inputMode="numeric"
           className="h-8 pl-7 pr-2 text-right text-xs tabular-nums"
-          value={formatarMoedaInput(valor || 0)}
-          onChange={(e) => onChange(digitosParaReais(e.target.value))}
+          value={valor || 0}
+          onChange={onChange}
         />
       </div>
     </div>
@@ -157,18 +155,14 @@ function CampoNumero({
         {label}
       </Label>
       <div className="relative flex w-32 shrink-0 items-center">
-        <Input
+        <NumberInput
           id={id}
-          type="number"
-          step={step}
+          integer={step === '1'}
           min={min}
           max={max}
           className={`h-8 text-right text-xs tabular-nums ${sufixo ? 'pr-7' : 'pr-2'}`}
           value={Number.isFinite(valor) ? valor : 0}
-          onChange={(e) => {
-            const parsed = Number(e.target.value);
-            onChange(Number.isFinite(parsed) ? parsed : 0);
-          }}
+          onChange={onChange}
         />
         {sufixo && (
           <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-[#7A90AD]">
@@ -491,18 +485,13 @@ export function SimuladorAluguelVsAssinatura() {
                     <Minus className="h-3 w-3" />
                   </button>
                   <div className="relative w-24">
-                    <Input
+                    <NumberInput
                       id="cdi-bruto-atual"
-                      type="number"
-                      step="0.25"
                       min={0}
                       max={30}
                       className="h-8 pr-6 text-right text-xs font-bold tabular-nums"
                       value={Number.isFinite(premissas.cdiBrutoAaPct) ? premissas.cdiBrutoAaPct : 13.75}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        if (Number.isFinite(val)) atualizarCdiAtualBruto(val);
-                      }}
+                      onChange={atualizarCdiAtualBruto}
                     />
                     <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-[#7A90AD]">%</span>
                   </div>
@@ -672,26 +661,24 @@ export function SimuladorAluguelVsAssinatura() {
 
               {/* Mini-form para registrar nova mudança de CDI */}
               <div className="grid grid-cols-[64px_76px_1fr_auto] items-center gap-1.5 pt-1">
-                <Input
-                  type="number"
+                <NumberInput
+                  integer
                   min={1}
                   max={premissas.horizonteMeses}
                   aria-label="Mês da mudança do CDI"
                   placeholder="Mês"
                   className="h-8 px-2 text-xs tabular-nums"
                   value={novoCdiMes}
-                  onChange={(e) => setNovoCdiMes(Number(e.target.value))}
+                  onChange={setNovoCdiMes}
                 />
-                <Input
-                  type="number"
-                  step="0.25"
+                <NumberInput
                   min={0}
                   max={30}
                   aria-label="Nova taxa CDI bruta % a.a."
                   placeholder="%"
                   className="h-8 px-2 text-xs tabular-nums"
                   value={novoCdiTaxa}
-                  onChange={(e) => setNovoCdiTaxa(Number(e.target.value))}
+                  onChange={setNovoCdiTaxa}
                 />
                 <Input
                   type="text"
@@ -2174,13 +2161,11 @@ export function SimuladorAluguelVsAssinatura() {
                   </button>
                   <div className="relative w-24">
                     <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-[#7A90AD]">R$</span>
-                    <Input
+                    <CurrencyInput
                       id="sim-sem-ass"
-                      type="text"
-                      inputMode="numeric"
                       className="h-8 pl-6 pr-2 text-right text-xs font-bold tabular-nums"
-                      value={formatarMoedaInput(premissas.aluguelSemanalAssinatura || 0)}
-                      onChange={(e) => atualizar({ aluguelSemanalAssinatura: digitosParaReais(e.target.value) })}
+                      value={premissas.aluguelSemanalAssinatura || 0}
+                      onChange={(v) => atualizar({ aluguelSemanalAssinatura: v })}
                     />
                   </div>
                   <button
@@ -2293,13 +2278,11 @@ export function SimuladorAluguelVsAssinatura() {
                     </button>
                     <div className="relative w-24">
                       <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-[#7A90AD]">R$</span>
-                      <Input
+                      <CurrencyInput
                         id="sim-opcao"
-                        type="text"
-                        inputMode="numeric"
                         className="h-8 pl-6 pr-2 text-right text-xs font-bold tabular-nums"
-                        value={formatarMoedaInput(premissas.valorOpcaoCompraFinal || 0)}
-                        onChange={(e) => atualizar({ valorOpcaoCompraFinal: digitosParaReais(e.target.value) })}
+                        value={premissas.valorOpcaoCompraFinal || 0}
+                        onChange={(v) => atualizar({ valorOpcaoCompraFinal: v })}
                       />
                     </div>
                     <button

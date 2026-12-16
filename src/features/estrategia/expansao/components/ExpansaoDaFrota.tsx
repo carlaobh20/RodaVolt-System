@@ -4,13 +4,12 @@ import { Line, LineChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContai
 import { useCurrentUsuario } from '@/shared/hooks/useCurrentUsuario';
 import { Card, CardHeader, CardTitle, CardContent } from '@/shared/components/ui/card';
 import { KpiCard } from '@/shared/components/ui/kpi-card';
-import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
+import { CurrencyInput, NumberInput } from '@/shared/components/ui/NumericInputs';
 import { Select } from '@/shared/components/ui/select';
 import { EmptyState } from '@/shared/components/ui/empty-state';
 import { SeloOrigemDado, InformacaoIndisponivel } from '@/shared/components/ui/selo-dado';
 import { formatMoeda } from '@/shared/lib/format';
-import { formatarMoedaInput, digitosParaReais } from '@/shared/lib/moedaInput';
 import { extrairMensagemTecnicaDeErro } from '@/shared/lib/errors';
 import { useEstadoRealFrota } from '../hooks/useEstadoRealFrota';
 import { useCenariosExpansao, useCriarCenarioExpansao, useAtualizarCenarioExpansao } from '../hooks/useCenarioExpansao';
@@ -801,13 +800,11 @@ function CampoMoeda({
       <Label htmlFor={chave} className="text-xs text-neutral-500">{label}</Label>
       <div className="relative">
         <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs text-neutral-400">R$</span>
-        <Input
+        <CurrencyInput
           id={chave}
-          type="text"
-          inputMode="numeric"
-          className="h-8 pl-7 text-right text-sm"
-          value={formatarMoedaInput(Number(input[chave]) || 0)}
-          onChange={(e) => onChange({ [chave]: digitosParaReais(e.target.value) } as Partial<CenarioExpansaoInput>)}
+          className="h-8 pl-7 text-right text-sm tabular-nums"
+          value={Number(input[chave]) || 0}
+          onChange={(v) => onChange({ [chave]: v } as Partial<CenarioExpansaoInput>)}
         />
       </div>
     </div>
@@ -833,14 +830,14 @@ function CampoPercentual({
     <div className="space-y-1">
       <Label htmlFor={chave} className="text-xs text-neutral-500">{label}</Label>
       <div className="relative">
-        <Input
+        <NumberInput
           id={chave}
-          type="number"
-          step={casas === 0 ? 1 : Math.pow(10, -casas)}
-          inputMode="decimal"
-          className="h-8 pr-9 text-right text-sm"
+          integer={casas === 0}
+          min={0}
+          max={100}
+          className="h-8 pr-9 text-right text-sm tabular-nums"
           value={Number(input[chave]) || 0}
-          onChange={(e) => onChange({ [chave]: Number(e.target.value) } as Partial<CenarioExpansaoInput>)}
+          onChange={(v) => onChange({ [chave]: v } as Partial<CenarioExpansaoInput>)}
         />
         <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-neutral-400">{sufixo}</span>
       </div>
@@ -865,14 +862,13 @@ function CampoInteiro({
     <div className="space-y-1">
       <Label htmlFor={chave} className="text-xs text-neutral-500">{label}</Label>
       <div className="relative">
-        <Input
+        <NumberInput
           id={chave}
-          type="number"
-          step={1}
-          inputMode="numeric"
-          className="h-8 pr-14 text-right text-sm"
+          integer
+          min={0}
+          className="h-8 pr-14 text-right text-sm tabular-nums"
           value={Number(input[chave]) || 0}
-          onChange={(e) => onChange({ [chave]: e.target.value === '' ? 0 : Math.round(Number(e.target.value)) } as Partial<CenarioExpansaoInput>)}
+          onChange={(v) => onChange({ [chave]: v } as Partial<CenarioExpansaoInput>)}
         />
         {sufixo && <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-neutral-400">{sufixo}</span>}
       </div>

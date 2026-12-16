@@ -1,9 +1,8 @@
 import { Fragment } from 'react';
 import { Card, CardContent } from '@/shared/components/ui/card';
-import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
+import { CurrencyInput, NumberInput } from '@/shared/components/ui/NumericInputs';
 import { formatMoeda } from '@/shared/lib/format';
-import { formatarMoedaInput, digitosParaReais } from '@/shared/lib/moedaInput';
 import { AmortizacaoCard } from './AmortizacaoCard';
 import { FormaAquisicaoCard } from './FormaAquisicaoCard';
 import type {
@@ -45,38 +44,34 @@ function CampoInput({
 }) {
   if (tipo === 'moeda') {
     return (
-      <Input
+      <CurrencyInput
         id={chave}
-        type="text"
-        inputMode="numeric"
-        className="h-7 min-w-0 px-1.5 text-right text-xs"
-        value={formatarMoedaInput(Number(valor[chave]) || 0)}
-        onChange={(e) => onChange({ [chave]: digitosParaReais(e.target.value) } as Partial<CenarioSimulacaoInput>)}
+        className="h-7 min-w-0 px-1.5 text-right text-xs tabular-nums"
+        value={Number(valor[chave]) || 0}
+        onChange={(v) => onChange({ [chave]: v } as Partial<CenarioSimulacaoInput>)}
       />
     );
   }
   if (tipo === 'inteiro') {
     return (
-      <Input
+      <NumberInput
         id={chave}
-        type="number"
-        step="1"
-        inputMode="numeric"
-        className="h-7 min-w-0 px-1.5 text-right text-xs"
-        value={valor[chave] ?? ''}
-        onChange={(e) => onChange({ [chave]: e.target.value === '' ? 0 : Math.round(Number(e.target.value)) } as Partial<CenarioSimulacaoInput>)}
+        integer
+        min={chave === 'prazo_desejado_meses' ? 1 : 0}
+        className="h-7 min-w-0 px-1.5 text-right text-xs tabular-nums"
+        value={Number(valor[chave]) || 0}
+        onChange={(v) => onChange({ [chave]: v } as Partial<CenarioSimulacaoInput>)}
       />
     );
   }
   return (
-    <Input
+    <NumberInput
       id={chave}
-      type="number"
-      step="0.01"
-      inputMode="decimal"
-      className="h-7 min-w-0 px-1.5 text-right text-xs"
-      value={valor[chave] ?? ''}
-      onChange={(e) => onChange({ [chave]: e.target.value === '' ? 0 : Number(e.target.value) } as Partial<CenarioSimulacaoInput>)}
+      min={0}
+      max={100}
+      className="h-7 min-w-0 px-1.5 text-right text-xs tabular-nums"
+      value={Number(valor[chave]) || 0}
+      onChange={(v) => onChange({ [chave]: v } as Partial<CenarioSimulacaoInput>)}
     />
   );
 }
@@ -302,13 +297,11 @@ export function PainelDePremissas({
                 Ativação por carro
               </Label>
               <div className="flex w-36 shrink-0 items-center gap-1">
-                <Input
+                <CurrencyInput
                   id="custo_ativacao_veiculo"
-                  type="text"
-                  inputMode="numeric"
-                  className="h-7 min-w-0 px-1.5 text-right text-xs"
-                  value={formatarMoedaInput(custoAtivacao)}
-                  onChange={(e) => onChangeOpcoesAvancadas({ custoAtivacaoPorVeiculo: digitosParaReais(e.target.value) })}
+                  className="h-7 min-w-0 px-1.5 text-right text-xs tabular-nums"
+                  value={custoAtivacao}
+                  onChange={(v) => onChangeOpcoesAvancadas({ custoAtivacaoPorVeiculo: v })}
                 />
                 <span className="w-10 shrink-0 text-[10px] text-neutral-400">R$/car</span>
               </div>
