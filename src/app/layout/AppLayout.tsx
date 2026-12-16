@@ -8,6 +8,7 @@ import {
   Compass,
   FileSignature,
   Headset,
+  Landmark,
   LayoutDashboard,
   LogOut,
   MapPin,
@@ -59,6 +60,7 @@ const PRIMARY_NAV: NavItem[] = [
     matchPrefixes: ['/financeiro'],
   },
   { to: '/eletroposto', label: 'Eletroposto (Piloto)', icon: PlugZap, matchPrefixes: ['/eletroposto'] },
+  { to: '/investidor', label: 'Investidor', icon: Landmark, ownerOnly: true, matchPrefixes: ['/investidor'] },
   { to: '/estrategia', label: 'Estratégia', icon: Compass, ownerOnly: true, matchPrefixes: ['/estrategia'] },
 ];
 
@@ -86,6 +88,7 @@ function tituloDaRota(pathname: string): string {
   if (pathname.startsWith('/motoristas')) return 'Motoristas';
   if (pathname.startsWith('/contratos') || pathname.startsWith('/juridico')) return 'Contratos e Jurídico';
   if (pathname.startsWith('/financeiro')) return 'Financeiro';
+  if (pathname.startsWith('/investidor')) return 'Painel do Investidor';
   if (pathname.startsWith('/estrategia')) return 'Estratégia e Simulações';
   if (pathname.startsWith('/dashboard')) return 'Saúde e Patrimônio';
   if (pathname.startsWith('/atendimento')) return 'Atendimento Motorista';
