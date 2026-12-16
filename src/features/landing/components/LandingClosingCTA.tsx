@@ -26,7 +26,10 @@ const LandingClosingCTA = () => (
               <br />
               nova forma de rodar?
             </h2>
-            <p>Compare os custos, escolha seu plano e comece a dirigir um elétrico pronto para o seu dia a dia.</p>
+            <p>
+              O Leapmotor B03X (0 km) chega em breve e o GAC AION UT Elite está com fila de espera aberta. Garanta sua
+              prioridade agora — no aluguel semanal ou na Assinatura 36 meses para ficar com o carro.
+            </p>
             <div className="pc-closing-actions">
               <Link className="pc-primary-link" to="/quero-alugar">
                 Quero meu carro agora <ArrowRight size={17} />

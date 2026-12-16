@@ -46,17 +46,26 @@ export function ZeVoltHeroBanner({ etapaAtual, totalEtapas }: { etapaAtual: numb
         <div className="pb-8 sm:pb-10">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/35 bg-cyan-400/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-cyan-200">
             <Zap className="h-3.5 w-3.5 fill-[#00D4FF] text-[#00D4FF]" aria-hidden />
-            Guia Zé Volt · Cadastro para análise
+            Guia Zé Volt · Fila de espera oficial
           </span>
 
           <h1 className="mt-3 text-2xl font-black leading-tight text-white sm:text-4xl">
-            Quero alugar meu carro elétrico
+            Entre na fila do seu carro elétrico
           </h1>
 
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-sky-100/85">
-            O Zé Volt te acompanha em cada passo — leva poucos minutos para preencher seus dados e enviar seus
-            documentos com segurança.
+            O Zé Volt te acompanha em cada passo para garantir prioridade na fila do <strong>Leapmotor B03X (0 km em breve)</strong> ou do{' '}
+            <strong>GAC AION UT Elite</strong> — no aluguel semanal ou na <strong>Assinatura 36 meses (R$ 1.700/sem)</strong>.
           </p>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/35 bg-cyan-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-100">
+              B03X (0 km): Lançamento em breve · Fila aberta
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/35 bg-amber-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-100">
+              AION UT Elite: Indisponível no momento · Fila aberta
+            </span>
+          </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white">
@@ -210,17 +219,17 @@ export function ZeVoltCadastroRecebido({ primeiroNome }: { primeiroNome: string 
     {
       icon: FileCheck2,
       titulo: 'Conferência dos seus documentos',
-      desc: 'Nossa equipe analisa seus dados, CNH e comprovante de residência.',
+      desc: 'Nossa equipe analisa seus dados, CNH e comprovante de residência para aprovar sua entrada prioritária na fila.',
     },
     {
       icon: Clock,
-      titulo: 'Retorno rápido no WhatsApp ou e-mail',
-      desc: 'Avisamos você assim que a análise for concluída.',
+      titulo: 'Prioridade na fila do B03X (0 km) ou AION UT',
+      desc: 'Avisamos você em primeira mão no WhatsApp ou e-mail assim que o carro da sua fila liberar.',
     },
     {
       icon: ShieldCheck,
-      titulo: 'Acesso ao app + retirada do elétrico',
-      desc: 'Com o cadastro aprovado, liberamos seu login com o Zé Volt e combinamos a retirada.',
+      titulo: 'Contrato, acesso ao app + retirada do elétrico',
+      desc: 'Aprovado e com carro liberado, fechamos aluguel ou Assinatura 36m e liberamos seu login com o Zé Volt.',
     },
   ];
 
@@ -244,11 +253,11 @@ export function ZeVoltCadastroRecebido({ primeiroNome }: { primeiroNome: string 
 
         <div className="p-6 text-center sm:p-8">
           <h1 className="text-2xl font-black text-[#0C1E3A]">
-            {primeiroNome ? `Show de bola, ${primeiroNome}!` : 'Show de bola! Cadastro recebido!'}
+            {primeiroNome ? `Show de bola, ${primeiroNome}! Você está na fila!` : 'Show de bola! Você está na fila de espera!'}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[#476082]">
-            Eu já encaminhei seus dados e documentos para a equipe da RodaVolt. Fica de olho no seu WhatsApp e e-mail
-            nos próximos dias!
+            Eu já encaminhei seus dados e documentos para a equipe da RodaVolt. Assim que sua análise for aprovada, você
+            entra com prioridade na fila escolhida — fica de olho no WhatsApp e e-mail!
           </p>
 
           <div className="mt-6 space-y-3 rounded-2xl border border-[#DCEBFF] bg-[#F5F9FF] p-4 text-left">

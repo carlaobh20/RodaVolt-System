@@ -2,10 +2,10 @@ import { Shield, Clock, Wallet, RefreshCw } from 'lucide-react';
 import ScrollReveal from './ScrollReveal';
 
 const items = [
-  { icon: Shield, t: 'Seguro incluso', d: 'Cobertura e franquia detalhadas na apólice e contrato' },
-  { icon: Clock, t: 'Suporte operacional', d: 'Atendimento dedicado e guincho conforme plano' },
-  { icon: Wallet, t: 'Regras no papel', d: 'Semanal, caução e franquia de km claros antes de assinar' },
-  { icon: RefreshCw, t: 'Planos por prazo', d: 'Opções de 3 a 18 meses com condições de troca definidas' },
+  { icon: Shield, t: 'Seguro e proteção', d: '100% incluso no aluguel ou dividido 50/50 na Assinatura 36 meses' },
+  { icon: Clock, t: 'Fila transparente', d: 'Prioridade para carro 0 km (B03X em breve) e AION UT Elite' },
+  { icon: Wallet, t: 'Regras no papel', d: 'Semanal, caução, franquia e divisão 50/50 claros antes de assinar' },
+  { icon: RefreshCw, t: 'Aluguel ou Assinatura', d: 'Aluguel de 3 a 12 meses ou Assinatura 36 meses para ficar com o carro' },
 ];
 
 const TrustStrip = () => (

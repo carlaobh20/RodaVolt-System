@@ -120,37 +120,42 @@ const ComparadorSection = () => {
     },
     {
       label: 'Revisões (10k km)',
+      sublabel: resultado.eletrico.ehAssinatura50 ? 'Na Assinatura 36m: 50% motorista' : undefined,
       proprio: ajustarPeriodo(resultado.combustao.revisao),
       alugadoCombustao: 0,
-      eletrico: 0,
+      eletrico: ajustarPeriodo(resultado.eletrico.revisao),
       icon: Settings,
     },
     {
       label: 'Pneus',
+      sublabel: resultado.eletrico.ehAssinatura50 ? 'Na Assinatura 36m: 50% motorista' : undefined,
       proprio: ajustarPeriodo(resultado.combustao.pneus),
       alugadoCombustao: 0,
-      eletrico: 0,
+      eletrico: ajustarPeriodo(resultado.eletrico.pneus),
       icon: CircleDot,
     },
     {
       label: 'Manutenção corretiva',
+      sublabel: resultado.eletrico.ehAssinatura50 ? 'Na Assinatura 36m: 50% motorista' : undefined,
       proprio: ajustarPeriodo(resultado.combustao.manutencaoGeral),
       alugadoCombustao: 0,
-      eletrico: 0,
+      eletrico: ajustarPeriodo(resultado.eletrico.manutencaoGeral),
       icon: Wrench,
     },
     {
       label: 'Seguro app (EAR)',
+      sublabel: resultado.eletrico.ehAssinatura50 ? 'Na Assinatura 36m: 50% motorista' : undefined,
       proprio: ajustarPeriodo(resultado.combustao.seguro),
       alugadoCombustao: 0,
-      eletrico: 0,
+      eletrico: ajustarPeriodo(resultado.eletrico.seguro),
       icon: Shield,
     },
     {
       label: 'IPVA PR (1,9%) + Licenc.',
+      sublabel: resultado.eletrico.ehAssinatura50 ? 'Na Assinatura 36m: 50% motorista' : undefined,
       proprio: ajustarPeriodo(resultado.combustao.ipva),
       alugadoCombustao: 0,
-      eletrico: 0,
+      eletrico: ajustarPeriodo(resultado.eletrico.ipva),
       icon: FileText,
     },
     {
@@ -409,7 +414,7 @@ const ComparadorSection = () => {
                     >
                       <span className="block truncate">{m.nomeCurto}</span>
                       <span className={`block text-[10.5px] rv-tabular ${active ? 'text-[#E0F2FE]' : 'text-[#64748B]'}`}>
-                        {m.bateriaKwh} kWh · {m.categoria}
+                        {m.bateriaKwh} kWh · {m.statusDisponibilidade === 'lancamento_em_breve' ? 'Em breve · 0 km' : 'Indisponível · Fila'}
                       </span>
                     </button>
                   );
@@ -531,7 +536,7 @@ const ComparadorSection = () => {
                   {planos.map((plano) => (
                     <option key={plano.id} value={plano.id} className="bg-[#0B1324] text-white">
                       {plano.nome} · {formatarMoeda(plano.preco)}/sem
-                      {plano.desconto > 0 ? ` (-${plano.desconto}%)` : ''}
+                      {plano.custosDivididos50 ? ' (50/50 · carro seu)' : plano.desconto > 0 ? ` (-${plano.desconto}%)` : ''}
                     </option>
                   ))}
                 </select>
@@ -539,6 +544,17 @@ const ComparadorSection = () => {
               </div>
             </div>
           </div>
+
+          {resultado.eletrico.ehAssinatura50 && (
+            <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-4 py-3 text-xs sm:text-[13px] text-emerald-100">
+              <Info className="w-4 h-4 shrink-0 mt-0.5 text-emerald-300" aria-hidden="true" />
+              <p>
+                <strong className="text-white">Plano Assinatura 36 meses (R$ 1.700/sem):</strong> a tabela abaixo já
+                considera a sua metade (50%) estimada de seguro, IPVA, revisões, pneus e manutenção. Diferencial
+                exclusivo: ao concluir os 36 meses, <strong className="text-emerald-300">o carro passa a ser seu patrimônio</strong>!
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Tabela de Comparação - 3 Colunas */}
@@ -842,8 +858,11 @@ const ComparadorSection = () => {
             </div>
 
             <div className="text-center mt-10">
-              <Link to="/quero-alugar" className="rv-btn-electric px-8">
-                Quero meu carro elétrico
+              <Link
+                to={`/quero-alugar?fila=${modeloEletrico.id}&plano=${planoSelecionado.slug}`}
+                className="rv-btn-electric px-8"
+              >
+                Entrar na fila de espera
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>

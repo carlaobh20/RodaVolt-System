@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, ArrowRight, CheckCircle2, Mail, Pencil, ShieldCheck, Upload, X } from 'lucide-react';
@@ -225,7 +225,60 @@ function ResumoSecao({ titulo, etapa, onEditar, children }: { titulo: string; et
 
 const SIM_NAO_LABEL: Record<string, string> = { sim: 'Sim', nao: 'Não' };
 
+const FILA_VEICULO_OPCOES = [
+  {
+    slug: 'b03x',
+    value: 'Leapmotor B03X (Carro 0 km — lançamento em breve)',
+    label: 'Fila Carro 0 km — Leapmotor B03X (lançamento em breve)',
+  },
+  {
+    slug: 'aion-ut',
+    value: 'GAC AION UT Elite (Indisponível no momento — fila de espera)',
+    label: 'Fila GAC AION UT Elite (indisponível no momento)',
+  },
+  {
+    slug: 'qualquer',
+    value: 'Qualquer modelo disponível primeiro (B03X 0 km ou AION UT)',
+    label: 'Qualquer modelo disponível primeiro (B03X ou AION UT)',
+  },
+] as const;
+
+const PLANO_INTERESSE_OPCOES = [
+  {
+    slug: 'assinatura-36m',
+    value: 'Plano Assinatura 36 meses — R$ 1.700/sem (custos 50/50 · carro fica seu)',
+    label: 'Assinatura 36 meses · R$ 1.700/sem (custos 50/50 · carro fica seu)',
+  },
+  {
+    slug: '12-meses',
+    value: 'Aluguel 12 meses — R$ 1.300/sem (seguro e manutenção inclusos)',
+    label: 'Aluguel 12 meses · R$ 1.300/sem (seguro e manutenção inclusos)',
+  },
+  {
+    slug: '6-meses',
+    value: 'Aluguel 6 meses — R$ 1.400/sem (seguro e manutenção inclusos)',
+    label: 'Aluguel 6 meses · R$ 1.400/sem (seguro e manutenção inclusos)',
+  },
+  {
+    slug: '3-meses',
+    value: 'Aluguel 3 meses — R$ 1.500/sem (seguro e manutenção inclusos)',
+    label: 'Aluguel 3 meses · R$ 1.500/sem (seguro e manutenção inclusos)',
+  },
+  {
+    slug: 'decidir',
+    value: 'Quero decidir na conversa com a equipe',
+    label: 'Quero decidir na conversa com a equipe',
+  },
+] as const;
+
 export function CadastroLeadPage() {
+  const [searchParams] = useSearchParams();
+  const filaParam = searchParams.get('fila');
+  const planoParam = searchParams.get('plano');
+
+  const veiculoInicial = FILA_VEICULO_OPCOES.find((o) => o.slug === filaParam)?.value ?? '';
+  const planoInicial = PLANO_INTERESSE_OPCOES.find((o) => o.slug === planoParam)?.value ?? '';
+
   const [enviado, setEnviado] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [docs, setDocs] = useState<Partial<Record<DocKey, File>>>({});
@@ -239,7 +292,11 @@ export function CadastroLeadPage() {
     formState: { errors },
   } = useForm<LeadPublicoFormInput, unknown, LeadPublicoFormValues>({
     resolver: zodResolver(leadPublicoSchema),
-    defaultValues: { apps_utilizados: [] },
+    defaultValues: {
+      apps_utilizados: [],
+      veiculoInteresse: veiculoInicial,
+      planoInteresse: planoInicial,
+    },
     mode: 'onSubmit',
   });
 
@@ -411,6 +468,38 @@ export function CadastroLeadPage() {
 
               {etapaAtual === 1 && (
                 <section className="space-y-6">
+                  <div className="rounded-2xl border border-[#CFE3FF] bg-[#F5F9FF] p-4">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#1464CC]">
+                      Sua preferência na fila de espera
+                    </p>
+                    <p className="mt-1 text-xs text-[#476082]">
+                      Escolha a fila de carro elétrico (0 km B03X em breve ou AION UT) e se você tem interesse no
+                      aluguel tradicional ou na Assinatura 36 meses (R$ 1.700/sem, custos 50/50, carro seu no final).
+                    </p>
+                    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <Campo label="Qual fila de espera você quer entrar?">
+                        <Select className={fieldClass} {...register('veiculoInteresse')}>
+                          <option value="">Selecione a fila de preferência</option>
+                          {FILA_VEICULO_OPCOES.map((op) => (
+                            <option key={op.slug} value={op.value}>
+                              {op.label}
+                            </option>
+                          ))}
+                        </Select>
+                      </Campo>
+                      <Campo label="Modalidade / Plano de interesse">
+                        <Select className={fieldClass} {...register('planoInteresse')}>
+                          <option value="">Selecione o plano de preferência</option>
+                          {PLANO_INTERESSE_OPCOES.map((op) => (
+                            <option key={op.slug} value={op.value}>
+                              {op.label}
+                            </option>
+                          ))}
+                        </Select>
+                      </Campo>
+                    </div>
+                  </div>
+
                   <div>
                     <SectionHeader numero="01" titulo="Dados pessoais" />
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -644,16 +733,6 @@ export function CadastroLeadPage() {
                     </Campo>
                   </div>
                   <div className="mt-4">
-                    <Campo label="Qual carro você tem interesse? (opcional)">
-                      <Select className={fieldClass} defaultValue="" {...register('veiculoInteresse')}>
-                        <option value="">Selecione o modelo de preferência</option>
-                        <option value="Leapmotor B03X">Leapmotor B03X (SUV Elétrico)</option>
-                        <option value="GAC AION UT Elite">GAC AION UT Elite (Hatch Elétrico)</option>
-                        <option value="Tanto faz — quero o disponível primeiro">Tanto faz — quero o disponível primeiro</option>
-                      </Select>
-                    </Campo>
-                  </div>
-                  <div className="mt-4">
                     <Campo label="Quer contar algo mais? (opcional)">
                       <Textarea rows={3} className={fieldClass} {...register('observacoes')} />
                     </Campo>
@@ -731,7 +810,9 @@ export function CadastroLeadPage() {
                   <SectionHeader numero="09" titulo="Revisão" />
                   <p className="text-sm text-neutral-500">Confira seus dados antes de enviar. Você pode voltar e editar qualquer etapa.</p>
 
-                  <ResumoSecao titulo="Dados pessoais" etapa={1} onEditar={irParaEtapa}>
+                  <ResumoSecao titulo="Fila de espera e dados pessoais" etapa={1} onEditar={irParaEtapa}>
+                    <ResumoLinha label="Fila de espera" valor={valores.veiculoInteresse} />
+                    <ResumoLinha label="Plano de interesse" valor={valores.planoInteresse} />
                     <ResumoLinha label="Nome" valor={valores.nome_completo} />
                     <ResumoLinha label="CPF" valor={valores.cpf} />
                     <ResumoLinha label="E-mail" valor={valores.email} />

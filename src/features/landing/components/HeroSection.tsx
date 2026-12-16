@@ -1,5 +1,5 @@
-import { Gauge, Volume2, Zap, ArrowRight, BarChart3 } from 'lucide-react';
-import { MENOR_PRECO_SEMANAL } from '../lib/carData';
+import { Gauge, Volume2, Zap, ArrowRight, BarChart3, Clock } from 'lucide-react';
+import { MENOR_PRECO_SEMANAL, PLANO_ASSINATURA } from '../lib/carData';
 import ElectricHeroCanvas from './ElectricHeroCanvas';
 import HeroMascotStage from './HeroMascotStage';
 
@@ -66,11 +66,16 @@ const HeroSection = () => {
 
         {/* Apresentação principal */}
         <div className="text-center">
+          <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[#38BDF8]/35 bg-[#0A1E3D]/90 px-3 py-1 text-[11px] font-semibold text-[#7DD3FC]">
+            <Clock className="h-3 w-3 text-[#00D4FF]" aria-hidden="true" />
+            Fila de espera aberta · B03X em breve · AION UT
+          </span>
           <h1 className="text-white text-[34px] sm:text-[42px] font-bold leading-[1.04] tracking-[-0.035em] mx-auto max-w-[14ch]">
             Dirija o <span className="rv-text-electric">futuro</span>, sem comprar carro.
           </h1>
           <p className="text-[14.5px] text-[#B8C9E0] mt-3 leading-relaxed mx-auto max-w-[36ch]">
-            Aluguel de carros 100% elétricos para rodar no Uber, 99 e InDrive com seguro, manutenção e app inclusos.
+            Elétricos para Uber, 99 e InDrive no aluguel semanal ou Assinatura 36 meses. Fila de espera aberta para
+            carro 0 km (B03X em breve) e AION UT.
           </p>
         </div>
 
@@ -92,10 +97,13 @@ const HeroSection = () => {
         {/* Barra de valor direto + ação principal */}
         <div className="relative z-10 -mt-3 flex items-center justify-between gap-3 rounded-2xl bg-[#091429]/90 border border-[#38BDF8]/30 px-4 py-3.5 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.75)] backdrop-blur-md">
           <div>
-            <span className="block text-[12px] text-[#94A3B8] font-medium">Planos a partir de</span>
-            <span className="rv-tabular text-[26px] font-bold text-white leading-none">
+            <span className="block text-[11.5px] text-[#94A3B8] font-medium">Aluguel a partir de</span>
+            <span className="rv-tabular text-[24px] font-bold text-white leading-none">
               R$ {MENOR_PRECO_SEMANAL.toLocaleString('pt-BR')}
-              <span className="text-[13px] text-[#7DD3FC] font-semibold">/sem</span>
+              <span className="text-[12.5px] text-[#7DD3FC] font-semibold">/sem</span>
+            </span>
+            <span className="mt-1 block text-[11px] font-semibold text-[#34D399]">
+              Assinatura 36m: R$ {PLANO_ASSINATURA.preco.toLocaleString('pt-BR')}/sem (carro seu)
             </span>
           </div>
           <button
@@ -112,6 +120,11 @@ const HeroSection = () => {
       {/* ===== DESKTOP LAYOUT (>= lg): Cinematográfico original preservado ===== */}
       <div className="pc-shell relative z-10 hidden lg:block">
         <div className="pc-hero-copy">
+          <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#38BDF8]/35 bg-[#0A1E3D]/90 px-3.5 py-1.5 text-[12.5px] font-semibold text-[#7DD3FC] shadow-[0_0_24px_-8px_rgba(0,212,255,0.5)]">
+            <Clock className="h-3.5 w-3.5 text-[#00D4FF]" aria-hidden="true" />
+            Fila de espera aberta · Leapmotor B03X (em breve) e GAC AION UT Elite
+          </span>
+
           <h1 className="text-white">
             Dirija o <span className="rv-text-electric">futuro</span>,
             <br />
@@ -119,8 +132,8 @@ const HeroSection = () => {
           </h1>
 
           <p className="text-[16.5px] sm:text-[18px] text-[#B8C9E0] mt-6 max-w-[46ch] leading-relaxed">
-            Leapmotor B03X e GAC AION UT Elite revisados e segurados para rodar no Uber, 99 e InDrive sem
-            financiamento, manutenção preventiva ou capital travado.
+            Teremos o Leapmotor B03X 0 km (lançamento em breve) e o GAC AION UT Elite (indisponível no momento) com
+            fila de espera aberta — no aluguel semanal ou no Plano Assinatura 36 meses para ficar com o carro.
           </p>
 
           <div className="flex flex-wrap gap-7 mt-8">
@@ -139,7 +152,7 @@ const HeroSection = () => {
 
           <div className="flex flex-col sm:flex-row gap-3.5 mt-10">
             <button type="button" className="rv-btn-electric group" onClick={() => scrollTo('#planos')}>
-              Ver planos de aluguel
+              Ver planos e fila de espera
               <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
             </button>
             <button type="button" className="rv-btn-glass" onClick={() => scrollTo('#comparador')}>
@@ -153,10 +166,13 @@ const HeroSection = () => {
               <Zap className="w-5 h-5" />
             </div>
             <div>
-              <span className="block text-[12px] text-[#94A3B8] font-medium">Planos de ref. a partir de</span>
+              <span className="block text-[12px] text-[#94A3B8] font-medium">Aluguel de ref. a partir de</span>
               <span className="rv-tabular text-2xl sm:text-3xl font-bold text-white leading-tight">
                 R$ {MENOR_PRECO_SEMANAL.toLocaleString('pt-BR')}
                 <span className="text-sm text-[#7DD3FC] font-semibold">/sem</span>
+              </span>
+              <span className="mt-0.5 block text-[12px] font-semibold text-[#34D399]">
+                Assinatura 36m: R$ {PLANO_ASSINATURA.preco.toLocaleString('pt-BR')}/sem · Custos 50/50 · Carro seu
               </span>
             </div>
           </div>

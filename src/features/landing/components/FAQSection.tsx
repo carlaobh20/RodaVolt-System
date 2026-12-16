@@ -4,6 +4,14 @@ import ScrollReveal from './ScrollReveal';
 
 const faqs = [
   {
+    q: 'Como funciona a fila de espera do Leapmotor B03X (0 km) e do GAC AION UT Elite?',
+    a: 'O Leapmotor B03X será lançado em breve e teremos este carro 0 km na frota RodaVolt. Já o GAC AION UT Elite está locado e indisponível no momento. Ao preencher seu cadastro em "Quero meu carro agora", você já passa pela análise de perfil e garante posição prioritária na fila do modelo escolhido (ou de ambos) assim que liberarmos a unidade.',
+  },
+  {
+    q: 'Como funciona o Plano Assinatura 36 meses (R$ 1.700/semana) onde fico com o carro?',
+    a: 'No Plano Assinatura de 36 meses, o valor semanal é de R$ 1.700 e, ao cumprir os 36 meses de contrato, o carro elétrico passa a ser seu. Até o final do contrato, todos os custos operacionais do veículo — seguro, IPVA/licenciamento, revisões, pneus e manutenções — são divididos ao meio (50% RodaVolt e 50% motorista), com total transparência e regras definidas em contrato.',
+  },
+  {
     q: 'Preciso ter CNH categoria B?',
     a: 'Sim. É necessário possuir CNH categoria B válida e estar apto para atividade remunerada (EAR).',
   },
