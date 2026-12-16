@@ -77,7 +77,9 @@ export const leadPublicoSchema = z.object({
   // pelo resolver — senão o zodResolver travaria o submit ANTES do bot cair na armadilha).
   website: z.string().optional(),
 
-  // --- Etapa 1: Dados pessoais (inclui endereço) ---
+  // --- Etapa 1: Preferência na fila + Dados pessoais (inclui endereço) ---
+  veiculoInteresse: optionalString(),
+  planoInteresse: optionalString(),
   nome_completo: z.string().min(3, 'Informe seu nome completo').max(200),
   cpf,
   rg: optionalString(),
@@ -120,7 +122,6 @@ export const leadPublicoSchema = z.object({
   disponibilidade_horas: optionalString(),
   quando_pretende_comecar: optionalString(),
   melhor_horario_contato: optionalString(),
-  veiculoInteresse: optionalString(),
   observacoes: optionalString(),
 
   // --- Etapa 7: Referências e contato de emergência ---
@@ -144,8 +145,25 @@ export type LeadPublicoFormValues = z.output<typeof leadPublicoSchema>;
 export const WIZARD_ETAPAS = [
   {
     numero: 1,
-    titulo: 'Dados pessoais',
-    campos: ['nome_completo', 'cpf', 'rg', 'data_nascimento', 'estado_civil', 'email', 'telefone', 'cep', 'endereco', 'numero', 'complemento', 'bairro', 'cidade', 'estado'],
+    titulo: 'Fila e dados pessoais',
+    campos: [
+      'veiculoInteresse',
+      'planoInteresse',
+      'nome_completo',
+      'cpf',
+      'rg',
+      'data_nascimento',
+      'estado_civil',
+      'email',
+      'telefone',
+      'cep',
+      'endereco',
+      'numero',
+      'complemento',
+      'bairro',
+      'cidade',
+      'estado',
+    ],
   },
   { numero: 2, titulo: 'CNH', campos: ['cnh_numero', 'cnh_categoria', 'cnh_validade', 'cnh_ear'] },
   { numero: 3, titulo: 'Experiência em apps', campos: ['ja_dirige_app', 'tempo_experiencia', 'apps_utilizados', 'km_semanal_km'] },
@@ -154,7 +172,7 @@ export const WIZARD_ETAPAS = [
   {
     numero: 6,
     titulo: 'Perfil operacional',
-    campos: ['possui_veiculo_proprio', 'disponibilidade_horas', 'quando_pretende_comecar', 'melhor_horario_contato', 'veiculoInteresse', 'observacoes'],
+    campos: ['possui_veiculo_proprio', 'disponibilidade_horas', 'quando_pretende_comecar', 'melhor_horario_contato', 'observacoes'],
   },
   { numero: 7, titulo: 'Referências', campos: ['referencia_nome', 'referencia_telefone', 'contato_emergencia_nome', 'contato_emergencia_telefone'] },
   { numero: 8, titulo: 'Documentos e consentimento', campos: ['aceitou_politica_privacidade'] },

@@ -29,12 +29,17 @@ export interface PerfilRecargaConfig {
 
 export interface Plano {
   id: number;
+  slug: 'assinatura-36m' | '3-meses' | '6-meses' | '12-meses';
+  tipo: 'assinatura' | 'aluguel';
   nome: string;
+  nomeCurtoMobile?: string;
   meses: number;
   preco: number;
   desconto: number;
   recargasGratisMes: number;
+  custosDivididos50?: boolean;
   destaque?: string;
+  subtitulo?: string;
   beneficios: string[];
 }
 
@@ -60,6 +65,12 @@ export interface ModeloEletrico {
   premissaResumo: string;
   precoBase: number;
   disponivel: boolean;
+  statusDisponibilidade: 'lancamento_em_breve' | 'indisponivel_momento';
+  statusCurto: string;
+  statusBadge: string;
+  statusDetalhe: string;
+  ctaFilaLabel: string;
+  ctaFilaHref: string;
 }
 
 export const B03X_CONSUMO_KWH_KM = 0.155; // 15,5 kWh/100km na tomada (Leapmotor B03X 53 kWh + perdas recarga + AC urbano)
@@ -149,66 +160,82 @@ export const carrosCombustao: CarroCombustao[] = [
 export const planos: Plano[] = [
   {
     id: 1,
-    nome: 'Zero KM',
-    meses: 18,
+    slug: 'assinatura-36m',
+    tipo: 'assinatura',
+    nome: 'Assinatura 36m',
+    nomeCurtoMobile: '36m Seu',
+    meses: 36,
     preco: 1700,
     desconto: 0,
     recargasGratisMes: 0,
-    destaque: 'MAIS PREMIUM',
+    custosDivididos50: true,
+    destaque: 'CARRO SEU EM 36 MESES',
+    subtitulo: 'Custos 50/50 · Fica com o carro',
     beneficios: [
-      'Carro 0 km de fábrica',
-      'Fidelidade de 18 meses',
-      'Garantia de fábrica',
-      'Seguro e manutenção preventiva inclusos',
-      'Caução e franquia definidos em contrato',
+      'Ao final de 36 meses, o carro fica com você',
+      'Todos os custos divididos ao meio (50/50) até o fim',
+      'Seguro, IPVA, revisões e pneus rachados 50/50',
+      'Ideal para carro 0 km (B03X) ou AION UT',
+      'App Motorista + Zé Volt inclusos no contrato',
     ],
   },
   {
     id: 2,
+    slug: '3-meses',
+    tipo: 'aluguel',
     nome: '3 Meses',
     meses: 3,
     preco: 1500,
-    desconto: 11,
+    desconto: 0,
     recargasGratisMes: 0,
+    subtitulo: 'Aluguel tradicional',
     beneficios: [
       'Fidelidade de 3 meses',
-      'Carro revisado e segurado',
+      'Carro revisado e segurado (100% incluso)',
       'Manutenção preventiva inclusa',
       'Caução de garantia no contrato',
     ],
   },
   {
     id: 3,
+    slug: '6-meses',
+    tipo: 'aluguel',
     nome: '6 Meses',
     meses: 6,
     preco: 1400,
-    desconto: 17,
+    desconto: 7,
     recargasGratisMes: 1,
     destaque: 'RECOMENDADO',
+    subtitulo: 'Aluguel tradicional',
     beneficios: [
       'Fidelidade de 6 meses',
-      'Carro revisado e segurado',
+      'Carro revisado e segurado (100% incluso)',
       'Manutenção preventiva inclusa',
       'Bônus ref.: 1 recarga/mês (regras no contrato)',
     ],
   },
   {
     id: 4,
+    slug: '12-meses',
+    tipo: 'aluguel',
     nome: '12 Meses',
     meses: 12,
     preco: 1300,
-    desconto: 23,
+    desconto: 13,
     recargasGratisMes: 2,
     destaque: 'MENOR SEMANAL',
+    subtitulo: 'Aluguel tradicional',
     beneficios: [
       'Fidelidade de 12 meses',
-      'Carro revisado e segurado',
+      'Carro revisado e segurado (100% incluso)',
       'Manutenção preventiva inclusa',
       'Bônus ref.: 2 recargas/mês (regras no contrato)',
     ],
   },
 ];
 
+export const PLANO_ASSINATURA = planos[0];
+export const PRECO_BASE_ALUGUEL = 1500;
 export const MENOR_PRECO_SEMANAL = Math.min(...planos.map((p) => p.preco));
 export const DATA_REFERENCIA_PREMISSAS = 'Abr/2026';
 
@@ -229,7 +256,14 @@ export const modelos: ModeloEletrico[] = [
     valorReferencia: B03X_VALOR_REFERENCIA,
     premissaResumo: '15,5 kWh/100 km na tomada (estimativa; bateria LFP 53 kWh / até 382 km WLTP)',
     precoBase: MENOR_PRECO_SEMANAL,
-    disponivel: true,
+    disponivel: false,
+    statusDisponibilidade: 'lancamento_em_breve',
+    statusCurto: 'Lançamento em breve',
+    statusBadge: 'Lançamento em breve · Carro 0 km',
+    statusDetalhe:
+      'O Leapmotor B03X será lançado em breve e teremos este carro 0 km na frota RodaVolt. Entre na fila de espera para garantir prioridade na aprovação e retirada.',
+    ctaFilaLabel: 'Entrar na fila do B03X (0 km)',
+    ctaFilaHref: '/quero-alugar?fila=b03x',
   },
   {
     id: 'aion-ut',
@@ -246,7 +280,14 @@ export const modelos: ModeloEletrico[] = [
     valorReferencia: AION_UT_VALOR_REFERENCIA,
     premissaResumo: '16,5 kWh/100 km na tomada (estimativa; Inmetro 60 kWh / 310 km)',
     precoBase: MENOR_PRECO_SEMANAL,
-    disponivel: true,
+    disponivel: false,
+    statusDisponibilidade: 'indisponivel_momento',
+    statusCurto: 'Indisponível no momento',
+    statusBadge: 'Indisponível no momento · Fila aberta',
+    statusDetalhe:
+      'Nosso GAC AION UT Elite está locado no momento. Entre na fila de espera para ser avisado em primeira mão assim que ficar disponível.',
+    ctaFilaLabel: 'Entrar na fila do AION UT',
+    ctaFilaHref: '/quero-alugar?fila=aion-ut',
   },
 ];
 
@@ -329,14 +370,26 @@ export const calcularEconomia = (
   const aluguelCombustaoMensal = aluguelCombustaoBase + excedenteKmMensal;
   const totalAlugadoCombustao = aluguelCombustaoMensal + gastoCombustivel;
 
-  // === 3. ELÉTRICO RODAVOLT (100% desembolso real, já aplicando recargas grátis do plano) ===
+  // === 3. ELÉTRICO RODAVOLT (100% desembolso real, já aplicando recargas grátis do plano e regra 50/50 na Assinatura 36m) ===
   const modeloEletrico = opcoes.modeloEletrico ?? modelos[0];
   const custoKwhUsado = opcoes.custoKwhCustom ?? perfisRecarga[perfilRecarga].custoKwh;
   const aluguelMensal = planoSelecionado.preco * SEMANAS_POR_MES;
   const energiaBruta = kmMensal * modeloEletrico.consumoKwhKm * custoKwhUsado;
   const descontoRecargasGratis = planoSelecionado.recargasGratisMes * modeloEletrico.recargaPadraoKwh * custoKwhUsado;
   const gastoEletricidade = Math.max(0, energiaBruta - descontoRecargasGratis);
-  const totalAluguel = aluguelMensal + gastoEletricidade;
+
+  const ehAssinatura50 = Boolean(planoSelecionado.custosDivididos50);
+  const revisaoEletrico = ehAssinatura50 ? 280 * (kmMensal / 10000) * 0.5 : 0;
+  const pneusEletrico = ehAssinatura50 ? (kmMensal / 45000) * 4 * 520 * 0.5 : 0;
+  const manutencaoGeralEletrico = ehAssinatura50 ? kmMensal * 0.04 * 0.5 : 0;
+  const seguroEletrico = ehAssinatura50 ? seguroAppMensal(modeloEletrico.valorReferencia, 'Comfort') * 0.5 : 0;
+  const ipvaEletrico = ehAssinatura50
+    ? (ipvaPrMensal(modeloEletrico.valorReferencia) + LICENCIAMENTO_ANUAL_PR / 12) * 0.5
+    : 0;
+  const custosCompartilhadosEletrico =
+    revisaoEletrico + pneusEletrico + manutencaoGeralEletrico + seguroEletrico + ipvaEletrico;
+
+  const totalAluguel = aluguelMensal + gastoEletricidade + custosCompartilhadosEletrico;
 
   // Diferenças reais
   const economiaMensalVsProprio = totalCarroProprio - totalAluguel;
@@ -375,6 +428,13 @@ export const calcularEconomia = (
       descontoRecargasGratis,
       energia: gastoEletricidade,
       custoKwhUsado,
+      revisao: revisaoEletrico,
+      pneus: pneusEletrico,
+      manutencaoGeral: manutencaoGeralEletrico,
+      seguro: seguroEletrico,
+      ipva: ipvaEletrico,
+      custosCompartilhados: custosCompartilhadosEletrico,
+      ehAssinatura50,
       total: totalAluguel,
     },
     economiaMensal: economiaMensalVsProprio,

@@ -106,10 +106,10 @@ const Footer = () => {
         <div>
           <h4 className="text-[13px] font-bold text-white mb-4">Comece agora</h4>
           <p className="text-[13.5px] text-[#94A3B8] leading-relaxed">
-            Faça seu cadastro em poucos minutos e receba a análise da nossa equipe.
+            Entre na fila de espera do B03X (0 km em breve) ou AION UT e passe pela análise em poucos minutos.
           </p>
           <Link to="/quero-alugar" className="rv-btn-electric mt-4 inline-flex">
-            Quero alugar
+            Entrar na fila
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>

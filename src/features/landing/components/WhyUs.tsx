@@ -4,7 +4,7 @@ import ScrollReveal from './ScrollReveal';
 const items = [
   { icon: Zap, t: 'Frota 100% elétrica', d: 'Sem gasolina, sem barulho e com energia muito mais barata por km.' },
   { icon: CreditCard, t: 'Zero capital travado', d: 'Sem financiamento bancário e sem R$ 140 mil imobilizados no veículo.' },
-  { icon: Wrench, t: 'Manutenção inclusa', d: 'Revisões, pneus e desgaste natural cobertos pela nossa estrutura.' },
+  { icon: Wrench, t: 'Suporte e manutenção', d: 'Revisões e seguro 100% inclusos no aluguel tradicional ou divididos 50/50 na Assinatura 36 meses.' },
   { icon: Star, t: 'Experiência premium', d: 'Suporte próximo e transparente do cadastro à devolução.' },
 ];
 

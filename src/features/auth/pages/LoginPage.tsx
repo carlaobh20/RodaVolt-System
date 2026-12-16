@@ -90,7 +90,7 @@ export function LoginPage() {
             alt="RodaVolt"
             width={1151}
             height={353}
-            className="self-start h-8 w-auto object-contain sm:h-10 lg:h-11"
+            className="hidden lg:block self-start h-11 w-auto object-contain"
           />
 
           <div className="hidden max-w-md lg:block">

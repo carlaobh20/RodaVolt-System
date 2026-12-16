@@ -50,7 +50,8 @@ function paraBooleano(v: string | undefined): boolean | undefined {
 // (ver comentário da migration 0053 sobre por que não existe policy de INSERT direta).
 export async function criarLeadPublico(dados: DadosLeadPublico): Promise<{ motoristaId: string; empresaId: string }> {
   const observacoes = [
-    dados.veiculoInteresse ? `Veículo de interesse: ${dados.veiculoInteresse}` : null,
+    dados.veiculoInteresse ? `Fila de espera / Veículo: ${dados.veiculoInteresse}` : null,
+    dados.planoInteresse ? `Plano de interesse: ${dados.planoInteresse}` : null,
     dados.observacoes || null,
   ]
     .filter(Boolean)

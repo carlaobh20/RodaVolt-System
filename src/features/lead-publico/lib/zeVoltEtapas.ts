@@ -12,10 +12,10 @@ export type ZeVoltEtapaGuia = {
 
 export const ZE_VOLT_ETAPAS: Record<number, ZeVoltEtapaGuia> = {
   1: {
-    badge: 'Passo 1 de 9 · Apresentação',
-    titulo: 'Fala! Eu sou o Zé Volt ⚡ Vamos começar seu cadastro',
-    fala: 'Vou te acompanhar em cada etapa aqui. Começa preenchendo seus dados pessoais e seu endereço certinho — leva poucos minutos e nada é enviado sem você revisar no final.',
-    dica: 'Confere bem o seu WhatsApp e e-mail: é por eles que a equipe RodaVolt chama você assim que a análise for aprovada.',
+    badge: 'Passo 1 de 9 · Fila de espera e apresentação',
+    titulo: 'Fala! Eu sou o Zé Volt ⚡ Garanta sua vaga na fila de espera',
+    fala: 'O Leapmotor B03X (0 km) chega em breve na nossa frota e o GAC AION UT Elite está indisponível no momento. Escolhe sua fila e se prefere aluguel tradicional ou a Assinatura 36 meses (R$ 1.700/sem, custos 50/50, carro seu no final) e preenche seus dados básicos.',
+    dica: 'Confere bem o seu WhatsApp e e-mail: é por eles que a equipe RodaVolt chama você com prioridade assim que liberar o carro.',
     pose: 'aceno',
   },
   2: {
@@ -48,9 +48,9 @@ export const ZE_VOLT_ETAPAS: Record<number, ZeVoltEtapaGuia> = {
   },
   6: {
     badge: 'Passo 6 de 9 · Perfil operacional',
-    titulo: 'Escolha seu ritmo e o carro que você prefere',
-    fala: 'Diz quando quer começar, sua disponibilidade de horários e qual modelo chamou mais atenção: Leapmotor B03X ou GAC AION UT Elite.',
-    dica: 'Se quiser pegar o carro o quanto antes, pode escolher "Tanto faz — quero o disponível primeiro".',
+    titulo: 'Me conta seu ritmo de trabalho e disponibilidade',
+    fala: 'Diz quando pretende começar, seus horários disponíveis e o melhor período para nossa equipe falar com você sobre a fila escolhida e o plano (aluguel ou Assinatura 36 meses).',
+    dica: 'Se tiver alguma dúvida específica sobre o B03X 0 km, AION UT ou a divisão 50/50 da Assinatura 36m, pode escrever nas observações abaixo.',
     pose: 'aceno',
   },
   7: {

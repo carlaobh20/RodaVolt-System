@@ -3,9 +3,9 @@ import ScrollReveal from './ScrollReveal';
 const phases = [
   {
     n: '1',
-    t: 'Inscrição online',
-    d: 'Você preenche seus dados, escolhe o plano e envia os documentos básicos em poucos minutos, sem deslocamento.',
-    meta: 'Dados pessoais · Escolha do plano',
+    t: 'Entrada na fila online',
+    d: 'Você escolhe a fila (B03X 0 km ou AION UT), indica aluguel ou Assinatura 36m e envia seus documentos guiado pelo Zé Volt.',
+    meta: 'Fila prioritária · Escolha do plano',
   },
   {
     n: '2',
@@ -28,8 +28,8 @@ const phases = [
   {
     n: '5',
     t: 'Rodando com suporte',
-    d: 'Você foca em faturar no aplicativo enquanto manutenção, revisões, seguro e assistência 24h ficam por nossa conta.',
-    meta: 'Assistência 24h · Manutenção inclusa',
+    d: 'Você foca em faturar nos apps com assistência e gestão transparente: 100% inclusa no aluguel tradicional ou dividida 50/50 na Assinatura 36 meses.',
+    meta: 'Assistência 24h · Regras claras',
   },
 ];
 

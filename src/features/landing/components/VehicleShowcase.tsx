@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Gauge,
   Zap,
@@ -9,10 +10,12 @@ import {
   Maximize2,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Sparkles,
   type LucideIcon,
 } from 'lucide-react';
 import { Dialog } from '@/shared/components/ui/dialog';
-import { MENOR_PRECO_SEMANAL } from '../lib/carData';
+import { MENOR_PRECO_SEMANAL, PLANO_ASSINATURA, modelos } from '../lib/carData';
 import b03xFrente from '../assets/b03x-hero.jpg';
 import b03xTraseira from '../assets/b03x/traseira.jpg';
 import b03xPainel from '../assets/b03x/painel.jpg';
@@ -143,6 +146,7 @@ const VehicleShowcase = () => {
   const [galleryOpen, setGalleryOpen] = useState(false);
 
   const vehicle = fleetVehicles[vehicleIndex];
+  const statusModelo = modelos.find((m) => m.id === vehicle.id) ?? modelos[0];
   const photo = vehicle.photos[selected] ?? vehicle.photos[0];
 
   const handleSelectVehicle = (index: number) => {
@@ -172,11 +176,14 @@ const VehicleShowcase = () => {
       <div className="pc-shell">
         <ScrollReveal>
           <div className="pc-vehicle-heading">
-            <h2>Nossa frota elétrica.</h2>
+            <h2>Nossa frota elétrica e fila de espera.</h2>
             <p className="hidden sm:block">
-              Escolha entre o Leapmotor B03X e o GAC AION UT Elite para explorar fotos, espaço interno e ficha técnica.
+              O Leapmotor B03X será lançado em breve e fará parte da nossa frota 0 km. O GAC AION UT Elite está
+              indisponível no momento. Escolha o modelo abaixo e garanta sua posição na fila de espera.
             </p>
-            <p className="sm:hidden">Toque para alternar entre os 2 modelos disponíveis.</p>
+            <p className="sm:hidden">
+              B03X chega em breve (0 km) e AION UT está indisponível no momento — entre na fila de espera.
+            </p>
           </div>
         </ScrollReveal>
 
@@ -189,6 +196,8 @@ const VehicleShowcase = () => {
           >
             {fleetVehicles.map((item, idx) => {
               const active = idx === vehicleIndex;
+              const info = modelos.find((m) => m.id === item.id);
+              const ehEmBreve = info?.statusDisponibilidade === 'lancamento_em_breve';
               return (
                 <button
                   key={item.id}
@@ -213,7 +222,16 @@ const VehicleShowcase = () => {
                   <div className="min-w-0 flex-1">
                     <div className="hidden sm:flex items-center gap-2 flex-wrap">
                       <span
-                        className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                        className={`text-[10.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                          ehEmBreve
+                            ? 'bg-cyan-400/15 text-cyan-200 border-cyan-300/40'
+                            : 'bg-amber-400/15 text-amber-200 border-amber-300/40'
+                        }`}
+                      >
+                        {info?.statusCurto ?? item.badge}
+                      </span>
+                      <span
+                        className={`text-[10.5px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${
                           active
                             ? 'bg-[#2389FF]/25 text-[#7DD3FC] border border-[#38BDF8]/40'
                             : 'bg-white/5 text-[#94A3B8] border border-white/10'
@@ -230,11 +248,11 @@ const VehicleShowcase = () => {
                       {item.nome}
                     </p>
                     <p
-                      className={`text-[11px] sm:text-[12.5px] mt-0.5 truncate ${
-                        active ? 'text-[#E0F2FE] sm:text-[#94A3B8]' : 'text-[#64748B] sm:text-[#94A3B8]'
+                      className={`text-[10.5px] sm:text-[12.5px] mt-0.5 truncate ${
+                        active ? 'text-[#E0F2FE] sm:text-[#94A3B8]' : 'text-[#94A3B8] sm:text-[#94A3B8]'
                       }`}
                     >
-                      <span className="sm:hidden">{item.badge}</span>
+                      <span className="sm:hidden">{info?.statusCurto ?? item.badge}</span>
                       <span className="hidden sm:inline">{item.resumoCurto}</span>
                     </p>
                   </div>
@@ -298,21 +316,50 @@ const VehicleShowcase = () => {
 
           <ScrollReveal delayMs={100}>
             <div className="pc-vehicle-overview">
+              <div
+                className={`mb-3 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11.5px] font-bold uppercase tracking-wide ${
+                  statusModelo.statusDisponibilidade === 'lancamento_em_breve'
+                    ? 'border-cyan-300/40 bg-cyan-400/15 text-cyan-200'
+                    : 'border-amber-300/40 bg-amber-400/15 text-amber-200'
+                }`}
+              >
+                {statusModelo.statusDisponibilidade === 'lancamento_em_breve' ? (
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                {statusModelo.statusBadge}
+              </div>
+
               <h3>{vehicle.nome}</h3>
               <p className="pc-vehicle-meta">{vehicle.meta}</p>
-              <p className="pc-vehicle-description hidden sm:block">{vehicle.descricao}</p>
-              <div className="pc-vehicle-price mt-4 sm:mt-0">
-                <span>Planos de ref. a partir de</span>
+
+              <div
+                className={`mt-3 rounded-xl border p-3.5 text-[13px] leading-relaxed ${
+                  statusModelo.statusDisponibilidade === 'lancamento_em_breve'
+                    ? 'border-[#38BDF8]/30 bg-[#0A1E3D]/70 text-[#DBEAFE]'
+                    : 'border-amber-400/30 bg-amber-500/10 text-amber-100'
+                }`}
+              >
+                {statusModelo.statusDetalhe}
+              </div>
+
+              <p className="pc-vehicle-description hidden sm:block mt-3">{vehicle.descricao}</p>
+              <div className="pc-vehicle-price mt-4 sm:mt-4">
+                <span>Aluguel a partir de</span>
                 <strong>
                   R$ {MENOR_PRECO_SEMANAL.toLocaleString('pt-BR')}
                   <small>/semana</small>
                 </strong>
+                <span className="mt-1 block text-[12px] font-semibold text-[#34D399]">
+                  ou Assinatura 36m por R$ {PLANO_ASSINATURA.preco.toLocaleString('pt-BR')}/sem (carro seu)
+                </span>
               </div>
-              <a href="#planos" className="pc-primary-link">
-                Conhecer os planos <ArrowRight size={17} />
-              </a>
-              <a href="#comparador" className="pc-vehicle-secondary hidden sm:flex">
-                Simular meus custos <ArrowRight size={15} />
+              <Link to={statusModelo.ctaFilaHref} className="pc-primary-link">
+                {statusModelo.ctaFilaLabel} <ArrowRight size={17} />
+              </Link>
+              <a href="#planos" className="pc-vehicle-secondary">
+                Ver planos e Assinatura 36 meses <ArrowRight size={15} />
               </a>
             </div>
           </ScrollReveal>
