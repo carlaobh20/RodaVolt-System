@@ -39,6 +39,16 @@ export type PremissasAluguelVsAssinatura = {
   inadimplenciaTradicionalPct: number;
   valorResidualVendaPct: number;
   custoVendaPct: number;
+  /** Quando true, simula troca periódica do veículo (ex.: a cada 6m ou 12m) preservando o valor do bem. */
+  giroFrotaTradicionalAtivo: boolean;
+  /** Intervalo entre trocas de veículo no Giro de Frota (meses, ex.: 6 ou 12). */
+  giroFrotaIntervaloMeses: number;
+  /** Perda (ou ganho negativo) percentual sobre o preço do carro em cada troca (0 = vende pelo mesmo preço). */
+  giroFrotaPerdaPorTrocaPct: number;
+  /** Custo fixo por troca (documentação, transferência, emplacamento, laudo, preparo). */
+  giroFrotaCustoTrocaReais: number;
+  /** Dias parados sem receita de aluguel a cada troca de veículo. */
+  giroFrotaDiasParadosPorTroca: number;
 
   // Cenário 2: Plano Assinatura / Fica com o Carro (Rent-to-Own)
   aluguelSemanalAssinatura: number;
@@ -111,6 +121,10 @@ export type ResultadoModeloComparativo = {
   custoTotalMotoristaMensal: number;
   custoTotalMotoristaSemanalSemEnergia: number;
   sobraMensalMotorista: number;
+  giroAtivo: boolean;
+  numeroGiros: number;
+  custoTotalGiros: number;
+  sobraOperacionalMesNormal: number;
 };
 
 export type MetaPrecoAssinatura = {
@@ -198,6 +212,11 @@ export const PREMISSAS_PADRAO_B03X_ASSINATURA_36M: PremissasAluguelVsAssinatura 
   inadimplenciaTradicionalPct: 4,
   valorResidualVendaPct: 50,
   custoVendaPct: 3,
+  giroFrotaTradicionalAtivo: false,
+  giroFrotaIntervaloMeses: 6,
+  giroFrotaPerdaPorTrocaPct: 0,
+  giroFrotaCustoTrocaReais: 0,
+  giroFrotaDiasParadosPorTroca: 0,
 
   aluguelSemanalAssinatura: 1700,
   efetividadeAssinaturaPct: 97,
@@ -299,6 +318,38 @@ export const PRESETS_ALUGUEL_VS_ASSINATURA: PresetAluguelVsAssinatura[] = [
       prazoFinanciamentoMeses: 48,
       valorResidualVendaPct: 40,
       horizonteMeses: 48,
+    },
+  },
+  {
+    id: 'giro-6m-125k',
+    nome: 'Giro 6m · R$ 125k (0% deprec.)',
+    subtitulo: 'Compra R$ 125k e troca a cada 6m pelo mesmo preço',
+    premissas: {
+      ...PREMISSAS_PADRAO_B03X_ASSINATURA_36M,
+      precoVeiculo: 125000,
+      valorEntrada: 125000,
+      ipvaAnual: 1250,
+      giroFrotaTradicionalAtivo: true,
+      giroFrotaIntervaloMeses: 6,
+      giroFrotaPerdaPorTrocaPct: 0,
+      giroFrotaCustoTrocaReais: 0,
+      giroFrotaDiasParadosPorTroca: 0,
+    },
+  },
+  {
+    id: 'giro-12m-realista',
+    nome: 'Giro 12m Realista (R$ 125k)',
+    subtitulo: 'Troca anual (sem ICMS 64/06) · R$ 1,5k + 7d/giro',
+    premissas: {
+      ...PREMISSAS_PADRAO_B03X_ASSINATURA_36M,
+      precoVeiculo: 125000,
+      valorEntrada: 125000,
+      ipvaAnual: 1250,
+      giroFrotaTradicionalAtivo: true,
+      giroFrotaIntervaloMeses: 12,
+      giroFrotaPerdaPorTrocaPct: 0,
+      giroFrotaCustoTrocaReais: 1500,
+      giroFrotaDiasParadosPorTroca: 7,
     },
   },
 ];
@@ -510,14 +561,45 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
     const recEfetiva = recBruta * ocup * (1 - inad);
     const impMes = recEfetiva * taxaImposto;
 
-    const fluxosMensais = parcelasNoHorizonte.map((parc) => recEfetiva - custoDiretoTotalCarroMensal - contador - impMes - parc);
+    const fluxosBase = parcelasNoHorizonte.map((parc) => recEfetiva - custoDiretoTotalCarroMensal - contador - impMes - parc);
+    const sobraOperacionalMesNormal = fluxosBase.reduce((a, b) => a + b, 0) / horizonte;
+    const fluxosMensais = [...fluxosBase];
+
+    const giroAtivo = Boolean(p.giroFrotaTradicionalAtivo);
+    let numeroGiros = 0;
+    let custoTotalGiros = 0;
+    let valorFinalLiquidoAtivo = 0;
+
+    if (giroAtivo) {
+      const intervalo = Math.max(1, Math.round(clamp(p.giroFrotaIntervaloMeses || 6, 1, horizonte)));
+      const perdaPorTrocaReais = preco * (clamp(p.giroFrotaPerdaPorTrocaPct ?? 0, -10, 30) / 100);
+      const custoTroca = Math.max(0, p.giroFrotaCustoTrocaReais || 0);
+      const diasParados = clamp(p.giroFrotaDiasParadosPorTroca || 0, 0, 30);
+      const perdaVacancia = recEfetiva * (1 - taxaImposto) * (diasParados / 30);
+
+      for (let m = 1; m <= horizonte; m++) {
+        if (m < horizonte && m % intervalo === 0) {
+          const atritoTroca = custoTroca + perdaPorTrocaReais + perdaVacancia;
+          fluxosMensais[m - 1] -= atritoTroca;
+          custoTotalGiros += Math.max(0, atritoTroca);
+        }
+      }
+
+      const mesesUltimoCiclo = horizonte % intervalo === 0 ? intervalo : horizonte % intervalo;
+      const perdaSaida = perdaPorTrocaReais * (mesesUltimoCiclo / intervalo);
+      const valorSaidaBruto = Math.max(0, preco - perdaSaida - custoTroca);
+      custoTotalGiros += Math.max(0, perdaSaida + custoTroca);
+      valorFinalLiquidoAtivo = valorSaidaBruto - saldoDevedorNoFim;
+      numeroGiros = Math.max(1, Math.ceil(horizonte / intervalo));
+    } else {
+      const valorResidualBruto = preco * (clamp(p.valorResidualVendaPct || 0, 0, 100) / 100);
+      const custosVenda = valorResidualBruto * (clamp(p.custoVendaPct || 0, 0, 30) / 100);
+      valorFinalLiquidoAtivo = valorResidualBruto - custosVenda - saldoDevedorNoFim;
+    }
+
     const caixaAcumuladoOperacional = fluxosMensais.reduce((a, b) => a + b, 0);
     const caixaMensalMes1 = fluxosMensais[0] ?? 0;
     const caixaMensalMedio = caixaAcumuladoOperacional / horizonte;
-
-    const valorResidualBruto = preco * (clamp(p.valorResidualVendaPct || 0, 0, 100) / 100);
-    const custosVenda = valorResidualBruto * (clamp(p.custoVendaPct || 0, 0, 30) / 100);
-    const valorFinalLiquidoAtivo = valorResidualBruto - custosVenda - saldoDevedorNoFim;
 
     const cfs = [-capitalDoBolso, ...fluxosMensais];
     cfs[cfs.length - 1] += valorFinalLiquidoAtivo;
@@ -594,6 +676,10 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
       custoTotalMotoristaMensal,
       custoTotalMotoristaSemanalSemEnergia: Math.max(0, semanal),
       sobraMensalMotorista,
+      giroAtivo,
+      numeroGiros,
+      custoTotalGiros,
+      sobraOperacionalMesNormal,
     };
   }
 
@@ -696,6 +782,10 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
       custoTotalMotoristaMensal,
       custoTotalMotoristaSemanalSemEnergia: custoSemEnergiaMes / SEMANAS_POR_MES,
       sobraMensalMotorista,
+      giroAtivo: false,
+      numeroGiros: 0,
+      custoTotalGiros: 0,
+      sobraOperacionalMesNormal: caixaMensalMedio,
     };
   }
 
@@ -802,6 +892,15 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
   const adesao = Math.max(0, p.taxaAdesaoEntradaMotorista || 0);
   const opcaoFinal = Math.max(0, p.valorOpcaoCompraFinal || 0);
 
+  const giroAtivoTrad = Boolean(p.giroFrotaTradicionalAtivo);
+  const intervaloGiro = Math.max(1, Math.round(clamp(p.giroFrotaIntervaloMeses || 6, 1, horizonte)));
+  const perdaPorTrocaGiro = preco * (clamp(p.giroFrotaPerdaPorTrocaPct ?? 0, -10, 30) / 100);
+  const custoTrocaGiro = Math.max(0, p.giroFrotaCustoTrocaReais || 0);
+  const diasParadosGiro = clamp(p.giroFrotaDiasParadosPorTroca || 0, 0, 30);
+  const perdaVacanciaGiroTrad = recEfetTrad * (1 - taxaImposto) * (diasParadosGiro / 30);
+  const mesesUltimoCicloGiro = horizonte % intervaloGiro === 0 ? intervaloGiro : horizonte % intervaloGiro;
+  const valorSaidaBrutoGiro = Math.max(0, preco - perdaPorTrocaGiro * (mesesUltimoCicloGiro / intervaloGiro) - custoTrocaGiro);
+
   let caixaTradCdi = 0;
   let caixaAssCdi = adesao; // adesão entra no mês 0 no caixa da operação
   let patrimonioCdiMes = capitalBase;
@@ -812,22 +911,34 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
     if (mes > 0) {
       const rMes = curvaCdi.taxasMensais[mes - 1] ?? 0;
       const parc = parcelasNoHorizonte[mes - 1];
-      const fxTrad = recEfetTrad - custoDiretoTotalCarroMensal - contador - impTrad - parc;
+      let fxTrad = recEfetTrad - custoDiretoTotalCarroMensal - contador - impTrad - parc;
+      if (giroAtivoTrad && mes < horizonte && mes % intervaloGiro === 0) {
+        fxTrad -= custoTrocaGiro + perdaPorTrocaGiro + perdaVacanciaGiroTrad;
+      }
       const fxAss = recEfetAss - custoDonoAss - contador - impAss - parc;
       caixaTradCdi = caixaTradCdi * (1 + rMes) + fxTrad;
       caixaAssCdi = caixaAssCdi * (1 + rMes) + fxAss;
       patrimonioCdiMes = patrimonioCdiMes * (1 + rMes);
     }
 
-    // Interpolação linear suave do valor de revenda do carro no Aluguel Tradicional
-    const valorCarroTradMes = preco - ((preco - valorResidualFinalLiq) * mes) / horizonte;
+    // Interpolação linear suave do valor de revenda padrão do carro (usada na Assinatura e no Aluguel sem giro)
+    const valorCarroDepreciadoMes = preco - ((preco - valorResidualFinalLiq) * mes) / horizonte;
+    let valorCarroTradMes = valorCarroDepreciadoMes;
+    if (giroAtivoTrad) {
+      if (mes === horizonte) {
+        valorCarroTradMes = valorSaidaBrutoGiro;
+      } else {
+        const mesNoCiclo = mes % intervaloGiro;
+        valorCarroTradMes = Math.max(0, preco - perdaPorTrocaGiro * (mesNoCiclo / intervaloGiro));
+      }
+    }
     const patrimonioTradicional = caixaTradCdi + (valorCarroTradMes - saldoDev);
 
     // Na assinatura, a entrega do carro zera o ativo no mês final (em troca da opção de compra)
     const patrimonioAssinatura =
       mes === horizonte
         ? caixaAssCdi + opcaoFinal - saldoDev
-        : caixaAssCdi + Math.max(0, valorCarroTradMes * (1 - mes / horizonte)) - saldoDev;
+        : caixaAssCdi + Math.max(0, valorCarroDepreciadoMes * (1 - mes / horizonte)) - saldoDev;
 
     serieMensal.push({
       mes,
@@ -852,11 +963,30 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
     resumo = `Supera o CDI em +${(tirAss - tirCdi).toFixed(1).replace('.', ',')} p.p./ano e gera caixa mensal líquido de R$ ${assinatura.caixaMensalMedio.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}/mês com o racha de ${p.rachaDespesasMotoristaPct}% das despesas.`;
   } else if (tirTrad > tirAss && tirTrad > tirCdi) {
     vencedor = 'tradicional';
-    titulo = `Aluguel Tradicional vence com TIR de ${tirTrad.toFixed(1).replace('.', ',')}% a.a.`;
-    resumo = `Manter o veículo na frota (valor residual estimado de R$ ${(preco * (p.valorResidualVendaPct / 100)).toLocaleString('pt-BR', { maximumFractionDigits: 0 })} no mês ${horizonte}) supera o plano de assinatura (${tirAss > -900 ? `${tirAss.toFixed(1).replace('.', ',')}% a.a.` : 'negativo'}) e bate o CDI.`;
+    titulo = giroAtivoTrad
+      ? `Aluguel com Giro (${intervaloGiro}m) vence com TIR de ${tirTrad.toFixed(1).replace('.', ',')}% a.a.`
+      : `Aluguel Tradicional vence com TIR de ${tirTrad.toFixed(1).replace('.', ',')}% a.a.`;
+    resumo = giroAtivoTrad
+      ? `Trocar o veículo a cada ${intervaloGiro} meses mantendo o capital preservado (R$ ${Math.max(0, valorSaidaBrutoGiro).toLocaleString('pt-BR', { maximumFractionDigits: 0 })} no mês ${horizonte}) supera o plano de assinatura (${tirAss > -900 ? `${tirAss.toFixed(1).replace('.', ',')}% a.a.` : 'negativo'}) e bate o CDI com folga.`
+      : `Manter o veículo na frota (valor residual estimado de R$ ${(preco * (p.valorResidualVendaPct / 100)).toLocaleString('pt-BR', { maximumFractionDigits: 0 })} no mês ${horizonte}) supera o plano de assinatura (${tirAss > -900 ? `${tirAss.toFixed(1).replace('.', ',')}% a.a.` : 'negativo'}) e bate o CDI.`;
   }
 
   const alertas: string[] = [];
+  if (giroAtivoTrad && intervaloGiro < 12) {
+    alertas.push(
+      `Giro abaixo de 12 meses (${intervaloGiro}m): atenção ao Convênio ICMS 64/2006 (Venda Direta 0 km CNPJ exige manter o carro por 12 meses para não recolher diferencial de ICMS) e ao risco de a Receita enquadrar vendas frequentes (< 12m) como revenda de mercadoria em vez de ativo imobilizado. Para girar a cada ${intervaloGiro}m sem risco de ICMS 64/06, opere com seminovos de oportunidade (abaixo da FIPE) e valide o CNAE/tributação com seu contador.`
+    );
+  }
+  if (giroAtivoTrad && custoTrocaGiro === 0 && diasParadosGiro === 0 && (p.giroFrotaPerdaPorTrocaPct ?? 0) <= 0) {
+    alertas.push(
+      `Giro de Frota em cenário ideal (0% perda, R$ 0 custo e 0 dias parados): excelente para ver o teto teórico do modelo. Teste também o botão "Realista" (ex.: R$ 1.500/troca + 7 dias parados) para validar sua margem real de segurança.`
+    );
+  }
+  if (giroAtivoTrad && p.formaAquisicao === 'financiado') {
+    alertas.push(
+      `Giro de Frota com financiamento: trocar o carro a cada ${intervaloGiro} meses exige quitar ou transferir a alienação fiduciária no banco a cada troca (IOF/tarifa de quitação). O giro sem desvalorização flui muito melhor comprando à vista.`
+    );
+  }
   if (saldoDevedorNoFim > 100) {
     alertas.push(
       `Atenção ao banco: no mês ${horizonte} ainda haverá R$ ${saldoDevedorNoFim.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} de saldo devedor no financiamento. Para transferir o carro ao motorista na Assinatura, esse saldo precisa ser quitado antes — considere alinhar o prazo da assinatura (${horizonte}m) ao prazo do financiamento (${prazoFin}m).`
