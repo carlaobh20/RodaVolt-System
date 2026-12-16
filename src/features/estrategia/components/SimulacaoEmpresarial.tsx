@@ -23,25 +23,61 @@ import {
   PRESET_AION_QUITADO_PR,
   PRESET_B03X_FINANCIADO_PR,
   PRESET_LOCADORA_PR_2026,
+  PRESET_MISTO_1AV_2FIN_PR,
+  PRESET_MISTO_2AV_2FIN_PR,
   resumirAmortizacaoExtra,
+  type ModoCompraFutura,
   type OpcoesAvancadasSimulacao,
 } from '../intelligence/simulacaoEmpresarial';
 import type { CenarioSimulacaoInput } from '../types';
 
 const OPCOES_STORAGE_KEY = 'rv_estrategia_opcoes_v1';
 
+const OPCOES_PADRAO: OpcoesAvancadasSimulacao = {
+  regimeTributario: 'faturamento',
+  custoAtivacaoPorVeiculo: 3000,
+  compraInicialMistaAtiva: false,
+  veiculosIniciaisAvista: 1,
+  veiculosIniciaisFinanciados: 2,
+  formaCompraFutura: 'mesmo_inicial',
+  usarGatilhoCaixaNovaCompra: false,
+  gatilhoCaixaNovaCompra: 150000,
+};
+
 function lerOpcoesLocais(): OpcoesAvancadasSimulacao {
-  if (typeof window === 'undefined') return { regimeTributario: 'faturamento', custoAtivacaoPorVeiculo: 3000 };
+  if (typeof window === 'undefined') return OPCOES_PADRAO;
   try {
     const raw = window.localStorage.getItem(OPCOES_STORAGE_KEY);
-    if (!raw) return { regimeTributario: 'faturamento', custoAtivacaoPorVeiculo: 3000 };
+    if (!raw) return OPCOES_PADRAO;
     const parsed = JSON.parse(raw) as Partial<OpcoesAvancadasSimulacao>;
+    const formaCompraFutura: ModoCompraFutura =
+      parsed.formaCompraFutura === 'financiado' || parsed.formaCompraFutura === 'avista'
+        ? parsed.formaCompraFutura
+        : 'mesmo_inicial';
     return {
       regimeTributario: parsed.regimeTributario === 'lucro_real' ? 'lucro_real' : 'faturamento',
-      custoAtivacaoPorVeiculo: typeof parsed.custoAtivacaoPorVeiculo === 'number' && parsed.custoAtivacaoPorVeiculo >= 0 ? parsed.custoAtivacaoPorVeiculo : 3000,
+      custoAtivacaoPorVeiculo:
+        typeof parsed.custoAtivacaoPorVeiculo === 'number' && parsed.custoAtivacaoPorVeiculo >= 0
+          ? parsed.custoAtivacaoPorVeiculo
+          : 3000,
+      compraInicialMistaAtiva: Boolean(parsed.compraInicialMistaAtiva),
+      veiculosIniciaisAvista:
+        typeof parsed.veiculosIniciaisAvista === 'number' && parsed.veiculosIniciaisAvista >= 0
+          ? Math.round(parsed.veiculosIniciaisAvista)
+          : 1,
+      veiculosIniciaisFinanciados:
+        typeof parsed.veiculosIniciaisFinanciados === 'number' && parsed.veiculosIniciaisFinanciados >= 0
+          ? Math.round(parsed.veiculosIniciaisFinanciados)
+          : 2,
+      formaCompraFutura,
+      usarGatilhoCaixaNovaCompra: Boolean(parsed.usarGatilhoCaixaNovaCompra),
+      gatilhoCaixaNovaCompra:
+        typeof parsed.gatilhoCaixaNovaCompra === 'number' && parsed.gatilhoCaixaNovaCompra >= 0
+          ? parsed.gatilhoCaixaNovaCompra
+          : 150000,
     };
   } catch {
-    return { regimeTributario: 'faturamento', custoAtivacaoPorVeiculo: 3000 };
+    return OPCOES_PADRAO;
   }
 }
 
@@ -161,17 +197,63 @@ export function SimulacaoEmpresarial() {
 
   function aplicarPresetPr2026() {
     setInput((prev) => ({ ...prev, ...PRESET_LOCADORA_PR_2026 }));
-    atualizarOpcoesAvancadas({ regimeTributario: 'faturamento', custoAtivacaoPorVeiculo: 3000 });
+    atualizarOpcoesAvancadas({
+      regimeTributario: 'faturamento',
+      custoAtivacaoPorVeiculo: 3000,
+      compraInicialMistaAtiva: false,
+      formaCompraFutura: 'mesmo_inicial',
+      usarGatilhoCaixaNovaCompra: false,
+    });
   }
 
   function aplicarPresetAionQuitado() {
     setInput((prev) => ({ ...prev, ...PRESET_AION_QUITADO_PR }));
-    atualizarOpcoesAvancadas({ regimeTributario: 'faturamento', custoAtivacaoPorVeiculo: 2500 });
+    atualizarOpcoesAvancadas({
+      regimeTributario: 'faturamento',
+      custoAtivacaoPorVeiculo: 2500,
+      compraInicialMistaAtiva: false,
+      formaCompraFutura: 'mesmo_inicial',
+      usarGatilhoCaixaNovaCompra: false,
+    });
   }
 
   function aplicarPresetB03xFinanciado() {
     setInput((prev) => ({ ...prev, ...PRESET_B03X_FINANCIADO_PR }));
-    atualizarOpcoesAvancadas({ regimeTributario: 'faturamento', custoAtivacaoPorVeiculo: 3000 });
+    atualizarOpcoesAvancadas({
+      regimeTributario: 'faturamento',
+      custoAtivacaoPorVeiculo: 3000,
+      compraInicialMistaAtiva: false,
+      formaCompraFutura: 'mesmo_inicial',
+      usarGatilhoCaixaNovaCompra: false,
+    });
+  }
+
+  function aplicarPresetMisto1Av2Fin() {
+    setInput((prev) => ({ ...prev, ...PRESET_MISTO_1AV_2FIN_PR }));
+    atualizarOpcoesAvancadas({
+      regimeTributario: 'faturamento',
+      custoAtivacaoPorVeiculo: 3000,
+      compraInicialMistaAtiva: true,
+      veiculosIniciaisAvista: 1,
+      veiculosIniciaisFinanciados: 2,
+      formaCompraFutura: 'financiado',
+      usarGatilhoCaixaNovaCompra: true,
+      gatilhoCaixaNovaCompra: 150000,
+    });
+  }
+
+  function aplicarPresetMisto2Av2Fin() {
+    setInput((prev) => ({ ...prev, ...PRESET_MISTO_2AV_2FIN_PR }));
+    atualizarOpcoesAvancadas({
+      regimeTributario: 'faturamento',
+      custoAtivacaoPorVeiculo: 3000,
+      compraInicialMistaAtiva: true,
+      veiculosIniciaisAvista: 2,
+      veiculosIniciaisFinanciados: 2,
+      formaCompraFutura: 'financiado',
+      usarGatilhoCaixaNovaCompra: true,
+      gatilhoCaixaNovaCompra: 150000,
+    });
   }
 
   if (!inicializado || carregandoCenarios) {
@@ -219,6 +301,8 @@ export function SimulacaoEmpresarial() {
         onAplicarPresetPr2026={aplicarPresetPr2026}
         onAplicarPresetAionQuitado={aplicarPresetAionQuitado}
         onAplicarPresetB03xFinanciado={aplicarPresetB03xFinanciado}
+        onAplicarPresetMisto1Av2Fin={aplicarPresetMisto1Av2Fin}
+        onAplicarPresetMisto2Av2Fin={aplicarPresetMisto2Av2Fin}
         resumoAmortizacao={resultado ? resumirAmortizacaoExtra(resultado.meses, input) : undefined}
         comparacaoAmortizar={calcularComparacaoAmortizarVsComprar(input, opcoesAvancadas)}
         veiculosDisponiveisAgora={calcularVeiculosDisponiveisAgora(input, opcoesAvancadas)}
@@ -236,7 +320,15 @@ export function SimulacaoEmpresarial() {
           {resultado && <FluxoDeCaixaChart meses={resultado.meses} />}
           {resultado && <SaldoDevedorPatrimonioChart meses={resultado.meses} />}
         </div>
-        {resultado && <EvolucaoDoCaixaChart meses={resultado.meses} reservaMinima={input.reserva_de_seguranca} />}
+        {resultado && (
+          <EvolucaoDoCaixaChart
+            meses={resultado.meses}
+            reservaMinima={input.reserva_de_seguranca}
+            gatilhoNovaCompra={
+              opcoesAvancadas.usarGatilhoCaixaNovaCompra ? (opcoesAvancadas.gatilhoCaixaNovaCompra ?? 0) : 0
+            }
+          />
+        )}
         {resultado && <EvolucaoPatrimonioCard meses={resultado.meses} />}
         {momentoDeCompra && <MomentoIdealDeCompraCard comparacao={momentoDeCompra} />}
         {resultado && <LinhaDoTempo meses={resultado.meses} />}

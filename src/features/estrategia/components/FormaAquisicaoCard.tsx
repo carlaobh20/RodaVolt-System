@@ -3,7 +3,8 @@ import { Card, CardContent } from '@/shared/components/ui/card';
 import { Label } from '@/shared/components/ui/label';
 import { CurrencyInput, NumberInput } from '@/shared/components/ui/NumericInputs';
 import { formatMoeda } from '@/shared/lib/format';
-import { FORMAS_AQUISICAO, LABEL_FORMA_AQUISICAO, type CenarioSimulacaoInput, type FormaAquisicao } from '../types';
+import type { OpcoesAvancadasSimulacao } from '../intelligence/simulacaoEmpresarial';
+import type { CenarioSimulacaoInput } from '../types';
 
 // Auditoria "Simulador Financeiro — Visão Executiva" (2026-08-13), Parte 2/3. Antes desta missão
 // só existiam os campos "Entrada" e "Valor financiado" — pra simular compra à vista, o dono
@@ -33,32 +34,81 @@ function Linha({ label, children, sufixo = 'R$' }: { label: string; children: Re
   );
 }
 
-export function FormaAquisicaoCard({ valor, onChange }: { valor: CenarioSimulacaoInput; onChange: (patch: Partial<CenarioSimulacaoInput>) => void }) {
+export function FormaAquisicaoCard({
+  valor,
+  onChange,
+  opcoesAvancadas,
+  onChangeOpcoesAvancadas,
+}: {
+  valor: CenarioSimulacaoInput;
+  onChange: (patch: Partial<CenarioSimulacaoInput>) => void;
+  opcoesAvancadas: OpcoesAvancadasSimulacao;
+  onChangeOpcoesAvancadas: (patch: Partial<OpcoesAvancadasSimulacao>) => void;
+}) {
   const preco = precoAtual(valor);
-  const avista = valor.forma_aquisicao === 'avista';
+  const misto = Boolean(opcoesAvancadas.compraInicialMistaAtiva);
+  const avistaPuro = !misto && valor.forma_aquisicao === 'avista';
+  const mostraFinanciamento = !avistaPuro || opcoesAvancadas.formaCompraFutura === 'financiado';
   const entradaBaseRef = useRef(valor.valor_entrada_por_veiculo);
   const precoBaseRef = useRef(preco);
 
-  function mudarForma(forma: FormaAquisicao) {
-    if (forma === 'avista') {
-      // Preserva o preço atual (entrada + financiado) inteiro como capital próprio — nenhum
-      // dinheiro "some" ao trocar de modo, só muda quem ele representa.
-      onChange({ forma_aquisicao: forma, valor_entrada_por_veiculo: preco, valor_financiado_por_veiculo: 0 });
-    } else if (valor.valor_financiado_por_veiculo <= 0 && preco > 0) {
-      // Ao voltar de "À vista" para "Financiado", divide automaticamente em 30% entrada / 70% financiado
+  const qtdAvista = Math.max(0, Math.round(opcoesAvancadas.veiculosIniciaisAvista ?? 1));
+  const qtdFinanciados = Math.max(0, Math.round(opcoesAvancadas.veiculosIniciaisFinanciados ?? 2));
+  const custoAtivacao = Math.max(0, opcoesAvancadas.custoAtivacaoPorVeiculo ?? 0);
+
+  function garantirSplitFinanciamento(): Partial<CenarioSimulacaoInput> {
+    if (valor.valor_financiado_por_veiculo <= 0 && preco > 0) {
       const entradaPadrao = Math.round(preco * 0.3);
-      onChange({
-        forma_aquisicao: forma,
+      return {
         valor_entrada_por_veiculo: entradaPadrao,
         valor_financiado_por_veiculo: Math.max(0, preco - entradaPadrao),
-      });
+      };
+    }
+    return {};
+  }
+
+  function mudarModo(modo: 'avista' | 'financiado' | 'misto') {
+    if (modo === 'avista') {
+      onChangeOpcoesAvancadas({ compraInicialMistaAtiva: false });
+      onChange({ forma_aquisicao: 'avista', valor_entrada_por_veiculo: preco, valor_financiado_por_veiculo: 0 });
+    } else if (modo === 'financiado') {
+      onChangeOpcoesAvancadas({ compraInicialMistaAtiva: false });
+      onChange({ forma_aquisicao: 'financiado', ...garantirSplitFinanciamento() });
     } else {
-      onChange({ forma_aquisicao: forma });
+      const av = opcoesAvancadas.veiculosIniciaisAvista ?? 1;
+      const fin = opcoesAvancadas.veiculosIniciaisFinanciados ?? 2;
+      const total = av + fin;
+      onChangeOpcoesAvancadas({
+        compraInicialMistaAtiva: true,
+        veiculosIniciaisAvista: av,
+        veiculosIniciaisFinanciados: fin,
+      });
+      onChange({
+        forma_aquisicao: 'financiado',
+        ...garantirSplitFinanciamento(),
+        veiculos_iniciais: total,
+        ...(valor.objetivo_veiculos < total ? { objetivo_veiculos: total } : {}),
+      });
     }
   }
 
+  function aplicarComboMisto(av: number, fin: number) {
+    const total = av + fin;
+    onChangeOpcoesAvancadas({
+      compraInicialMistaAtiva: true,
+      veiculosIniciaisAvista: av,
+      veiculosIniciaisFinanciados: fin,
+    });
+    onChange({
+      forma_aquisicao: 'financiado',
+      ...garantirSplitFinanciamento(),
+      veiculos_iniciais: total,
+      ...(valor.objetivo_veiculos < total ? { objetivo_veiculos: total } : {}),
+    });
+  }
+
   function mudarPrecoAoDigitar(novoPreco: number) {
-    if (avista) {
+    if (!mostraFinanciamento) {
       onChange({ valor_entrada_por_veiculo: novoPreco, valor_financiado_por_veiculo: 0 });
     } else if (novoPreco >= entradaBaseRef.current) {
       // Preserva a entrada original enquanto o usuário digita o novo preço (evita travar em 45.000 ou esmagar a entrada no meio da digitação)
@@ -70,7 +120,7 @@ export function FormaAquisicaoCard({ valor, onChange }: { valor: CenarioSimulaca
   }
 
   function confirmarPreco(novoPreco: number) {
-    if (avista) {
+    if (!mostraFinanciamento) {
       onChange({ valor_entrada_por_veiculo: novoPreco, valor_financiado_por_veiculo: 0 });
     } else if (novoPreco >= entradaBaseRef.current) {
       onChange({
@@ -88,6 +138,13 @@ export function FormaAquisicaoCard({ valor, onChange }: { valor: CenarioSimulaca
     onChange({ valor_entrada_por_veiculo: novaEntrada, valor_financiado_por_veiculo: Math.max(0, base - novaEntrada) });
   }
 
+  const entradaEfetivaFin =
+    valor.valor_financiado_por_veiculo > 0 ? valor.valor_entrada_por_veiculo : Math.round(preco * 0.3);
+  const desembolsoMistoDia0 =
+    qtdAvista * (preco + custoAtivacao) + qtdFinanciados * (entradaEfetivaFin + custoAtivacao);
+  const sobraDia0Misto =
+    valor.capital_disponivel - Math.max(0, valor.custo_abertura_empresa) - desembolsoMistoDia0;
+
   return (
     <Card className="mb-3 break-inside-avoid">
       <CardContent className="py-2.5">
@@ -95,21 +152,116 @@ export function FormaAquisicaoCard({ valor, onChange }: { valor: CenarioSimulaca
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <Label className="text-xs font-normal text-neutral-500">Forma de aquisição</Label>
-            <div className="flex gap-1.5">
-              {FORMAS_AQUISICAO.map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => mudarForma(f)}
-                  className={`rounded px-2 py-1 text-xs font-medium transition-colors ${
-                    valor.forma_aquisicao === f ? 'bg-brand-600 text-white' : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800'
-                  }`}
-                >
-                  {LABEL_FORMA_AQUISICAO[f]}
-                </button>
-              ))}
+            <div className="flex gap-1">
+              {(
+                [
+                  { id: 'avista', label: 'À vista' },
+                  { id: 'financiado', label: 'Financiado' },
+                  { id: 'misto', label: 'Misto' },
+                ] as const
+              ).map((opt) => {
+                const ativo =
+                  opt.id === 'misto' ? misto : !misto && valor.forma_aquisicao === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => mudarModo(opt.id)}
+                    className={`rounded px-2 py-1 text-xs font-medium transition-colors ${
+                      ativo
+                        ? 'bg-brand-600 text-white'
+                        : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
+
+          {misto && (
+            <div className="space-y-2 rounded-lg border border-cyan-400/40 bg-cyan-50/50 p-2 dark:border-cyan-400/30 dark:bg-cyan-500/10">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-cyan-800 dark:text-cyan-300">
+                  Combinação de largada
+                </span>
+                <div className="flex flex-wrap gap-1">
+                  {[
+                    { av: 1, fin: 2, label: '1 à vista + 2 fin.' },
+                    { av: 2, fin: 2, label: '2 à vista + 2 fin.' },
+                    { av: 1, fin: 1, label: '1 à vista + 1 fin.' },
+                  ].map((c) => {
+                    const sel = qtdAvista === c.av && qtdFinanciados === c.fin;
+                    return (
+                      <button
+                        key={c.label}
+                        type="button"
+                        onClick={() => aplicarComboMisto(c.av, c.fin)}
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                          sel
+                            ? 'bg-brand-600 text-white'
+                            : 'border border-cyan-300/60 bg-white text-cyan-900 hover:bg-cyan-100 dark:border-cyan-400/30 dark:bg-[#07152B] dark:text-cyan-200'
+                        }`}
+                      >
+                        {c.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="flex items-center justify-between gap-1.5">
+                  <Label htmlFor="misto_avista" className="text-[11px] font-normal text-neutral-600 dark:text-sky-200/80">
+                    Carros à vista
+                  </Label>
+                  <NumberInput
+                    id="misto_avista"
+                    integer
+                    min={0}
+                    max={20}
+                    className="h-7 w-14 px-1.5 text-right text-xs tabular-nums"
+                    value={qtdAvista}
+                    onChange={(v) => aplicarComboMisto(v, qtdFinanciados)}
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-1.5">
+                  <Label htmlFor="misto_financiados" className="text-[11px] font-normal text-neutral-600 dark:text-sky-200/80">
+                    Financiados
+                  </Label>
+                  <NumberInput
+                    id="misto_financiados"
+                    integer
+                    min={0}
+                    max={20}
+                    className="h-7 w-14 px-1.5 text-right text-xs tabular-nums"
+                    value={qtdFinanciados}
+                    onChange={(v) => aplicarComboMisto(qtdAvista, v)}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-0.5 border-t border-cyan-300/40 pt-1.5 text-[11px] dark:border-cyan-400/20">
+                <div className="flex justify-between gap-2">
+                  <span className="text-neutral-500 dark:text-sky-200/70">Desembolso dia 0 (c/ ativ.)</span>
+                  <strong className="tabular-nums text-neutral-800 dark:text-white">{formatMoeda(desembolsoMistoDia0)}</strong>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-neutral-500 dark:text-sky-200/70">Sobra em caixa (dia 0)</span>
+                  <strong
+                    className={`tabular-nums ${
+                      sobraDia0Misto >= valor.reserva_de_seguranca
+                        ? 'text-emerald-700 dark:text-emerald-300'
+                        : 'text-amber-700 dark:text-amber-300'
+                    }`}
+                  >
+                    {formatMoeda(sobraDia0Misto)}
+                  </strong>
+                </div>
+              </div>
+            </div>
+          )}
 
           <Linha label="Preço do veículo">
             <CurrencyInput
@@ -124,13 +276,13 @@ export function FormaAquisicaoCard({ valor, onChange }: { valor: CenarioSimulaca
             />
           </Linha>
 
-          {avista ? (
+          {!mostraFinanciamento ? (
             <Linha label="Capital próprio utilizado">
               <span className="w-full text-right text-xs text-neutral-500">{formatMoeda(preco)}</span>
             </Linha>
           ) : (
             <>
-              <Linha label="Entrada">
+              <Linha label={misto ? 'Entrada (p/ financ.)' : 'Entrada'}>
                 <CurrencyInput
                   id="valor_entrada_por_veiculo"
                   className="h-7 min-w-0 px-1.5 text-right text-xs tabular-nums"
@@ -141,6 +293,31 @@ export function FormaAquisicaoCard({ valor, onChange }: { valor: CenarioSimulaca
                   onChange={mudarEntrada}
                 />
               </Linha>
+              <div className="flex items-center justify-end gap-1">
+                {[20, 30, 40, 50].map((pct) => {
+                  const entPct = Math.round((preco * pct) / 100);
+                  const ativoPct = Math.abs(valor.valor_entrada_por_veiculo - entPct) < 500;
+                  return (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() =>
+                        onChange({
+                          valor_entrada_por_veiculo: entPct,
+                          valor_financiado_por_veiculo: Math.max(0, preco - entPct),
+                        })
+                      }
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                        ativoPct
+                          ? 'bg-brand-600 text-white'
+                          : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300'
+                      }`}
+                    >
+                      {pct}%
+                    </button>
+                  );
+                })}
+              </div>
               <Linha label="Valor financiado">
                 <span className="w-full text-right text-xs text-neutral-500">{formatMoeda(valor.valor_financiado_por_veiculo)}</span>
               </Linha>
@@ -168,7 +345,7 @@ export function FormaAquisicaoCard({ valor, onChange }: { valor: CenarioSimulaca
             </>
           )}
         </div>
-        {avista && (
+        {avistaPuro && !mostraFinanciamento && (
           <p className="mt-2 border-t border-neutral-100 pt-2 text-[11px] leading-snug text-neutral-400 dark:border-white/5">
             Sem financiamento: o carro entra no patrimônio pelo preço cheio e o caixa sai integralmente na compra.
           </p>

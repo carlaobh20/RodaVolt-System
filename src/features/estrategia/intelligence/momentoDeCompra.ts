@@ -53,9 +53,36 @@ function simularOpcaoMesAMes(
   const regime = opcoes.regimeTributario ?? 'faturamento';
   const custoAtivacao = Math.max(0, opcoes.custoAtivacaoPorVeiculo ?? 0);
   const custoTotalPorVeiculo = cenario.valor_entrada_por_veiculo + cenario.valor_financiado_por_veiculo;
-  const desembolsoEntrada = cenario.valor_entrada_por_veiculo + custoAtivacao;
-  const custoMinimoParaComprar = desembolsoEntrada + cenario.reserva_de_seguranca;
-  const parcelaPadrao = calcularParcela(cenario.valor_financiado_por_veiculo, cenario.taxa_juros_am_pct, cenario.prazo_financiamento_meses);
+  const desembolsoAvista = custoTotalPorVeiculo + custoAtivacao;
+  const entradaFin =
+    cenario.valor_financiado_por_veiculo > 0
+      ? cenario.valor_entrada_por_veiculo
+      : Math.round(custoTotalPorVeiculo * 0.3);
+  const financiadoPorCarro =
+    cenario.valor_financiado_por_veiculo > 0
+      ? cenario.valor_financiado_por_veiculo
+      : Math.max(0, custoTotalPorVeiculo - entradaFin);
+  const desembolsoFinanciado = entradaFin + custoAtivacao;
+  const parcelaFinanciado = calcularParcela(financiadoPorCarro, cenario.taxa_juros_am_pct, cenario.prazo_financiamento_meses);
+
+  const modalidadeInicialPadrao: 'avista' | 'financiado' =
+    cenario.forma_aquisicao === 'avista' || cenario.valor_financiado_por_veiculo <= 0 ? 'avista' : 'financiado';
+  const modalidadeFutura: 'avista' | 'financiado' =
+    opcoes.formaCompraFutura === 'financiado'
+      ? 'financiado'
+      : opcoes.formaCompraFutura === 'avista'
+        ? 'avista'
+        : opcoes.compraInicialMistaAtiva
+          ? 'financiado'
+          : modalidadeInicialPadrao;
+  const desembolsoProximo = modalidadeFutura === 'avista' ? desembolsoAvista : desembolsoFinanciado;
+  const saldoProximo = modalidadeFutura === 'avista' ? 0 : financiadoPorCarro;
+  const parcelaProxima = modalidadeFutura === 'avista' ? 0 : parcelaFinanciado;
+  const minimoSegurancaProximo = desembolsoProximo + cenario.reserva_de_seguranca;
+  const gatilhoAtivo = Boolean(opcoes.usarGatilhoCaixaNovaCompra && (opcoes.gatilhoCaixaNovaCompra ?? 0) > 0);
+  const pisoProximo = gatilhoAtivo
+    ? Math.max(opcoes.gatilhoCaixaNovaCompra ?? 0, minimoSegurancaProximo)
+    : minimoSegurancaProximo;
 
   const aluguelMensalPorVeiculo = cenario.aluguel_esperado_semanal_por_veiculo * SEMANAS_POR_MES;
   const ocupacao = cenario.ocupacao_esperada_pct / 100;
@@ -73,15 +100,25 @@ function simularOpcaoMesAMes(
 
   let caixa = cenario.capital_disponivel - cenario.custo_abertura_empresa;
   const veiculos: VeiculoSim[] = [];
-  const veiculosIniciaisDesejados = Math.min(cenario.veiculos_iniciais, cenario.objetivo_veiculos);
-  for (let i = 0; i < veiculosIniciaisDesejados; i++) {
-    if (caixa < custoMinimoParaComprar) break;
-    caixa -= desembolsoEntrada;
+  const filaInicial: ('avista' | 'financiado')[] = [];
+  if (opcoes.compraInicialMistaAtiva) {
+    const qtdAv = Math.max(0, Math.round(opcoes.veiculosIniciaisAvista ?? 1));
+    const qtdFin = Math.max(0, Math.round(opcoes.veiculosIniciaisFinanciados ?? 2));
+    for (let i = 0; i < qtdAv; i++) filaInicial.push('avista');
+    for (let i = 0; i < qtdFin; i++) filaInicial.push('financiado');
+  } else {
+    const qtd = Math.max(0, Math.round(cenario.veiculos_iniciais));
+    for (let i = 0; i < qtd; i++) filaInicial.push(modalidadeInicialPadrao);
+  }
+  for (const mod of filaInicial.slice(0, Math.max(0, cenario.objetivo_veiculos))) {
+    const desemb = mod === 'avista' ? desembolsoAvista : desembolsoFinanciado;
+    if (caixa < desemb + cenario.reserva_de_seguranca) break;
+    caixa -= desemb;
     veiculos.push({
       mesCompra: 0,
       valorOriginal: custoTotalPorVeiculo,
-      saldoDevedor: cenario.valor_financiado_por_veiculo,
-      parcela: parcelaPadrao,
+      saldoDevedor: mod === 'avista' ? 0 : financiadoPorCarro,
+      parcela: mod === 'avista' ? 0 : parcelaFinanciado,
     });
   }
 
@@ -91,15 +128,15 @@ function simularOpcaoMesAMes(
 
   if (tentarComprarNovo && mesesDeEspera === 0) {
     caixaNoMomentoDaCompra = caixa;
-    podeComprarNoMomento = caixa >= custoMinimoParaComprar;
-    faltaParaEntrada = Math.max(0, custoMinimoParaComprar - caixa);
+    podeComprarNoMomento = caixa >= pisoProximo;
+    faltaParaEntrada = Math.max(0, pisoProximo - caixa);
     if (podeComprarNoMomento) {
-      caixa -= desembolsoEntrada;
+      caixa -= desembolsoProximo;
       veiculos.push({
         mesCompra: 0,
         valorOriginal: custoTotalPorVeiculo,
-        saldoDevedor: cenario.valor_financiado_por_veiculo,
-        parcela: parcelaPadrao,
+        saldoDevedor: saldoProximo,
+        parcela: parcelaProxima,
       });
     }
   }
@@ -142,15 +179,15 @@ function simularOpcaoMesAMes(
 
     if (tentarComprarNovo && mes === mesesDeEspera) {
       caixaNoMomentoDaCompra = caixa;
-      podeComprarNoMomento = caixa >= custoMinimoParaComprar;
-      faltaParaEntrada = Math.max(0, custoMinimoParaComprar - caixa);
+      podeComprarNoMomento = caixa >= pisoProximo;
+      faltaParaEntrada = Math.max(0, pisoProximo - caixa);
       if (podeComprarNoMomento) {
-        caixa -= desembolsoEntrada;
+        caixa -= desembolsoProximo;
         veiculos.push({
           mesCompra: mes,
           valorOriginal: custoTotalPorVeiculo,
-          saldoDevedor: cenario.valor_financiado_por_veiculo,
-          parcela: parcelaPadrao,
+          saldoDevedor: saldoProximo,
+          parcela: parcelaProxima,
         });
       }
     }
