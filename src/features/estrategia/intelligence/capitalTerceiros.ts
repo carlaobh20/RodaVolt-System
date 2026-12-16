@@ -58,6 +58,7 @@ export type ResultadoInvestidorTerceiros = {
   parcelaBancoMes1: number;
   saldoDevedorNoFim: number;
   receitaEfetivaMensal: number;
+  custoDiretoTotalMensal: number;
   custoCarroDonoMensal: number;
   taxaAdmMensal: number;
   impostoMensal: number;
@@ -86,6 +87,9 @@ export type ResultadoInvestidorTerceiros = {
   jurosCdiSobreRepasses: number;
   diferencaVsCdiSemCdi: number;
   diferencaVsCdiComCdi: number;
+  premioRiscoAnualComCdiPp: number | null;
+  premioRiscoAnualSemCdiPp: number | null;
+  classificacaoRisco: 'forte' | 'apertado' | 'nao_compensa';
   fechaParaInvestidor: boolean;
 };
 
@@ -406,6 +410,18 @@ function calcularCore(
 
   const diferencaVsCdiSemCdi = totalSemCdi - cdiPatrimonioFinal;
   const diferencaVsCdiComCdi = patrimonioComCdi - cdiPatrimonioFinal;
+  const premioRiscoAnualComCdiPp =
+    rentabAnualComCdiPct !== null ? rentabAnualComCdiPct - cdiTaxaLiquidaAaPct : null;
+  const premioRiscoAnualSemCdiPp =
+    rentabAnualSemCdiPct !== null ? rentabAnualSemCdiPct - cdiTaxaLiquidaAaPct : null;
+  const classificacaoRisco: 'forte' | 'apertado' | 'nao_compensa' =
+    sobraLiquidaMensal >= 0 && saldoDevedorNoFim <= 100 && premioRiscoAnualComCdiPp !== null
+      ? premioRiscoAnualComCdiPp >= 8
+        ? 'forte'
+        : premioRiscoAnualComCdiPp >= 2
+          ? 'apertado'
+          : 'nao_compensa'
+      : 'nao_compensa';
   const fechaParaInvestidor = Boolean(
     rentabAnualComCdiPct !== null &&
       rentabAnualComCdiPct > cdiTaxaLiquidaAaPct &&
@@ -500,6 +516,7 @@ function calcularCore(
       parcelaBancoMes1,
       saldoDevedorNoFim,
       receitaEfetivaMensal,
+      custoDiretoTotalMensal: custoDiretoTotal,
       custoCarroDonoMensal,
       taxaAdmMensal,
       impostoMensal,
@@ -528,6 +545,9 @@ function calcularCore(
       jurosCdiSobreRepasses,
       diferencaVsCdiSemCdi,
       diferencaVsCdiComCdi,
+      premioRiscoAnualComCdiPp,
+      premioRiscoAnualSemCdiPp,
+      classificacaoRisco,
       fechaParaInvestidor,
     },
     rodavolt: {
@@ -587,6 +607,10 @@ export function calcularCapitalTerceiros(p: PremissasCapitalTerceiros): Resultad
   if (!investidor.fechaParaInvestidor) {
     alertas.push(
       `Atenção ao lado do investidor: com os parâmetros atuais, o amigo rende ${investidor.rentabAnualComCdiPct !== null ? `${investidor.rentabAnualComCdiPct.toFixed(1).replace('.', ',')}% a.a.` : 'negativo'} (${investidor.pctDoCdiComCdi !== null ? `${Math.round(investidor.pctDoCdiComCdi)}% do CDI` : 'abaixo do CDI'}). Para o negócio escalar e ele indicar novos amigos, reduza a taxa de administração ou use Assinatura / Giro sem depreciação.`
+    );
+  } else if (investidor.classificacaoRisco === 'apertado' && investidor.premioRiscoAnualComCdiPp !== null) {
+    alertas.push(
+      `Prêmio de risco apertado para o investidor (+${investidor.premioRiscoAnualComCdiPp.toFixed(1).replace('.', ',')} p.p./ano acima do CDI líquido): embora bata o CDI, muitos investidores exigem pelo menos +8 p.p./ano para sair da renda fixa. Reduza a taxa ADM para 10%–12%, negocie juros menores ou inclua Opção de Compra final para tornar a oferta irresistível.`
     );
   }
   if (investidor.sobraLiquidaMensal < 0) {

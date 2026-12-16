@@ -380,7 +380,7 @@ export function ApresentacaoInvestidorSlides({
                 onClick={() => setCarrosInvestidor(qtd)}
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
                   carrosInvestidor === qtd
-                    ? 'bg-emerald-500 text-[#04131A]'
+                    ? 'bg-emerald-600 text-white shadow-sm'
                     : 'text-emerald-200/80 hover:text-white'
                 }`}
               >
@@ -729,8 +729,15 @@ export function ApresentacaoInvestidorSlides({
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
               <div className="space-y-2 rounded-2xl border border-sky-400/20 bg-[#0A1C3A]/85 p-4 text-xs lg:col-span-7">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
-                  Composição transparente em {premissas.horizonteMeses} meses ({carrosInvestidor}{' '}
+                  Cofre no fim de {premissas.horizonteMeses} meses — quanto você saca em dinheiro ({carrosInvestidor}{' '}
                   {carrosInvestidor === 1 ? 'carro' : 'carros'})
+                </p>
+                <p className="rounded-lg border border-sky-400/15 bg-[#050F24] px-2.5 py-1.5 text-[11px] text-sky-200/80">
+                  <strong className="text-white">DRE mensal (1 carro):</strong>{' '}
+                  {formatMoeda(invAssin.receitaEfetivaMensal)} receita − {formatMoeda(invAssin.custoCarroDonoMensal)}{' '}
+                  custos (50%) − {formatMoeda(invAssin.taxaAdmMensal)} ADM − {formatMoeda(invAssin.impostoMensal)} imp.
+                  {invAssin.parcelaBancoMes1 > 0 ? ` − ${formatMoeda(invAssin.parcelaBancoMes1)} banco` : ''} ={' '}
+                  <strong className="text-emerald-300">{fmtMoedaSinal(invAssin.sobraLiquidaMensal)}/mês</strong>
                 </p>
                 <div className="flex justify-between gap-2">
                   <span className="text-sky-200/80">Soma pura dos {premissas.horizonteMeses} repasses mensais</span>
@@ -754,7 +761,7 @@ export function ApresentacaoInvestidorSlides({
                 </div>
                 <div className="flex justify-between gap-2 border-t border-sky-400/20 pt-2">
                   <span className="font-bold text-white">
-                    Total final ({formatMoeda(invAssin.patrimonioComCdi * carrosInvestidor)}) − Capital (
+                    SAQUE EM DINHEIRO ({formatMoeda(invAssin.patrimonioComCdi * carrosInvestidor)}) − Capital (
                     {formatMoeda(invAssin.capitalInvestido * carrosInvestidor)})
                   </span>
                   <strong className="tabular-nums text-sm text-emerald-300">
@@ -1266,7 +1273,7 @@ export function ApresentacaoInvestidorSlides({
                         onClick={() => setModalidadeProposta(m.id)}
                         className={`rounded-lg border py-1.5 text-[11px] font-bold transition ${
                           modalidadeProposta === m.id
-                            ? 'border-emerald-400 bg-emerald-500 text-[#04131A]'
+                            ? 'border-emerald-400 bg-emerald-600 text-white shadow-sm'
                             : 'border-sky-400/25 bg-[#050F24] text-sky-200 hover:border-sky-400/50'
                         }`}
                       >
@@ -1287,7 +1294,7 @@ export function ApresentacaoInvestidorSlides({
                           onClick={() => setCarrosInvestidor(qtd)}
                           className={`rounded-lg border py-1.5 text-xs font-bold transition ${
                             carrosInvestidor === qtd
-                              ? 'border-emerald-400 bg-emerald-500 text-[#04131A]'
+                              ? 'border-emerald-400 bg-emerald-600 text-white shadow-sm'
                               : 'border-sky-400/25 bg-[#050F24] text-sky-200'
                           }`}
                         >
@@ -1459,23 +1466,41 @@ export function ApresentacaoInvestidorSlides({
                   </div>
 
                   <div className="mt-4 space-y-2 border-t border-sky-400/20 pt-3 text-xs">
+                    <p className="rounded-lg border border-sky-400/15 bg-[#040D1F]/80 px-2.5 py-1.5 text-[11px] text-sky-200/80">
+                      <strong className="text-white">DRE mensal (1 carro):</strong>{' '}
+                      {formatMoeda(invProp.receitaEfetivaMensal)} − {formatMoeda(invProp.custoCarroDonoMensal)} custos −{' '}
+                      {formatMoeda(invProp.taxaAdmMensal)} ADM − {formatMoeda(invProp.impostoMensal)} imp.
+                      {invProp.parcelaBancoMes1 > 0 ? ` − ${formatMoeda(invProp.parcelaBancoMes1)} banco` : ''} ={' '}
+                      <strong className="text-emerald-300">{fmtMoedaSinal(invProp.sobraLiquidaMensal)}/mês</strong>
+                    </p>
                     <div className="flex justify-between">
-                      <span className="text-sky-200/80">Lucro líquido total em {premissas.horizonteMeses}m (c/ CDI)</span>
+                      <span className="text-sky-200/80">
+                        Saque total em dinheiro no Mês {premissas.horizonteMeses} (reaplicando no CDI)
+                      </span>
+                      <strong className="tabular-nums text-sm text-white">
+                        {formatMoeda(invProp.patrimonioComCdi * carrosInvestidor)}
+                      </strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sky-200/80">Lucro líquido real em {premissas.horizonteMeses}m (c/ CDI)</span>
                       <strong className="tabular-nums text-sm text-emerald-300">
                         {fmtMoedaSinal(invProp.lucroTotalComCdi * carrosInvestidor)}
                       </strong>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-sky-200/80">Lucro do CDI no mesmo capital</span>
+                      <span className="text-sky-200/80">Saque se deixasse no CDI ({fmtPct(invProp.cdiTaxaLiquidaAaPct, 2)} a.a. líq.)</span>
                       <strong className="tabular-nums text-amber-300">
-                        {fmtMoedaSinal(invProp.cdiLucroMesmoCapital * carrosInvestidor)}
+                        {formatMoeda((invProp.capitalInvestido + invProp.cdiLucroMesmoCapital) * carrosInvestidor)} (
+                        {fmtMoedaSinal(invProp.cdiLucroMesmoCapital * carrosInvestidor)} lucro)
                       </strong>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-sky-200/80">TIR Real (sobre o saldo alocado)</span>
+                      <span className="text-sky-200/80">TIR Real · Prêmio sobre CDI</span>
                       <strong className="tabular-nums text-white">
-                        {fmtPct(invProp.tirMensalPct, 2)} a.m. ({fmtPct(invProp.tirAnualPct, 1)} a.a.) · Payback M
-                        {invProp.paybackMeses ?? premissas.horizonteMeses}
+                        {fmtPct(invProp.tirMensalPct, 2)} a.m. ({fmtPct(invProp.tirAnualPct, 1)} a.a.) ·{' '}
+                        {invProp.premioRiscoAnualComCdiPp !== null
+                          ? `${invProp.premioRiscoAnualComCdiPp > 0 ? '+' : ''}${invProp.premioRiscoAnualComCdiPp.toFixed(1).replace('.', ',')} p.p./ano`
+                          : '—'}
                       </strong>
                     </div>
                   </div>
