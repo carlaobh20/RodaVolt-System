@@ -1,9 +1,8 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Card, CardContent } from '@/shared/components/ui/card';
-import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
+import { CurrencyInput, NumberInput } from '@/shared/components/ui/NumericInputs';
 import { formatMoeda } from '@/shared/lib/format';
-import { formatarMoedaInput, digitosParaReais } from '@/shared/lib/moedaInput';
 import { FORMAS_AQUISICAO, LABEL_FORMA_AQUISICAO, type CenarioSimulacaoInput, type FormaAquisicao } from '../types';
 
 // Auditoria "Simulador Financeiro — Visão Executiva" (2026-08-13), Parte 2/3. Antes desta missão
@@ -22,19 +21,6 @@ function precoAtual(valor: CenarioSimulacaoInput): number {
   return valor.valor_entrada_por_veiculo + valor.valor_financiado_por_veiculo;
 }
 
-function CampoMoeda({ valor, onChange, id }: { valor: number; onChange: (v: number) => void; id: string }) {
-  return (
-    <Input
-      id={id}
-      type="text"
-      inputMode="numeric"
-      className="h-7 min-w-0 px-1.5 text-right text-xs"
-      value={formatarMoedaInput(valor)}
-      onChange={(e) => onChange(digitosParaReais(e.target.value))}
-    />
-  );
-}
-
 function Linha({ label, children, sufixo = 'R$' }: { label: string; children: ReactNode; sufixo?: string }) {
   return (
     <div className="flex items-center justify-between gap-2">
@@ -50,6 +36,8 @@ function Linha({ label, children, sufixo = 'R$' }: { label: string; children: Re
 export function FormaAquisicaoCard({ valor, onChange }: { valor: CenarioSimulacaoInput; onChange: (patch: Partial<CenarioSimulacaoInput>) => void }) {
   const preco = precoAtual(valor);
   const avista = valor.forma_aquisicao === 'avista';
+  const entradaBaseRef = useRef(valor.valor_entrada_por_veiculo);
+  const precoBaseRef = useRef(preco);
 
   function mudarForma(forma: FormaAquisicao) {
     if (forma === 'avista') {
@@ -69,18 +57,35 @@ export function FormaAquisicaoCard({ valor, onChange }: { valor: CenarioSimulaca
     }
   }
 
-  function mudarPreco(novoPreco: number) {
+  function mudarPrecoAoDigitar(novoPreco: number) {
     if (avista) {
-      onChange({ valor_entrada_por_veiculo: novoPreco });
+      onChange({ valor_entrada_por_veiculo: novoPreco, valor_financiado_por_veiculo: 0 });
+    } else if (novoPreco >= entradaBaseRef.current) {
+      // Preserva a entrada original enquanto o usuário digita o novo preço (evita travar em 45.000 ou esmagar a entrada no meio da digitação)
+      onChange({
+        valor_entrada_por_veiculo: entradaBaseRef.current,
+        valor_financiado_por_veiculo: novoPreco - entradaBaseRef.current,
+      });
+    }
+  }
+
+  function confirmarPreco(novoPreco: number) {
+    if (avista) {
+      onChange({ valor_entrada_por_veiculo: novoPreco, valor_financiado_por_veiculo: 0 });
+    } else if (novoPreco >= entradaBaseRef.current) {
+      onChange({
+        valor_entrada_por_veiculo: entradaBaseRef.current,
+        valor_financiado_por_veiculo: novoPreco - entradaBaseRef.current,
+      });
     } else {
-      // Entrada fica como está; financiado absorve a diferença — mesma regra da Parte 3 da
-      // missão ("financiamento = preço − entrada"), nunca editável direto.
-      onChange({ valor_financiado_por_veiculo: Math.max(0, novoPreco - valor.valor_entrada_por_veiculo) });
+      // Se o usuário confirmou um preço menor que a entrada anterior, ajusta a entrada e zera o financiado
+      onChange({ valor_entrada_por_veiculo: novoPreco, valor_financiado_por_veiculo: 0 });
     }
   }
 
   function mudarEntrada(novaEntrada: number) {
-    onChange({ valor_entrada_por_veiculo: novaEntrada, valor_financiado_por_veiculo: Math.max(0, preco - novaEntrada) });
+    const base = precoBaseRef.current;
+    onChange({ valor_entrada_por_veiculo: novaEntrada, valor_financiado_por_veiculo: Math.max(0, base - novaEntrada) });
   }
 
   return (
@@ -107,7 +112,16 @@ export function FormaAquisicaoCard({ valor, onChange }: { valor: CenarioSimulaca
           </div>
 
           <Linha label="Preço do veículo">
-            <CampoMoeda id="preco_veiculo" valor={preco} onChange={mudarPreco} />
+            <CurrencyInput
+              id="preco_veiculo"
+              className="h-7 min-w-0 px-1.5 text-right text-xs tabular-nums"
+              value={preco}
+              onFocus={() => {
+                entradaBaseRef.current = valor.valor_entrada_por_veiculo;
+              }}
+              onChange={mudarPrecoAoDigitar}
+              onCommit={confirmarPreco}
+            />
           </Linha>
 
           {avista ? (
@@ -117,31 +131,38 @@ export function FormaAquisicaoCard({ valor, onChange }: { valor: CenarioSimulaca
           ) : (
             <>
               <Linha label="Entrada">
-                <CampoMoeda id="valor_entrada_por_veiculo" valor={valor.valor_entrada_por_veiculo} onChange={mudarEntrada} />
+                <CurrencyInput
+                  id="valor_entrada_por_veiculo"
+                  className="h-7 min-w-0 px-1.5 text-right text-xs tabular-nums"
+                  value={valor.valor_entrada_por_veiculo}
+                  onFocus={() => {
+                    precoBaseRef.current = precoAtual(valor);
+                  }}
+                  onChange={mudarEntrada}
+                />
               </Linha>
               <Linha label="Valor financiado">
                 <span className="w-full text-right text-xs text-neutral-500">{formatMoeda(valor.valor_financiado_por_veiculo)}</span>
               </Linha>
               <Linha label="Prazo" sufixo="meses">
-                <Input
+                <NumberInput
                   id="prazo_financiamento_meses"
-                  type="number"
-                  step="1"
-                  inputMode="numeric"
-                  className="h-7 min-w-0 px-1.5 text-right text-xs"
-                  value={valor.prazo_financiamento_meses ?? ''}
-                  onChange={(e) => onChange({ prazo_financiamento_meses: e.target.value === '' ? 0 : Math.round(Number(e.target.value)) })}
+                  integer
+                  min={1}
+                  max={120}
+                  className="h-7 min-w-0 px-1.5 text-right text-xs tabular-nums"
+                  value={valor.prazo_financiamento_meses}
+                  onChange={(v) => onChange({ prazo_financiamento_meses: v })}
                 />
               </Linha>
               <Linha label="Juros" sufixo="% a.m.">
-                <Input
+                <NumberInput
                   id="taxa_juros_am_pct"
-                  type="number"
-                  step="0.01"
-                  inputMode="decimal"
-                  className="h-7 min-w-0 px-1.5 text-right text-xs"
-                  value={valor.taxa_juros_am_pct ?? ''}
-                  onChange={(e) => onChange({ taxa_juros_am_pct: e.target.value === '' ? 0 : Number(e.target.value) })}
+                  min={0}
+                  max={20}
+                  className="h-7 min-w-0 px-1.5 text-right text-xs tabular-nums"
+                  value={valor.taxa_juros_am_pct}
+                  onChange={(v) => onChange({ taxa_juros_am_pct: v })}
                 />
               </Linha>
             </>

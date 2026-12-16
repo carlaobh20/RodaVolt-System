@@ -1,10 +1,9 @@
 import { Card, CardContent } from '@/shared/components/ui/card';
 import { Select } from '@/shared/components/ui/select';
-import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
+import { CurrencyInput } from '@/shared/components/ui/NumericInputs';
 import { cn } from '@/shared/lib/utils';
 import { formatMoeda } from '@/shared/lib/format';
-import { formatarMoedaInput, digitosParaReais } from '@/shared/lib/moedaInput';
 import { ESTRATEGIAS_AMORTIZACAO, LABEL_ESTRATEGIA_AMORTIZACAO, type CenarioSimulacaoInput, type EstrategiaAmortizacao } from '../types';
 import type { ComparacaoAmortizarVsComprar, ResumoAmortizacaoExtra } from '../intelligence/simulacaoEmpresarial';
 
@@ -75,12 +74,10 @@ export function AmortizacaoCard({
             <div className="flex items-center justify-between gap-2">
               <Label className="text-xs font-normal text-neutral-500">Valor por evento</Label>
               <div className="flex w-36 shrink-0 items-center gap-1">
-                <Input
-                  type="text"
-                  inputMode="numeric"
-                  className="h-7 min-w-0 px-1.5 text-right text-xs"
-                  value={formatarMoedaInput(valor.amortizacao_valor_manual ?? 0)}
-                  onChange={(e) => onChange({ amortizacao_valor_manual: digitosParaReais(e.target.value) })}
+                <CurrencyInput
+                  className="h-7 min-w-0 px-1.5 text-right text-xs tabular-nums"
+                  value={valor.amortizacao_valor_manual ?? 0}
+                  onChange={(v) => onChange({ amortizacao_valor_manual: v })}
                 />
                 <span className="w-10 shrink-0 text-[10px] text-neutral-400">R$</span>
               </div>
