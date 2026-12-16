@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
+  CalendarRange,
   Car,
   CheckCircle2,
   ChevronDown,
@@ -16,7 +17,19 @@ import {
   TrendingUp,
   UserCheck,
 } from 'lucide-react';
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card';
@@ -28,22 +41,23 @@ import { digitosParaReais, formatarMoedaInput } from '@/shared/lib/moedaInput';
 import type { SistemaAmortizacao } from '@/shared/lib/amortizacao';
 import {
   calcularAluguelVsAssinatura,
-  PREMISSAS_PADRAO_AION_HIBRIDO_36M,
+  compararPrazosAssinatura,
+  PREMISSAS_PADRAO_B03X_ASSINATURA_36M,
   PRESETS_ALUGUEL_VS_ASSINATURA,
   type PrazoAssinaturaMeses,
   type PremissasAluguelVsAssinatura,
 } from '../intelligence/aluguelVsAssinatura';
 
-const STORAGE_KEY = 'rodavolt_simulador_aluguel_assinatura_v2';
+const STORAGE_KEY = 'rodavolt_simulador_aluguel_assinatura_v3';
 
 function carregarPremissasSalvas(): PremissasAluguelVsAssinatura {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return PREMISSAS_PADRAO_AION_HIBRIDO_36M;
+    if (!raw) return PREMISSAS_PADRAO_B03X_ASSINATURA_36M;
     const parsed = JSON.parse(raw) as Partial<PremissasAluguelVsAssinatura>;
-    return { ...PREMISSAS_PADRAO_AION_HIBRIDO_36M, ...parsed };
+    return { ...PREMISSAS_PADRAO_B03X_ASSINATURA_36M, ...parsed };
   } catch {
-    return PREMISSAS_PADRAO_AION_HIBRIDO_36M;
+    return PREMISSAS_PADRAO_B03X_ASSINATURA_36M;
   }
 }
 
@@ -139,7 +153,7 @@ function CampoNumero({
 
 export function SimuladorAluguelVsAssinatura() {
   const [premissas, setPremissas] = useState<PremissasAluguelVsAssinatura>(() => carregarPremissasSalvas());
-  const [presetAtivo, setPresetAtivo] = useState<string | null>('aion-36m-puro');
+  const [presetAtivo, setPresetAtivo] = useState<string | null>('b03x-36m-site');
   const [modoComparacao, setModoComparacao] = useState<'sem_reaplicar' | 'reaplicando_cdi'>('sem_reaplicar');
   const [detalhesAbertos, setDetalhesAbertos] = useState(false);
 
@@ -152,6 +166,7 @@ export function SimuladorAluguelVsAssinatura() {
   }, [premissas]);
 
   const resultado = useMemo(() => calcularAluguelVsAssinatura(premissas), [premissas]);
+  const comparacaoPrazos = useMemo(() => compararPrazosAssinatura(premissas), [premissas]);
 
   function atualizar(patch: Partial<PremissasAluguelVsAssinatura>) {
     setPresetAtivo(null);
@@ -218,51 +233,72 @@ export function SimuladorAluguelVsAssinatura() {
         ? 'tradicional'
         : 'cdi';
 
+  const dadosGraficoPrazos = useMemo(
+    () =>
+      comparacaoPrazos.map((item) => ({
+        prazo: `${item.prazoMeses} meses`,
+        CDI: Math.round(item.lucroCdi),
+        Aluguel: Math.round(usarReaplicado ? item.lucroTradicionalComCdi : item.lucroTradicionalSemCdi),
+        Assinatura: Math.round(usarReaplicado ? item.lucroAssinaturaComCdi : item.lucroAssinaturaSemCdi),
+      })),
+    [comparacaoPrazos, usarReaplicado]
+  );
+
+  const melhorPrazoEstudo = useMemo(() => {
+    const elegiveis = comparacaoPrazos.filter((c) => c.saldoDevedorNoFim <= 100);
+    const lista = elegiveis.length > 0 ? elegiveis : comparacaoPrazos;
+    return lista.reduce((best, cur) => {
+      const lucroCur = usarReaplicado ? cur.lucroAssinaturaComCdi : cur.lucroAssinaturaSemCdi;
+      const lucroBest = usarReaplicado ? best.lucroAssinaturaComCdi : best.lucroAssinaturaSemCdi;
+      return lucroCur > lucroBest ? cur : best;
+    }, lista[0]);
+  }, [comparacaoPrazos, usarReaplicado]);
+
   return (
     <div className="space-y-6">
-      {/* 1. Presets rápidos + Escolha direta de Prazo (36m vs 48m) */}
+      {/* 1. Presets rápidos + Escolha direta de Prazo (24m vs 36m vs 48m) */}
       <Card>
         <CardContent className="space-y-4 pt-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-bold text-[#0F1D33]">
-                Quanto seu dinheiro rende de verdade: CDI vs. Aluguel vs. Assinatura
+                Estudo do Plano Assinatura: CDI vs. Aluguel vs. Assinatura (24m · 36m · 48m)
               </h2>
               <p className="mt-0.5 text-xs text-[#5B7290]">
-                Escolha um cenário pronto ou altere o valor que você coloca hoje e o prazo (36 ou 48 meses) para ver o lucro limpo na sua mão.
+                Teste o modelo do site (R$ 1.700/sem · 50/50 · 36m) ou compare 24m com aporte final e 48m para achar a melhor rentabilidade.
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="inline-flex rounded-xl border border-[#DCEBFF] bg-[#F6FAFF] p-1">
-                {([36, 48] as PrazoAssinaturaMeses[]).map((m) => (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex rounded-xl border border-[#DCEBFF] bg-[#F6FAFF] p-1 dark:border-sky-400/25 dark:bg-[#071327]">
+                {([24, 36, 48] as PrazoAssinaturaMeses[]).map((m) => (
                   <button
                     key={m}
                     type="button"
                     onClick={() =>
                       atualizar({
                         horizonteMeses: m,
-                        valorResidualVendaPct: m === 48 ? 40 : 50,
+                        valorResidualVendaPct: m >= 48 ? 40 : m <= 24 ? 62 : 50,
                       })
                     }
                     className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                       premissas.horizonteMeses === m
                         ? 'bg-brand-600 text-white shadow-sm'
-                        : 'text-[#526680] hover:text-[#0F1D33]'
+                        : 'text-[#526680] hover:text-[#0F1D33] dark:text-sky-200/80 dark:hover:text-white'
                     }`}
                   >
                     {m} meses
                   </button>
                 ))}
               </div>
-              <Button type="button" variant="secondary" size="sm" onClick={() => aplicarPreset('aion-36m-puro')}>
+              <Button type="button" variant="secondary" size="sm" onClick={() => aplicarPreset('b03x-36m-site')}>
                 <RotateCcw className="h-3.5 w-3.5" />
                 Resetar
               </Button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             {PRESETS_ALUGUEL_VS_ASSINATURA.map((preset) => {
               const ativo = presetAtivo === preset.id;
               return (
@@ -276,7 +312,7 @@ export function SimuladorAluguelVsAssinatura() {
                       : 'border-[#E1EEFF] bg-[#F8FBFF] hover:border-brand-300 hover:bg-[#F0F7FF] dark:border-sky-400/20 dark:bg-[#081327] dark:hover:border-sky-400/45 dark:hover:bg-[#0D1E3B]'
                   }`}
                 >
-                  <p className={`text-xs font-bold ${ativo ? 'text-brand-700' : 'text-[#0F1D33]'}`}>{preset.nome}</p>
+                  <p className={`text-xs font-bold ${ativo ? 'text-brand-700 dark:text-[#38BDF8]' : 'text-[#0F1D33]'}`}>{preset.nome}</p>
                   <p className="mt-0.5 text-[11px] leading-snug text-[#5B7290]">{preset.subtitulo}</p>
                 </button>
               );
@@ -655,6 +691,232 @@ export function SimuladorAluguelVsAssinatura() {
         </CardContent>
       </Card>
 
+      {/* 2B. NOVO ESTUDO SIMULTÂNEO: 24 MESES vs. 36 MESES vs. 48 MESES + APORTE FINAL IDEAL */}
+      <Card className="border-[#CFE3FF]">
+        <CardHeader className="flex flex-col gap-2 border-b border-[#EDF4FF] sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-brand-600">
+              <CalendarRange className="h-3.5 w-3.5" />
+              Laboratório de prazo e aporte final
+            </p>
+            <CardTitle className="mt-0.5 text-base">
+              Estudo comparativo: 24 meses vs. 36 meses vs. 48 meses (com a semanal de R${' '}
+              {premissas.aluguelSemanalAssinatura.toLocaleString('pt-BR')}/sem)
+            </CardTitle>
+            <p className="mt-0.5 text-xs text-[#5B7290]">
+              Veja lado a lado qual prazo fecha melhor para a RodaVolt e quanto o motorista precisa dar de aporte final (especialmente em 24m) para bater o CDI ou atingir 25% a.a. de TIR.
+            </p>
+          </div>
+          <Badge variant="success" className="self-start sm:self-center">
+            Maior lucro atual: {melhorPrazoEstudo.prazoMeses} meses
+          </Badge>
+        </CardHeader>
+
+        <CardContent className="space-y-5 pt-5">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            {comparacaoPrazos.map((item) => {
+              const ativo = premissas.horizonteMeses === item.prazoMeses;
+              const lucroExibido = usarReaplicado ? item.lucroAssinaturaComCdi : item.lucroAssinaturaSemCdi;
+              const rentabExibida = usarReaplicado ? item.rentabAnualComCdiPct : item.rentabAnualSemCdiPct;
+              const diffCdi = lucroExibido - item.lucroCdi;
+              const ehMelhor = melhorPrazoEstudo.prazoMeses === item.prazoMeses;
+
+              const badgeLabel =
+                item.statusViabilidade === 'alerta_banco'
+                  ? 'Saldo banco aberto'
+                  : item.statusViabilidade === 'excelente'
+                    ? ehMelhor
+                      ? 'Melhor equilíbrio'
+                      : 'Excelente · Bate CDI'
+                    : item.statusViabilidade === 'bom'
+                      ? 'Bate CDI reaplicado'
+                      : 'Precisa aporte final';
+
+              const badgeVariant =
+                item.statusViabilidade === 'alerta_banco'
+                  ? 'destructive'
+                  : item.statusViabilidade === 'excelente'
+                    ? 'success'
+                    : item.statusViabilidade === 'bom'
+                      ? 'default'
+                      : 'warning';
+
+              return (
+                <div
+                  key={item.prazoMeses}
+                  className={`flex flex-col justify-between rounded-2xl border p-4 transition ${
+                    ativo
+                      ? 'border-brand-500 bg-white shadow-[0_6px_22px_rgba(35,137,255,0.12)] dark:border-[#00D4FF]/70 dark:bg-[#0B1D3B]'
+                      : 'border-[#DCEBFF] bg-[#F8FBFF] dark:border-sky-400/20 dark:bg-[#0A162D]'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-extrabold text-[#0F1D33]">
+                        {item.prazoMeses} meses ({item.prazoMeses / 12} anos)
+                      </span>
+                      <Badge variant={badgeVariant}>{badgeLabel}</Badge>
+                    </div>
+
+                    <p className="mt-1.5 text-[11px] leading-snug text-[#5B7290]">{item.resumoCurto}</p>
+
+                    <div className="mt-3 rounded-xl border border-[#E1EEFF] bg-[#F5F9FF] p-3 dark:border-sky-400/20 dark:bg-[#050D1E]">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#5B7290]">
+                            Lucro limpo ({usarReaplicado ? 'c/ CDI' : 'puro'})
+                          </p>
+                          <p
+                            className={`mt-0.5 tabular-nums text-xl font-extrabold ${
+                              lucroExibido >= item.lucroCdi
+                                ? 'text-emerald-700 dark:text-emerald-300'
+                                : lucroExibido < 0
+                                  ? 'text-red-600 dark:text-red-400'
+                                  : 'text-amber-700 dark:text-amber-300'
+                            }`}
+                          >
+                            {fmtMoedaSinal(lucroExibido)}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#5B7290]">Rentab. / TIR</p>
+                          <p className="mt-0.5 tabular-nums text-xs font-bold text-[#0F1D33]">
+                            {fmtPct(rentabExibida)} a.a.
+                          </p>
+                          <p className="tabular-nums text-[10px] text-[#5B7290]">
+                            TIR: {fmtPct(item.tirAssinaturaAaPct)} a.a.
+                          </p>
+                        </div>
+                      </div>
+                      <p
+                        className={`mt-1.5 text-[11px] font-semibold ${
+                          diffCdi >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600 dark:text-red-400'
+                        }`}
+                      >
+                        {fmtMoedaSinal(diffCdi)} vs. CDI ({formatMoeda(item.lucroCdi)})
+                      </p>
+                    </div>
+
+                    <div className="mt-3 space-y-1.5 text-xs">
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#526680]">Caixa livre mensal</span>
+                        <strong className="tabular-nums text-[#0F1D33]">{formatMoeda(item.caixaMensalMedio)}/mês</strong>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#526680]">Aporte final atual</span>
+                        <strong className="tabular-nums text-[#0F1D33]">{formatMoeda(premissas.valorOpcaoCompraFinal)}</strong>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#526680]">Aporte mín. p/ bater CDI</span>
+                        <strong
+                          className={`tabular-nums ${
+                            item.aporteFinalMinimoBaterCdi === 0
+                              ? 'text-emerald-700 dark:text-emerald-300'
+                              : 'text-amber-700 dark:text-amber-300'
+                          }`}
+                        >
+                          {item.aporteFinalMinimoBaterCdi === 0
+                            ? 'R$ 0 (já bate!)'
+                            : formatMoeda(item.aporteFinalMinimoBaterCdi)}
+                        </strong>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#526680]">Aporte p/ 25% a.a. TIR</span>
+                        <strong className="tabular-nums text-brand-700 dark:text-sky-300">
+                          {item.aporteFinalParaTirAlvo25Aa === 0
+                            ? 'R$ 0 (já atinge!)'
+                            : formatMoeda(item.aporteFinalParaTirAlvo25Aa)}
+                        </strong>
+                      </div>
+                      <div className="flex justify-between gap-2 border-t border-[#E1EEFF] pt-1.5">
+                        <span className="text-[#526680]">Total pago pelo motorista</span>
+                        <strong className="tabular-nums text-[#0F1D33]">{formatMoeda(item.totalPagoMotorista)}</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex flex-col gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={ativo ? 'default' : 'secondary'}
+                      className="w-full text-xs"
+                      onClick={() =>
+                        atualizar({
+                          horizonteMeses: item.prazoMeses,
+                          valorResidualVendaPct: item.residualTradicionalPct,
+                        })
+                      }
+                    >
+                      {ativo ? `Prazo ativo (${item.prazoMeses}m)` : `Simular ${item.prazoMeses} meses`}
+                    </Button>
+                    {item.aporteFinalParaTirAlvo25Aa > 0 && item.aporteFinalParaTirAlvo25Aa !== premissas.valorOpcaoCompraFinal && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          atualizar({
+                            horizonteMeses: item.prazoMeses,
+                            valorResidualVendaPct: item.residualTradicionalPct,
+                            valorOpcaoCompraFinal: item.aporteFinalParaTirAlvo25Aa,
+                          })
+                        }
+                        className="w-full rounded-lg border border-brand-300 bg-[#EAF3FF] px-2.5 py-1.5 text-[11px] font-bold text-brand-700 transition hover:bg-[#DCEBFF] dark:border-sky-400/35 dark:bg-sky-500/15 dark:text-sky-200 dark:hover:bg-sky-500/25"
+                      >
+                        Testar {item.prazoMeses}m + aporte {formatMoeda(item.aporteFinalParaTirAlvo25Aa)} (25% a.a.)
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Gráfico de Barras Comparativo: Lucro Limpo em 24m vs 36m vs 48m */}
+          <div className="rounded-2xl border border-[#E1EEFF] bg-[#F8FBFF] p-4 dark:border-sky-400/20 dark:bg-[#0A162D]">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold text-[#0F1D33]">
+                Gráfico comparativo de lucro limpo por prazo: CDI vs. Aluguel vs. Assinatura ({usarReaplicado ? 'reaplicando CDI' : 'dinheiro puro'})
+              </p>
+              <span className="text-[11px] text-[#5B7290]">
+                Semanal Assinatura: R$ {premissas.aluguelSemanalAssinatura.toLocaleString('pt-BR')}/sem · Aporte final: {formatMoeda(premissas.valorOpcaoCompraFinal)}
+              </span>
+            </div>
+            <div className="h-[250px] w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={dadosGraficoPrazos} margin={{ top: 10, right: 16, left: 4, bottom: 4 }} barGap={6}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.22)" vertical={false} />
+                  <XAxis dataKey="prazo" tick={{ fill: '#64748B', fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <YAxis
+                    tickFormatter={(v) => `R$ ${Math.round(Number(v) / 1000)}k`}
+                    tick={{ fill: '#64748B', fontSize: 11 }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={62}
+                  />
+                  <Tooltip
+                    formatter={(value) => formatMoeda(Number(value))}
+                    contentStyle={{
+                      backgroundColor: '#07142B',
+                      borderColor: 'rgba(56, 189, 248, 0.35)',
+                      borderRadius: '12px',
+                      color: '#F8FAFC',
+                      fontSize: '12px',
+                    }}
+                    itemStyle={{ color: '#E2E8F0' }}
+                    labelStyle={{ color: '#FFFFFF', fontWeight: 700, marginBottom: 4 }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: '12px' }} />
+                  <ReferenceLine y={0} stroke="#94A3B8" strokeDasharray="3 3" />
+                  <Bar dataKey="CDI" name={`CDI (${premissas.cdiLiquidoAaPct}% a.a.)`} fill="#94A3B8" radius={[6, 6, 0, 0]} maxBarSize={36} isAnimationActive={false} />
+                  <Bar dataKey="Aluguel" name={`Aluguel Tradicional (R$ ${premissas.aluguelSemanalTradicional}/sem)`} fill="#2389FF" radius={[6, 6, 0, 0]} maxBarSize={36} isAnimationActive={false} />
+                  <Bar dataKey="Assinatura" name={`Plano Assinatura (R$ ${premissas.aluguelSemanalAssinatura}/sem)`} fill="#10B981" radius={[6, 6, 0, 0]} maxBarSize={36} isAnimationActive={false} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* 3. PAINEL SIMPLIFICADO — OS 6 AJUSTES QUE MAIS MUDAM A CONTA */}
       <Card>
         <CardHeader className="border-b border-[#EDF4FF]">
@@ -797,6 +1059,13 @@ export function SimuladorAluguelVsAssinatura() {
                 </div>
               </div>
 
+              <CampoMoeda
+                id="sim-sem-trad-top"
+                label="Semanal Aluguel Trad."
+                valor={premissas.aluguelSemanalTradicional}
+                onChange={(v) => atualizar({ aluguelSemanalTradicional: v })}
+              />
+
               <CampoNumero
                 id="sim-cdi"
                 label="Rendimento CDI líquido"
@@ -807,10 +1076,10 @@ export function SimuladorAluguelVsAssinatura() {
               />
             </div>
 
-            {/* Controle 3: Racha de Despesas + Entrada/Opção Final */}
+            {/* Controle 3: Racha de Despesas + Entrada/Aporte Final */}
             <div className="space-y-3 rounded-2xl border border-[#E1EEFF] bg-[#F8FBFF] p-4">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-bold text-[#0F1D33]">3. Racha, entrada e valor final</p>
+                <p className="text-xs font-bold text-[#0F1D33]">3. Racha, entrada e aporte final</p>
                 <button
                   type="button"
                   onClick={() =>
@@ -820,7 +1089,7 @@ export function SimuladorAluguelVsAssinatura() {
                         : { taxaAdesaoEntradaMotorista: 10000, valorOpcaoCompraFinal: 15000 }
                     )
                   }
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#EAF3FF] px-2 py-0.5 text-[11px] font-semibold text-brand-700 hover:bg-[#DCEBFF]"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#EAF3FF] px-2 py-0.5 text-[11px] font-semibold text-brand-700 hover:bg-[#DCEBFF] dark:bg-sky-500/15 dark:text-sky-200 dark:hover:bg-sky-500/25"
                 >
                   <Sparkles className="h-3 w-3" />
                   {premissas.taxaAdesaoEntradaMotorista > 0 || premissas.valorOpcaoCompraFinal > 0 ? 'Zerar extras' : 'Testar 10k + 15k'}
@@ -838,7 +1107,7 @@ export function SimuladorAluguelVsAssinatura() {
                       className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
                         premissas.rachaDespesasMotoristaPct === pct
                           ? 'border-brand-500 bg-brand-600 text-white'
-                          : 'border-[#D3E4FF] bg-white text-[#4A6282] hover:bg-[#EAF3FF]'
+                          : 'border-[#D3E4FF] bg-white text-[#4A6282] hover:bg-[#EAF3FF] dark:border-sky-400/25 dark:bg-[#071327] dark:text-sky-200'
                       }`}
                     >
                       {pct}%
@@ -853,12 +1122,58 @@ export function SimuladorAluguelVsAssinatura() {
                 valor={premissas.taxaAdesaoEntradaMotorista}
                 onChange={(v) => atualizar({ taxaAdesaoEntradaMotorista: v })}
               />
-              <CampoMoeda
-                id="sim-opcao"
-                label="Valor final p/ transferir"
-                valor={premissas.valorOpcaoCompraFinal}
-                onChange={(v) => atualizar({ valorOpcaoCompraFinal: v })}
-              />
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="sim-opcao" className="text-xs font-medium text-[#4A6282]">
+                    Aporte final (mês {premissas.horizonteMeses})
+                  </Label>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label="Diminuir 5 mil no aporte final"
+                      onClick={() => atualizar({ valorOpcaoCompraFinal: Math.max(0, premissas.valorOpcaoCompraFinal - 5000) })}
+                      className="flex h-8 w-7 items-center justify-center rounded-lg border border-[#D3E4FF] bg-white text-[#1E3354] hover:bg-[#EAF3FF] dark:border-sky-400/25 dark:bg-[#071327] dark:text-sky-200"
+                    >
+                      <Minus className="h-3 w-3" />
+                    </button>
+                    <div className="relative w-24">
+                      <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-[#7A90AD]">R$</span>
+                      <Input
+                        id="sim-opcao"
+                        type="text"
+                        inputMode="numeric"
+                        className="h-8 pl-6 pr-2 text-right text-xs font-bold tabular-nums"
+                        value={formatarMoedaInput(premissas.valorOpcaoCompraFinal || 0)}
+                        onChange={(e) => atualizar({ valorOpcaoCompraFinal: digitosParaReais(e.target.value) })}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Aumentar 5 mil no aporte final"
+                      onClick={() => atualizar({ valorOpcaoCompraFinal: premissas.valorOpcaoCompraFinal + 5000 })}
+                      className="flex h-8 w-7 items-center justify-center rounded-lg border border-[#D3E4FF] bg-white text-[#1E3354] hover:bg-[#EAF3FF] dark:border-sky-400/25 dark:bg-[#071327] dark:text-sky-200"
+                    >
+                      <Plus className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-4 gap-1">
+                  {[0, 15000, 30000, 45000].map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => atualizar({ valorOpcaoCompraFinal: v })}
+                      className={`rounded-md border py-1 text-[11px] font-semibold transition ${
+                        premissas.valorOpcaoCompraFinal === v
+                          ? 'border-brand-500 bg-brand-600 text-white'
+                          : 'border-[#D3E4FF] bg-white text-[#4A6282] hover:bg-[#EAF3FF] dark:border-sky-400/25 dark:bg-[#071327] dark:text-sky-200'
+                      }`}
+                    >
+                      {v === 0 ? 'R$ 0' : `R$ ${v / 1000}k`}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
 
@@ -983,6 +1298,15 @@ export function SimuladorAluguelVsAssinatura() {
                 <Tooltip
                   formatter={(value) => formatMoeda(Number(value))}
                   labelFormatter={(label) => `Mês ${label}`}
+                  contentStyle={{
+                    backgroundColor: '#07142B',
+                    borderColor: 'rgba(56, 189, 248, 0.35)',
+                    borderRadius: '12px',
+                    color: '#F8FAFC',
+                    fontSize: '12px',
+                  }}
+                  itemStyle={{ color: '#E2E8F0' }}
+                  labelStyle={{ color: '#FFFFFF', fontWeight: 700, marginBottom: 4 }}
                 />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
                 <Line
@@ -992,6 +1316,7 @@ export function SimuladorAluguelVsAssinatura() {
                   stroke="#2389FF"
                   strokeWidth={2.5}
                   dot={false}
+                  isAnimationActive={false}
                 />
                 <Line
                   type="monotone"
@@ -1000,6 +1325,7 @@ export function SimuladorAluguelVsAssinatura() {
                   stroke="#10B981"
                   strokeWidth={2.5}
                   dot={false}
+                  isAnimationActive={false}
                 />
                 <Line
                   type="monotone"
@@ -1009,6 +1335,7 @@ export function SimuladorAluguelVsAssinatura() {
                   strokeWidth={2}
                   strokeDasharray="5 5"
                   dot={false}
+                  isAnimationActive={false}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -1019,7 +1346,7 @@ export function SimuladorAluguelVsAssinatura() {
           <CardHeader className="border-b border-[#EDF4FF]">
             <CardTitle className="text-sm">Quanto você ganha limpo por faixa semanal ({premissas.horizonteMeses}m)</CardTitle>
             <p className="text-xs text-[#5B7290]">
-              CDI no mesmo período rende <strong>{fmtMoedaSinal(cdiLucro)}</strong>. Clique na linha para testar o valor.
+              CDI no mesmo período rende <strong>{fmtMoedaSinal(cdiLucro)}</strong>. Clique na linha para testar essa semanal na Assinatura (mantendo o Aluguel Tradicional em R$ {premissas.aluguelSemanalTradicional.toLocaleString('pt-BR')}/sem).
             </p>
           </CardHeader>
           <CardContent className="overflow-x-auto pt-3">
@@ -1042,11 +1369,10 @@ export function SimuladorAluguelVsAssinatura() {
                       key={row.semanal}
                       onClick={() =>
                         atualizar({
-                          aluguelSemanalTradicional: row.semanal,
                           aluguelSemanalAssinatura: row.semanal,
                         })
                       }
-                      className={`cursor-pointer transition hover:bg-[#F0F7FF] ${selecionada ? 'bg-[#EAF3FF]/80 font-semibold' : ''}`}
+                      className={`cursor-pointer transition hover:bg-[#F0F7FF] dark:hover:bg-sky-500/10 ${selecionada ? 'bg-[#EAF3FF]/80 font-semibold dark:bg-sky-500/15' : ''}`}
                     >
                       <td className="py-2.5 pr-2 tabular-nums font-semibold text-[#0F1D33]">
                         R$ {row.semanal.toLocaleString('pt-BR')}
