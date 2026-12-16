@@ -7,6 +7,7 @@ import {
   Car,
   CheckCircle2,
   ChevronDown,
+  ChevronUp,
   Clock,
   HelpCircle,
   Landmark,
@@ -180,6 +181,7 @@ export function SimuladorAluguelVsAssinatura() {
   // Padrão: comparação justa com o CDI (reaplicando sobras mensais no próprio CDI)
   const [modoComparacao, setModoComparacao] = useState<'sem_reaplicar' | 'reaplicando_cdi'>('reaplicando_cdi');
   const [detalhesAbertos, setDetalhesAbertos] = useState(false);
+  const [cdiExpandido, setCdiExpandido] = useState(false);
 
   // Estado local do mini-form de registro de mudança do CDI
   const [novoCdiMes, setNovoCdiMes] = useState<number>(7);
@@ -445,29 +447,45 @@ export function SimuladorAluguelVsAssinatura() {
         </CardContent>
       </Card>
 
-      {/* 1B. GESTOR DO CDI ATUAL & HISTÓRICO DE MUDANÇAS (REALIZADO VS. PROVISÃO) */}
+      {/* 1B. GESTOR DO CDI ATUAL & HISTÓRICO DE MUDANÇAS (COMPACTO POR PADRÃO) */}
       <Card className="border-amber-300/60 dark:border-amber-400/35">
-        <CardHeader className="flex flex-col gap-2 border-b border-[#EDF4FF] sm:flex-row sm:items-center sm:justify-between">
+        <CardHeader
+          className={`flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between ${
+            cdiExpandido ? 'border-b border-[#EDF4FF]' : 'py-3.5'
+          }`}
+        >
           <div>
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
               <Landmark className="h-3.5 w-3.5" />
-              CDI Atual & Histórico de Taxas (Realizado vs. Provisão)
+              CDI Atual &amp; Histórico de Taxas (Realizado vs. Provisão)
             </p>
-            <CardTitle className="mt-0.5 text-sm">
-              Informe o CDI de hoje e registre mudanças futuras — o sistema congela o que já passou e projeta o restante
-            </CardTitle>
+            {cdiExpandido && (
+              <CardTitle className="mt-0.5 text-sm">
+                Informe o CDI de hoje e registre mudanças futuras — o sistema congela o que já passou e projeta o restante
+              </CardTitle>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="warning">
-              CDI bruto atual: {fmtPct(resultado.cdi.taxaAtualBrutaAaPct, 2)} a.a.
+              CDI bruto: {fmtPct(resultado.cdi.taxaAtualBrutaAaPct, 2)} a.a.
             </Badge>
             <Badge variant="default">
-              Líquido efetivo ({premissas.horizonteMeses}m): {fmtPct(cdiRentabAaPct, 2)} a.a.
+              Líquido ({premissas.horizonteMeses}m): {fmtPct(cdiRentabAaPct, 2)} a.a.
             </Badge>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setCdiExpandido((v) => !v)}
+            >
+              {cdiExpandido ? 'Recolher CDI' : 'Configurar CDI / Histórico'}
+              {cdiExpandido ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            </Button>
           </div>
         </CardHeader>
 
-        <CardContent className="space-y-4 pt-4">
+        {cdiExpandido && (
+          <CardContent className="space-y-4 pt-4">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             {/* Bloco A: Taxa atual + IR */}
             <div className="space-y-3 rounded-2xl border border-[#E1EEFF] bg-[#F8FBFF] p-4 lg:col-span-4 dark:border-sky-400/20 dark:bg-[#0A162D]">
@@ -695,6 +713,7 @@ export function SimuladorAluguelVsAssinatura() {
             </div>
           </div>
         </CardContent>
+        )}
       </Card>
 
       {/* 2. BLOCO HERO — LEITURA EM 3 SEGUNDOS: QUANTO VOCÊ COLOCA HOJE → QUANTO GANHA NO FIM */}
