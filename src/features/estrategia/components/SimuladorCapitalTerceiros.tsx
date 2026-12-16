@@ -346,6 +346,7 @@ export function SimuladorCapitalTerceiros() {
   const invLucro = usarReaplicado ? inv.lucroTotalComCdi : inv.lucroTotalSemCdi;
   const invLucroAno = usarReaplicado ? inv.lucroAnualMedioComCdi : inv.lucroAnualMedioSemCdi;
   const invRentabAa = usarReaplicado ? inv.rentabAnualComCdiPct : inv.rentabAnualSemCdiPct;
+  const invRentabAm = usarReaplicado ? inv.rentabMensalComCdiPct : inv.rentabMensalSemCdiPct;
   const invPctCdi = usarReaplicado ? inv.pctDoCdiComCdi : inv.pctDoCdiSemCdi;
   const invVsCdi = usarReaplicado ? inv.diferencaVsCdiComCdi : inv.diferencaVsCdiSemCdi;
   const invFinal = usarReaplicado ? inv.patrimonioComCdi : inv.totalSemCdi;
@@ -804,16 +805,30 @@ export function SimuladorCapitalTerceiros() {
               </p>
             </div>
 
-            {premissas.modalidade !== 'assinatura' && (
-              <Button
+            <div className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#DCEBFF] bg-[#F6FAFF] p-1 text-xs dark:border-sky-400/25 dark:bg-[#071327]">
+              <button
                 type="button"
-                variant="secondary"
-                size="sm"
                 onClick={() => mudarModalidade('assinatura')}
+                className={`rounded-lg px-3 py-1.5 font-semibold transition ${
+                  premissas.modalidade === 'assinatura'
+                    ? 'bg-emerald-600 text-white shadow-sm dark:bg-emerald-500 dark:text-[#04131A]'
+                    : 'text-[#526680] hover:text-[#0F1D33] dark:text-sky-200/80 dark:hover:text-white'
+                }`}
               >
-                Voltar para Assinatura (36m)
-              </Button>
-            )}
+                Assinatura (carro vai p/ mot.)
+              </button>
+              <button
+                type="button"
+                onClick={() => mudarModalidade('tradicional')}
+                className={`rounded-lg px-3 py-1.5 font-semibold transition ${
+                  premissas.modalidade === 'tradicional'
+                    ? 'bg-brand-600 text-white shadow-sm'
+                    : 'text-[#526680] hover:text-[#0F1D33] dark:text-sky-200/80 dark:hover:text-white'
+                }`}
+              >
+                Tradicional (carro fica seu)
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -867,6 +882,133 @@ export function SimuladorCapitalTerceiros() {
               </div>
             </div>
           </div>
+
+          {/* Barra de edição rápida inline (sem precisar rolar para baixo) */}
+          <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#DCEBFF] bg-[#F6FAFF] p-3 sm:grid-cols-3 lg:grid-cols-5 dark:border-sky-400/20 dark:bg-[#071327]">
+            <div className="space-y-1">
+              <Label htmlFor="apres-preco-carro" className="text-[11px] font-semibold text-[#4A6282]">
+                Valor do carro (R$)
+              </Label>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-[#7A90AD]">
+                  R$
+                </span>
+                <CurrencyInput
+                  id="apres-preco-carro"
+                  className="h-8 pl-7 pr-2 text-right text-xs font-bold tabular-nums"
+                  value={premissas.precoVeiculo || 0}
+                  onChange={(v) =>
+                    atualizar(
+                      premissas.formaAquisicao === 'avista'
+                        ? { precoVeiculo: v, valorEntrada: v }
+                        : { precoVeiculo: v }
+                    )
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="apres-semanal" className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
+                {premissas.modalidade === 'assinatura' ? 'Assinatura (R$/sem)' : 'Aluguel (R$/sem)'}
+              </Label>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-[#7A90AD]">
+                  R$
+                </span>
+                <CurrencyInput
+                  id="apres-semanal"
+                  className="h-8 border-emerald-400/50 pl-7 pr-2 text-right text-xs font-bold tabular-nums dark:border-emerald-400/40"
+                  value={premissas.aluguelSemanal || 0}
+                  onChange={(v) => atualizar({ aluguelSemanal: v })}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="apres-taxa-adm" className="text-[11px] font-semibold text-[#4A6282]">
+                Taxa ADM (% receita)
+              </Label>
+              <div className="relative">
+                <NumberInput
+                  id="apres-taxa-adm"
+                  min={0}
+                  max={50}
+                  className="h-8 pr-7 text-right text-xs font-bold tabular-nums"
+                  value={premissas.taxaPctReceita}
+                  onChange={(v) => atualizar({ modeloCobranca: 'pct_receita', taxaPctReceita: v })}
+                />
+                <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-[#7A90AD]">
+                  %
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <span className="block text-[11px] font-semibold text-[#4A6282]">Prazo do contrato</span>
+              <div className="grid h-8 grid-cols-3 gap-1">
+                {([24, 36, 48] as PrazoTerceirosMeses[]).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() =>
+                      atualizar({
+                        horizonteMeses: m,
+                        ...(premissas.formaAquisicao === 'financiado' ? { prazoFinanciamentoMeses: m } : {}),
+                      })
+                    }
+                    className={`rounded-lg border text-xs font-bold transition ${
+                      premissas.horizonteMeses === m
+                        ? 'border-brand-500 bg-brand-600 text-white'
+                        : 'border-[#D3E4FF] bg-white text-[#4A6282] hover:bg-[#EAF3FF] dark:border-sky-400/25 dark:bg-[#0A162D] dark:text-sky-200'
+                    }`}
+                  >
+                    {m}m
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              {premissas.modalidade === 'assinatura' ? (
+                <>
+                  <Label htmlFor="apres-valor-final" className="text-[11px] font-semibold text-[#4A6282]">
+                    Opção final carro (M{premissas.horizonteMeses})
+                  </Label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-[#7A90AD]">
+                      R$
+                    </span>
+                    <CurrencyInput
+                      id="apres-valor-final"
+                      className="h-8 pl-7 pr-2 text-right text-xs font-bold tabular-nums"
+                      value={premissas.valorOpcaoCompraFinal || 0}
+                      onChange={(v) => atualizar({ valorOpcaoCompraFinal: v })}
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span className="block text-[11px] font-semibold text-[#4A6282]">
+                    Valor do carro no fim
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => atualizar({ giroSemDepreciacao: !premissas.giroSemDepreciacao })}
+                    className={`h-8 w-full rounded-lg border px-2 text-xs font-bold transition ${
+                      premissas.giroSemDepreciacao
+                        ? 'border-cyan-500 bg-cyan-600 text-white'
+                        : 'border-[#D3E4FF] bg-white text-[#4A6282] dark:border-sky-400/25 dark:bg-[#0A162D] dark:text-sky-200'
+                    }`}
+                  >
+                    {premissas.giroSemDepreciacao
+                      ? 'Giro 0% (100% carro)'
+                      : `Revenda ${premissas.valorResidualVendaPct}%`}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
         </CardHeader>
 
         <CardContent className="space-y-5 pt-5">
@@ -897,7 +1039,8 @@ export function SimuladorCapitalTerceiros() {
                 <span className="text-xs font-semibold text-[#5B7290]">/mês</span>
               </p>
               <p className="mt-0.5 text-[11px] text-[#5B7290]">
-                Já descontando {taxaCurta} ADM e custos
+                {fmtPct(inv.cashOnCashMensalPct, 2)} a.m. de fluxo ·{' '}
+                {formatMoeda(inv.sobraLiquidaMensal * 12 * carrosInvestidor)}/ano
               </p>
             </div>
 
@@ -923,16 +1066,184 @@ export function SimuladorCapitalTerceiros() {
 
             <div className="rounded-xl border border-cyan-400/40 bg-[#F0F9FF] p-3.5 dark:border-cyan-400/30 dark:bg-[#071930]">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-cyan-800 dark:text-cyan-300">
-                Rentabilidade sobre o capital
+                Rentabilidade real (mês e ano)
               </p>
-              <p className="mt-1 tabular-nums text-xl font-extrabold text-brand-700 dark:text-cyan-200">
-                {fmtPct(invRentabAa)} <span className="text-xs font-semibold">a.a.</span>
+              <p className="mt-1 tabular-nums text-lg font-extrabold text-brand-700 dark:text-cyan-200">
+                {fmtPct(invRentabAm, 2)} <span className="text-xs font-semibold">a.m.</span> · {fmtPct(invRentabAa, 1)}{' '}
+                <span className="text-xs font-semibold">a.a.</span>
               </p>
               <p className="mt-0.5 text-[11px] text-[#4A6282] dark:text-sky-200/85">
-                <strong>{invPctCdi !== null ? `${Math.round(invPctCdi)}% do CDI` : '—'}</strong> · Payback Mês{' '}
+                TIR real: <strong>{fmtPct(inv.tirMensalPct, 2)} a.m.</strong> ({fmtPct(inv.tirAnualPct, 1)} a.a.) ·{' '}
+                <strong>{invPctCdi !== null ? `${Math.round(invPctCdi)}% CDI` : '—'}</strong> · Payback M
                 {inv.paybackMeses ?? premissas.horizonteMeses}
               </p>
             </div>
+          </div>
+
+          {/* Extrato transparente "Na Ponta do Lápis": composição em R$ + tabela Mensal × Anual */}
+          <div className="rounded-2xl border border-[#DCEBFF] bg-[#F8FBFF] p-4 dark:border-sky-400/20 dark:bg-[#071327]">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wide text-brand-700 dark:text-cyan-300">
+                  Extrato na ponta do lápis · Rentabilidade real sobre{' '}
+                  {formatMoeda(inv.capitalInvestido * carrosInvestidor)} ({carrosInvestidor}{' '}
+                  {carrosInvestidor === 1 ? 'carro' : 'carros'})
+                </p>
+                <p className="text-[11px] text-[#5B7290]">
+                  Veja exatamente quanto entra em dinheiro, o efeito de reaplicar no CDI, o destino do carro no Mês{' '}
+                  {premissas.horizonteMeses} e a taxa real mensal e anual.
+                </p>
+              </div>
+              <Badge variant={premissas.modalidade === 'assinatura' ? 'default' : 'success'}>
+                {premissas.modalidade === 'assinatura'
+                  ? premissas.valorOpcaoCompraFinal > 0
+                    ? `Assinatura · Opção final ${formatMoeda(premissas.valorOpcaoCompraFinal * carrosInvestidor)}`
+                    : `Assinatura · Carro transfere p/ motorista no M${premissas.horizonteMeses}`
+                  : premissas.giroSemDepreciacao
+                    ? 'Tradicional · Carro preservado (Giro 0%)'
+                    : `Tradicional · Revenda de ${premissas.valorResidualVendaPct}% no M${premissas.horizonteMeses}`}
+              </Badge>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+              {/* Coluna 1: Composição do resultado em R$ */}
+              <div className="space-y-2 rounded-xl border border-[#E1EEFF] bg-white p-3.5 text-xs xl:col-span-6 dark:border-sky-400/15 dark:bg-[#0A1830]">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-[#5B7290]">
+                  1. Conta completa em {premissas.horizonteMeses} meses
+                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[#526680]">Capital investido hoje ({carrosInvestidor}×)</span>
+                  <strong className="tabular-nums text-[#0F1D33]">
+                    {formatMoeda(inv.capitalInvestido * carrosInvestidor)}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[#526680]">
+                    Soma pura dos {premissas.horizonteMeses} repasses ({premissas.horizonteMeses} ×{' '}
+                    {formatMoeda(inv.sobraLiquidaMensal * carrosInvestidor)})
+                  </span>
+                  <strong className="tabular-nums text-[#0F1D33]">
+                    {formatMoeda(inv.totalRepassesPuros * carrosInvestidor)}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[#526680]">Juros reaplicando as parcelas mensais no CDI</span>
+                  <strong className="tabular-nums text-cyan-700 dark:text-cyan-300">
+                    {usarReaplicado
+                      ? fmtMoedaSinal(inv.jurosCdiSobreRepasses * carrosInvestidor)
+                      : 'R$ 0,00 (sem reaplicar)'}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[#526680]">Valor do carro no Mês {premissas.horizonteMeses}</span>
+                  {premissas.modalidade === 'assinatura' && inv.valorFinalAtivo <= 0 ? (
+                    <strong className="tabular-nums text-amber-700 dark:text-amber-300">
+                      R$ 0,00 (passa p/ motorista)
+                    </strong>
+                  ) : (
+                    <strong className="tabular-nums text-emerald-700 dark:text-emerald-300">
+                      {fmtMoedaSinal(inv.valorFinalAtivo * carrosInvestidor)}
+                    </strong>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-2 border-t border-[#E1EEFF] pt-2 dark:border-sky-400/15">
+                  <span className="font-semibold text-[#0F1D33]">
+                    Total final ({formatMoeda(invFinal * carrosInvestidor)}) − Capital investido
+                  </span>
+                  <strong
+                    className={`tabular-nums text-sm font-extrabold ${
+                      invLucro >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600'
+                    }`}
+                  >
+                    {fmtMoedaSinal(invLucro * carrosInvestidor)} lucro
+                  </strong>
+                </div>
+              </div>
+
+              {/* Coluna 2: Tabela Mensal (% a.m.) x Anual (% a.a.) */}
+              <div className="overflow-x-auto rounded-xl border border-[#E1EEFF] bg-white p-3.5 text-xs xl:col-span-6 dark:border-sky-400/15 dark:bg-[#0A1830]">
+                <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-[#5B7290]">
+                  2. Rentabilidade mensal (% a.m.) vs. anual (% a.a.)
+                </p>
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#E1EEFF] text-[10px] uppercase tracking-wide text-[#5B7290] dark:border-sky-400/15">
+                      <th className="pb-1.5 pr-2">Indicador</th>
+                      <th className="px-2 pb-1.5 text-right">Ao mês</th>
+                      <th className="px-2 pb-1.5 text-right">Ao ano</th>
+                      <th className="pb-1.5 pl-2">Leitura rápida</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EDF4FF] dark:divide-sky-400/10">
+                    <tr>
+                      <td className="py-1.5 pr-2 font-semibold text-[#0F1D33]">Fluxo de caixa bruto</td>
+                      <td className="px-2 py-1.5 text-right tabular-nums font-bold text-[#0F1D33]">
+                        {fmtPct(inv.cashOnCashMensalPct, 2)}
+                      </td>
+                      <td className="px-2 py-1.5 text-right tabular-nums text-[#526680]">
+                        {fmtPct(inv.cashOnCashMensalPct !== null ? inv.cashOnCashMensalPct * 12 : null, 1)}
+                      </td>
+                      <td className="py-1.5 pl-2 text-[11px] text-[#5B7290]">
+                        Entrada na conta (parte devolve o carro)
+                      </td>
+                    </tr>
+                    <tr className="bg-emerald-50/45 dark:bg-emerald-500/[0.07]">
+                      <td className="py-1.5 pr-2 font-bold text-emerald-800 dark:text-emerald-300">
+                        TIR Real (saldo alocado)
+                      </td>
+                      <td className="px-2 py-1.5 text-right tabular-nums font-extrabold text-emerald-700 dark:text-emerald-300">
+                        {fmtPct(inv.tirMensalPct, 2)}
+                      </td>
+                      <td className="px-2 py-1.5 text-right tabular-nums font-extrabold text-emerald-700 dark:text-emerald-300">
+                        {fmtPct(inv.tirAnualPct, 1)}
+                      </td>
+                      <td className="py-1.5 pl-2 text-[11px] text-emerald-800/90 dark:text-emerald-200/85">
+                        Retorno real enquanto o capital está aplicado
+                      </td>
+                    </tr>
+                    <tr className="bg-cyan-50/45 dark:bg-cyan-500/[0.07]">
+                      <td className="py-1.5 pr-2 font-bold text-brand-800 dark:text-cyan-300">
+                        Rentab. Composta ({usarReaplicado ? 'c/ CDI' : 'pura'})
+                      </td>
+                      <td className="px-2 py-1.5 text-right tabular-nums font-extrabold text-brand-700 dark:text-cyan-200">
+                        {fmtPct(invRentabAm, 2)}
+                      </td>
+                      <td className="px-2 py-1.5 text-right tabular-nums font-extrabold text-brand-700 dark:text-cyan-200">
+                        {fmtPct(invRentabAa, 1)}
+                      </td>
+                      <td className="py-1.5 pl-2 text-[11px] text-[#4A6282] dark:text-sky-200/85">
+                        {invPctCdi !== null ? `${Math.round(invPctCdi)}% do CDI` : '—'} no fechamento de{' '}
+                        {premissas.horizonteMeses}m
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-2 font-semibold text-amber-800 dark:text-amber-300">
+                        CDI Líquido (referência)
+                      </td>
+                      <td className="px-2 py-1.5 text-right tabular-nums font-bold text-amber-700 dark:text-amber-300">
+                        {fmtPct(inv.cdiTaxaLiquidaAmPct, 2)}
+                      </td>
+                      <td className="px-2 py-1.5 text-right tabular-nums font-bold text-amber-700 dark:text-amber-300">
+                        {fmtPct(inv.cdiTaxaLiquidaAaPct, 2)}
+                      </td>
+                      <td className="py-1.5 pl-2 text-[11px] text-[#5B7290]">
+                        Total final: {formatMoeda((inv.capitalInvestido + inv.cdiLucroMesmoCapital) * carrosInvestidor)}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {premissas.modalidade === 'assinatura' && inv.valorFinalAtivo <= 0 && (
+              <p className="mt-3 rounded-lg border border-sky-400/20 bg-white/75 px-3 py-2 text-[11px] leading-relaxed text-[#4A6282] dark:bg-[#050E1E] dark:text-sky-200/85">
+                <strong className="text-[#0F1D33] dark:text-white">Por que o carro entra como R$ 0 no fim da Assinatura?</strong>{' '}
+                Porque no Plano Assinatura ({formatMoeda(premissas.aluguelSemanal)}/sem + {premissas.rachaDespesasMotoristaPct}% de racha) o carro passa para o motorista no Mês {premissas.horizonteMeses}. Por isso, os primeiros{' '}
+                <strong>{inv.paybackMeses ?? premissas.horizonteMeses} meses</strong> devolvem os{' '}
+                <strong>{formatMoeda(inv.capitalInvestido * carrosInvestidor)}</strong> investidos, e o excedente (+ juros do CDI) vira lucro líquido real de{' '}
+                <strong>{fmtMoedaSinal(invLucro * carrosInvestidor)}</strong>. Se cobrar aporte final do motorista, preencha <strong>Opção final carro</strong> acima; se o carro continuar seu, alterne para <strong>Tradicional</strong>.
+              </p>
+            )}
           </div>
 
           {/* 2 Gráficos Recharts lado a lado */}
@@ -1477,7 +1788,7 @@ export function SimuladorCapitalTerceiros() {
 
               <CampoMoeda
                 id="terc-semanal"
-                label="Semanal motorista"
+                label={premissas.modalidade === 'assinatura' ? 'Assinatura (R$/sem)' : 'Aluguel (R$/sem)'}
                 valor={premissas.aluguelSemanal}
                 onChange={(v) => atualizar({ aluguelSemanal: v })}
               />
