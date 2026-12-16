@@ -46,6 +46,7 @@ export interface Plano {
 // === PARÂMETROS REAIS — MARINGÁ / PARANÁ 2026 ===
 export const SEMANAS_POR_MES = 52 / 12;
 export const SEMANAS_36_MESES = 156; // 3 anos exatos = 36 * (52 / 12)
+export const SEMANAS_60_MESES = 260; // 5 anos exatos = 60 * (52 / 12)
 export const IPVA_ALIQUOTA_PR = 0.019; // Alíquota geral IPVA Paraná 2026 (1,9%)
 export const LICENCIAMENTO_ANUAL_PR = 95; // Licenciamento anual PR aproximado
 export const FATOR_CONSUMO_APP = 0.88; // Uso real em app (AC ligado + trânsito urbano ≈ -12% vs Inmetro)
@@ -541,6 +542,136 @@ export function calcularComparativoPatrimonio36m(
     },
     economiaLiquidaVsAluguel,
     diferencaSemanalAprox,
+    kmMensalRef,
+    modeloEletrico,
+  };
+}
+
+export interface PontoAnual5Anos {
+  ano: number;
+  label: string;
+  fase: string;
+  aluguelAno: number;
+  assinaturaAno: number;
+  economiaAno: number;
+}
+
+export interface PontoAcumulado5Anos {
+  ano: number;
+  label: string;
+  aluguelAcumulado: number;
+  assinaturaDesembolso: number;
+  assinaturaLiquido: number;
+  patrimonioEstimado: number;
+}
+
+export function calcularComparativo5Anos(
+  planoAluguel: Plano,
+  valorPatrimonioAno3: number,
+  kmMensalRef = 6000,
+  modeloEletrico: ModeloEletrico = modelos[0]
+) {
+  const gastoAnualAluguel = planoAluguel.preco * 52;
+  const aluguelTotal3Anos = gastoAnualAluguel * 3;
+  const aluguelTotalAnos4e5 = gastoAnualAluguel * 2;
+  const aluguelTotal5Anos = gastoAnualAluguel * 5;
+
+  const custos50 = calcularCustosCompartilhadosEletrico50Mensal(kmMensalRef, modeloEletrico);
+  const custos50Mensal = custos50.totalMensal;
+  const custos100Mensal = custos50Mensal * 2;
+
+  const parcelasAssinaturaAno = PLANO_ASSINATURA.preco * 52;
+  const custos50Ano = custos50Mensal * 12;
+  const gastoAnualAssinaturaAnos1a3 = parcelasAssinaturaAno + custos50Ano;
+  const assinaturaTotal3Anos = gastoAnualAssinaturaAnos1a3 * 3;
+
+  // Anos 4 e 5: carro quitado no nome do motorista — R$ 0 de aluguel semanal, pagando 100% dos custos próprios
+  const gastoAnualAssinaturaAnos4e5 = custos100Mensal * 12;
+  const assinaturaTotalAnos4e5 = gastoAnualAssinaturaAnos4e5 * 2;
+  const assinaturaTotal5Anos = assinaturaTotal3Anos + assinaturaTotalAnos4e5;
+
+  // Patrimônio estimado: transferido no final do Ano 3; depreciação adicional realista (~10%/ano) nos Anos 4 e 5
+  const patrimonioAno3 = valorPatrimonioAno3;
+  const patrimonioAno4 = Math.round((valorPatrimonioAno3 * 0.9) / 1000) * 1000;
+  const patrimonioAno5 = Math.round((valorPatrimonioAno3 * 0.8) / 1000) * 1000;
+
+  const economiaCaixaAnos4e5 = aluguelTotalAnos4e5 - assinaturaTotalAnos4e5;
+  const economiaMensalAnos4e5 = economiaCaixaAnos4e5 / 24;
+  const economiaCaixa5Anos = aluguelTotal5Anos - assinaturaTotal5Anos;
+  const custoLiquidoAssinatura5Anos = assinaturaTotal5Anos - patrimonioAno5;
+  const vantagemTotal5Anos = aluguelTotal5Anos - custoLiquidoAssinatura5Anos;
+  const reducaoAnualAnos4e5Pct = Math.round(
+    ((gastoAnualAssinaturaAnos1a3 - gastoAnualAssinaturaAnos4e5) / gastoAnualAssinaturaAnos1a3) * 100
+  );
+
+  const serieAnual: PontoAnual5Anos[] = [1, 2, 3, 4, 5].map((ano) => {
+    const semAluguel = ano >= 4;
+    const assinaturaAno = Math.round(semAluguel ? gastoAnualAssinaturaAnos4e5 : gastoAnualAssinaturaAnos1a3);
+    const aluguelAno = Math.round(gastoAnualAluguel);
+    return {
+      ano,
+      label: `Ano ${ano}`,
+      fase: ano === 3 ? 'Carro 0 km seu!' : semAluguel ? 'Sem aluguel' : 'Assinatura 50/50',
+      aluguelAno,
+      assinaturaAno,
+      economiaAno: aluguelAno - assinaturaAno,
+    };
+  });
+
+  const serieAcumulada: PontoAcumulado5Anos[] = [0, 1, 2, 3, 4, 5].map((ano) => {
+    const aluguelAcumulado = Math.round(gastoAnualAluguel * ano);
+    const assinaturaDesembolso = Math.round(
+      ano <= 3
+        ? gastoAnualAssinaturaAnos1a3 * ano
+        : assinaturaTotal3Anos + gastoAnualAssinaturaAnos4e5 * (ano - 3)
+    );
+    const patrimonioEstimado =
+      ano < 3 ? 0 : ano === 3 ? patrimonioAno3 : ano === 4 ? patrimonioAno4 : patrimonioAno5;
+    return {
+      ano,
+      label: ano === 0 ? 'Início' : `Ano ${ano}`,
+      aluguelAcumulado,
+      assinaturaDesembolso,
+      assinaturaLiquido: Math.round(assinaturaDesembolso - patrimonioEstimado),
+      patrimonioEstimado,
+    };
+  });
+
+  return {
+    aluguel: {
+      plano: planoAluguel,
+      gastoAnual: gastoAnualAluguel,
+      total3Anos: aluguelTotal3Anos,
+      totalAnos4e5: aluguelTotalAnos4e5,
+      total5Anos: aluguelTotal5Anos,
+      patrimonioAno3: 0,
+      patrimonioAno5: 0,
+      custoLiquido5Anos: aluguelTotal5Anos,
+      custoSemanalAno6: planoAluguel.preco,
+    },
+    assinatura: {
+      plano: PLANO_ASSINATURA,
+      custos50Mensal,
+      custos100Mensal,
+      parcelas3Anos: PLANO_ASSINATURA.preco * SEMANAS_36_MESES,
+      custos50Em3Anos: custos50Ano * 3,
+      gastoAnualAnos1a3: gastoAnualAssinaturaAnos1a3,
+      total3Anos: assinaturaTotal3Anos,
+      gastoAnualAnos4e5: gastoAnualAssinaturaAnos4e5,
+      totalAnos4e5: assinaturaTotalAnos4e5,
+      total5Anos: assinaturaTotal5Anos,
+      patrimonioAno3,
+      patrimonioAno5,
+      custoLiquido5Anos: custoLiquidoAssinatura5Anos,
+      custoSemanalAno6: 0,
+    },
+    economiaCaixaAnos4e5,
+    economiaMensalAnos4e5,
+    economiaCaixa5Anos,
+    vantagemTotal5Anos,
+    reducaoAnualAnos4e5Pct,
+    serieAnual,
+    serieAcumulada,
     kmMensalRef,
     modeloEletrico,
   };
