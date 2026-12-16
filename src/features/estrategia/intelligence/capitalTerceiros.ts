@@ -121,9 +121,23 @@ export type LinhaSensibilidadeTaxa = {
   ganhaGanha: boolean;
 };
 
+export type PontoSerieInvestidor = {
+  mes: number;
+  rotulo: string;
+  patrimonioRodaVoltComCdi: number;
+  patrimonioRodaVoltSemCdi: number;
+  patrimonioCdi: number;
+  caixaRecebidoComCdi: number;
+  caixaRecebidoSemCdi: number;
+  rentabRodaVoltComCdiPct: number;
+  rentabRodaVoltSemCdiPct: number;
+  rentabCdiPct: number;
+};
+
 export type ResultadoCapitalTerceiros = {
   investidor: ResultadoInvestidorTerceiros;
   rodavolt: ResultadoGestoraRodaVolt;
+  serieMensalInvestidor: PontoSerieInvestidor[];
   projecaoEscala: PontoEscalaGestora[];
   comparativoTaxas: LinhaSensibilidadeTaxa[];
   veredito: {
@@ -254,9 +268,13 @@ function calcRentabAnualComposta(capital: number, final: number, lucro: number, 
   return (lucro / capital / anos) * 100;
 }
 
-function calcularCore(p: PremissasCapitalTerceiros): {
+function calcularCore(
+  p: PremissasCapitalTerceiros,
+  incluirSerie = false
+): {
   investidor: ResultadoInvestidorTerceiros;
   rodavolt: ResultadoGestoraRodaVolt;
+  serieMensalInvestidor: PontoSerieInvestidor[];
 } {
   const horizonte = p.horizonteMeses;
   const anos = horizonte / 12;
@@ -374,6 +392,64 @@ function calcularCore(p: PremissasCapitalTerceiros): {
       saldoDevedorNoFim <= 100
   );
 
+  const round2 = (v: number) => Math.round(v * 100) / 100;
+  const serieMensalInvestidor: PontoSerieInvestidor[] = [];
+  if (incluirSerie) {
+    const valorFinalLiquidoSemDivida = valorFinalBruto - comissaoSaidaPorCarro;
+    let caixaComCdiMes = adesao;
+    let caixaSemCdiMes = adesao;
+
+    for (let m = 0; m <= horizonte; m++) {
+      if (m === 0) {
+        serieMensalInvestidor.push({
+          mes: 0,
+          rotulo: 'M0',
+          patrimonioRodaVoltComCdi: round2(capitalInvestido),
+          patrimonioRodaVoltSemCdi: round2(capitalInvestido),
+          patrimonioCdi: round2(capitalInvestido),
+          caixaRecebidoComCdi: round2(adesao),
+          caixaRecebidoSemCdi: round2(adesao),
+          rentabRodaVoltComCdiPct: 0,
+          rentabRodaVoltSemCdiPct: 0,
+          rentabCdiPct: 0,
+        });
+        continue;
+      }
+
+      const fx = fluxosInvestidor[m - 1] ?? 0;
+      caixaComCdiMes = caixaComCdiMes * (1 + rCdiMes) + fx;
+      caixaSemCdiMes = caixaSemCdiMes + fx;
+      const cdiPat = capitalInvestido * Math.pow(1 + rCdiMes, m);
+      const saldoDev =
+        tabelaFin.length === 0 ? 0 : m >= tabelaFin.length ? 0 : tabelaFin[m - 1].saldoDevedor;
+      const ativoBruto =
+        p.modalidade === 'tradicional' && p.giroSemDepreciacao
+          ? m === horizonte
+            ? valorFinalLiquidoSemDivida
+            : preco
+          : preco * (1 - m / horizonte) + valorFinalLiquidoSemDivida * (m / horizonte);
+      const equityAtivo = m === horizonte ? valorFinalAtivo : Math.max(0, ativoBruto - saldoDev);
+      const patComCdi = caixaComCdiMes + equityAtivo;
+      const patSemCdi = caixaSemCdiMes + equityAtivo;
+      const rentCom = capitalInvestido > 0 ? ((patComCdi - capitalInvestido) / capitalInvestido) * 100 : 0;
+      const rentSem = capitalInvestido > 0 ? ((patSemCdi - capitalInvestido) / capitalInvestido) * 100 : 0;
+      const rentCdi = capitalInvestido > 0 ? ((cdiPat - capitalInvestido) / capitalInvestido) * 100 : 0;
+
+      serieMensalInvestidor.push({
+        mes: m,
+        rotulo: `M${m}`,
+        patrimonioRodaVoltComCdi: round2(patComCdi),
+        patrimonioRodaVoltSemCdi: round2(patSemCdi),
+        patrimonioCdi: round2(cdiPat),
+        caixaRecebidoComCdi: round2(caixaComCdiMes),
+        caixaRecebidoSemCdi: round2(caixaSemCdiMes),
+        rentabRodaVoltComCdiPct: round2(rentCom),
+        rentabRodaVoltSemCdiPct: round2(rentSem),
+        rentabCdiPct: round2(rentCdi),
+      });
+    }
+  }
+
   // --- Lado da RodaVolt (Gestora — CAPEX R$ 0) ---
   const qtd = Math.max(1, Math.round(p.quantidadeCarros || 1));
   const impRv = clamp(p.impostoRodaVoltPct || 0, 0, 40) / 100;
@@ -443,11 +519,12 @@ function calcularCore(p: PremissasCapitalTerceiros): {
       valuationConservador4x,
       valuationAlvo6x,
     },
+    serieMensalInvestidor,
   };
 }
 
 export function calcularCapitalTerceiros(p: PremissasCapitalTerceiros): ResultadoCapitalTerceiros {
-  const { investidor, rodavolt } = calcularCore(p);
+  const { investidor, rodavolt, serieMensalInvestidor } = calcularCore(p, true);
 
   const escalas = [1, 5, 10, 20, 30, 50];
   const projecaoEscala: PontoEscalaGestora[] = escalas.map((carros) => {
@@ -522,6 +599,7 @@ export function calcularCapitalTerceiros(p: PremissasCapitalTerceiros): Resultad
   return {
     investidor,
     rodavolt,
+    serieMensalInvestidor,
     projecaoEscala,
     comparativoTaxas,
     veredito: { status, titulo, resumo, alertas },
