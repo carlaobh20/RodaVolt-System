@@ -74,8 +74,8 @@ const HeroSection = () => {
             Dirija o <span className="rv-text-electric">futuro</span>, sem comprar carro.
           </h1>
           <p className="text-[14.5px] text-[#B8C9E0] mt-3 leading-relaxed mx-auto max-w-[36ch]">
-            Elétricos para Uber, 99 e InDrive no aluguel semanal ou Assinatura 36 meses. Fila de espera aberta para
-            carro 0 km (B03X em breve) e AION UT.
+            Você pode tirar um <strong className="text-white">carro elétrico 0 km</strong> — e na Assinatura 36 meses
+            esse carro 0 km pode ser seu. Fila aberta para B03X (em breve) e AION UT.
           </p>
         </div>
 
@@ -103,7 +103,7 @@ const HeroSection = () => {
               <span className="text-[12.5px] text-[#7DD3FC] font-semibold">/sem</span>
             </span>
             <span className="mt-1 block text-[11px] font-semibold text-[#34D399]">
-              Assinatura 36m: R$ {PLANO_ASSINATURA.preco.toLocaleString('pt-BR')}/sem (carro seu)
+              Assinatura 36m: R$ {PLANO_ASSINATURA.preco.toLocaleString('pt-BR')}/sem · Carro 0 km seu
             </span>
           </div>
           <button
@@ -132,8 +132,9 @@ const HeroSection = () => {
           </h1>
 
           <p className="text-[16.5px] sm:text-[18px] text-[#B8C9E0] mt-6 max-w-[46ch] leading-relaxed">
-            Teremos o Leapmotor B03X 0 km (lançamento em breve) e o GAC AION UT Elite (indisponível no momento) com
-            fila de espera aberta — no aluguel semanal ou no Plano Assinatura 36 meses para ficar com o carro.
+            Você pode tirar um <strong className="text-white">carro elétrico 0 km</strong> e, na{' '}
+            <strong className="text-[#34D399]">Assinatura 36 meses</strong>, esse carro 0 km pode ser seu — ou escolher
+            nossos planos de aluguel semanal. Fila aberta para Leapmotor B03X (em breve) e GAC AION UT Elite.
           </p>
 
           <div className="flex flex-wrap gap-7 mt-8">
@@ -172,7 +173,7 @@ const HeroSection = () => {
                 <span className="text-sm text-[#7DD3FC] font-semibold">/sem</span>
               </span>
               <span className="mt-0.5 block text-[12px] font-semibold text-[#34D399]">
-                Assinatura 36m: R$ {PLANO_ASSINATURA.preco.toLocaleString('pt-BR')}/sem · Custos 50/50 · Carro seu
+                Assinatura 36m: R$ {PLANO_ASSINATURA.preco.toLocaleString('pt-BR')}/sem · Tire um 0 km e fique com ele
               </span>
             </div>
           </div>

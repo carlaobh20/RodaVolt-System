@@ -76,7 +76,7 @@ export interface ModeloEletrico {
 
 export const B03X_CONSUMO_KWH_KM = 0.155; // 15,5 kWh/100km na tomada (Leapmotor B03X 53 kWh + perdas recarga + AC urbano)
 export const B03X_RECARGA_PADRAO_KWH = 37; // 15%→85% (70% de 53 kWh) para valorizar recargas grátis dos planos
-export const B03X_VALOR_REFERENCIA = 150000; // Estimativa de referência de mercado Brasil (SUV elétrico compacto)
+export const B03X_VALOR_REFERENCIA = 150000; // Estimativa de referência de mercado Brasil (elétrico 0 km)
 
 export const AION_UT_CONSUMO_KWH_KM = 0.165; // 16,5 kWh/100km na tomada (GAC AION UT Elite 60 kWh + perdas recarga + AC urbano)
 export const AION_UT_RECARGA_PADRAO_KWH = 42; // 15%→85% (70% de 60 kWh) para valorizar recargas grátis dos planos
@@ -170,13 +170,13 @@ export const planos: Plano[] = [
     desconto: 0,
     recargasGratisMes: 0,
     custosDivididos50: true,
-    destaque: 'CARRO SEU EM 36 MESES',
-    subtitulo: 'Custos 50/50 · Fica com o carro',
+    destaque: 'CARRO 0 KM SEU EM 36 MESES',
+    subtitulo: 'Tire um 0 km · Custos 50/50 · Fica com você',
     beneficios: [
-      'Ao final de 36 meses, o carro fica com você',
+      'Tire um carro elétrico 0 km e fique com ele em 36 meses',
+      'Ao final do contrato, o carro 0 km passa para o seu nome',
       'Todos os custos divididos ao meio (50/50) até o fim',
       'Seguro, IPVA, revisões e pneus rachados 50/50',
-      'Ideal para carro 0 km (B03X) ou AION UT',
       'App Motorista + Zé Volt inclusos no contrato',
     ],
   },
@@ -246,7 +246,7 @@ export const modelos: ModeloEletrico[] = [
     id: 'b03x',
     nome: 'Leapmotor B03X',
     nomeCurto: 'Leapmotor B03X',
-    categoria: 'SUV compacto',
+    categoria: '100% Elétrico',
     bateriaKwh: 53,
     autonomiaLabel: 'até 382 km WLTP',
     autonomiaKm: 382,
@@ -262,7 +262,7 @@ export const modelos: ModeloEletrico[] = [
     statusCurto: 'Lançamento em breve',
     statusBadge: 'Lançamento em breve · Carro 0 km',
     statusDetalhe:
-      'O Leapmotor B03X será lançado em breve e teremos este carro 0 km na frota RodaVolt. Entre na fila de espera para garantir prioridade na aprovação e retirada.',
+      'O Leapmotor B03X será lançado em breve e teremos este carro 0 km na frota RodaVolt. Você pode tirar o B03X 0 km no aluguel ou na Assinatura 36 meses — onde esse carro 0 km passa a ser seu no final.',
     ctaFilaLabel: 'Entrar na fila do B03X (0 km)',
     ctaFilaHref: '/quero-alugar?fila=b03x',
   },
@@ -270,7 +270,7 @@ export const modelos: ModeloEletrico[] = [
     id: 'aion-ut',
     nome: 'GAC AION UT Elite',
     nomeCurto: 'AION UT Elite',
-    categoria: 'Hatch médio',
+    categoria: '100% Elétrico',
     bateriaKwh: 60,
     autonomiaLabel: '310 km Inmetro',
     autonomiaKm: 310,

@@ -48,17 +48,18 @@ const PatrimonioAssinaturaComparison = () => {
         <div className="max-w-3xl">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-400/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
             <Award className="w-3.5 h-3.5" aria-hidden="true" />
-            Construção de patrimônio · 36 meses
+            Carro 0 km seu · Construção de patrimônio em 36 meses
           </span>
           <h3 className="mt-3 text-2xl sm:text-[32px] font-bold text-white leading-tight">
-            Só alugar para sempre ou{' '}
-            <span className="text-[#34D399]">construir seu primeiro patrimônio?</span>
+            Tire um carro 0 km — e na Assinatura 36 meses,{' '}
+            <span className="text-[#34D399]">esse carro pode ser seu.</span>
           </h3>
           <p className="mt-2.5 text-[14px] sm:text-[15.5px] text-[#B8C9E0] leading-relaxed">
-            Na <strong className="text-white">Assinatura 36 meses (R$ 1.700/sem)</strong> o desembolso semanal é maior e
-            os custos são divididos ao meio (50/50) — mas em vez de rodar 3 anos e devolver o carro com{' '}
-            <strong className="text-white">R$ 0</strong>, você usa o elétrico o tempo inteiro e sai dono de um{' '}
-            <strong className="text-emerald-300">carro quitado no seu nome</strong>.
+            Em vez de ficar só no aluguel e devolver o carro com <strong className="text-white">R$ 0</strong> depois de
+            3 anos, na <strong className="text-white">Assinatura 36 meses (R$ 1.700/sem)</strong> você tira um{' '}
+            <strong className="text-white">carro elétrico 0 km</strong>, divide todos os custos ao meio (50/50) enquanto
+            fatura nos apps e termina dono do seu{' '}
+            <strong className="text-emerald-300">primeiro patrimônio quitado</strong>.
           </p>
         </div>
 
@@ -324,7 +325,7 @@ const PatrimonioAssinaturaComparison = () => {
         <div className="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-[#94B8FF]/14">
           <div className="flex flex-col sm:flex-row gap-3">
             <Link to="/quero-alugar?plano=assinatura-36m&fila=b03x" className="rv-btn-electric">
-              Entrar na fila — Assinatura 36m
+              Quero meu 0 km na Assinatura 36m
               <ArrowRight className="w-4 h-4" />
             </Link>
             <a href="#veiculo" className="rv-btn-glass">

@@ -22,13 +22,13 @@ const LandingClosingCTA = () => (
           <div className="pc-closing-copy">
             <Zap size={34} className="rv-closing-bolt" />
             <h2>
-              Pronto para uma
+              Tire um carro 0 km.
               <br />
-              nova forma de rodar?
+              Na assinatura, ele é seu.
             </h2>
             <p>
-              O Leapmotor B03X (0 km) chega em breve e o GAC AION UT Elite está com fila de espera aberta. Garanta sua
-              prioridade agora — no aluguel semanal ou na Assinatura 36 meses para ficar com o carro.
+              O Leapmotor B03X (0 km) chega em breve e o GAC AION UT Elite está com fila de espera aberta. Escolha o
+              aluguel semanal ou a Assinatura 36 meses (R$ 1.700/sem · custos 50/50) e garanta sua vaga na fila.
             </p>
             <div className="pc-closing-actions">
               <Link className="pc-primary-link" to="/quero-alugar">
