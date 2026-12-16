@@ -10,6 +10,7 @@ import {
   Clock,
   HelpCircle,
   Landmark,
+  Layers,
   Minus,
   Plus,
   RefreshCw,
@@ -44,6 +45,7 @@ import { formatMoeda } from '@/shared/lib/format';
 import { digitosParaReais, formatarMoedaInput } from '@/shared/lib/moedaInput';
 import type { SistemaAmortizacao } from '@/shared/lib/amortizacao';
 import {
+  calcularAlavancagemAssinatura,
   calcularAluguelVsAssinatura,
   compararPrazosAssinatura,
   mesclarFaixaCdi,
@@ -199,6 +201,7 @@ export function SimuladorAluguelVsAssinatura() {
   }, [premissas]);
 
   const resultado = useMemo(() => calcularAluguelVsAssinatura(premissas), [premissas]);
+  const alavancagem = useMemo(() => calcularAlavancagemAssinatura(premissas), [premissas]);
   const comparacaoPrazos = useMemo(() => compararPrazosAssinatura(premissas), [premissas]);
 
   function atualizar(patch: Partial<PremissasAluguelVsAssinatura>) {
@@ -288,7 +291,22 @@ export function SimuladorAluguelVsAssinatura() {
         prev.valorEntrada >= prev.precoVeiculo || prev.valorEntrada <= 0
           ? Math.round(prev.precoVeiculo * 0.3)
           : prev.valorEntrada;
-      return { ...prev, formaAquisicao: 'financiado', valorEntrada: entradaSugerida };
+      return {
+        ...prev,
+        formaAquisicao: 'financiado',
+        valorEntrada: entradaSugerida,
+        prazoFinanciamentoMeses: prev.horizonteMeses,
+      };
+    });
+  }
+
+  function atualizarHorizonte(m: PrazoAssinaturaMeses) {
+    atualizar({
+      horizonteMeses: m,
+      valorResidualVendaPct: m >= 48 ? 40 : m <= 24 ? 62 : 50,
+      ...(premissas.formaAquisicao === 'financiado' && premissas.prazoFinanciamentoMeses === premissas.horizonteMeses
+        ? { prazoFinanciamentoMeses: m }
+        : {}),
     });
   }
 
@@ -392,12 +410,7 @@ export function SimuladorAluguelVsAssinatura() {
                   <button
                     key={m}
                     type="button"
-                    onClick={() =>
-                      atualizar({
-                        horizonteMeses: m,
-                        valorResidualVendaPct: m >= 48 ? 40 : m <= 24 ? 62 : 50,
-                      })
-                    }
+                    onClick={() => atualizarHorizonte(m)}
                     className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                       premissas.horizonteMeses === m
                         ? 'bg-brand-600 text-white shadow-sm'
@@ -415,7 +428,7 @@ export function SimuladorAluguelVsAssinatura() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {PRESETS_ALUGUEL_VS_ASSINATURA.map((preset) => {
               const ativo = presetAtivo === preset.id;
               return (
@@ -705,7 +718,17 @@ export function SimuladorAluguelVsAssinatura() {
               Comparação direta no fim de {premissas.horizonteMeses} meses ({(premissas.horizonteMeses / 12).toFixed(0)} anos)
             </p>
             <CardTitle className="mt-0.5 text-lg">
-              Colocando <span className="tabular-nums text-brand-700">{formatMoeda(capitalColocado)}</span> hoje — quanto volta limpo para você?
+              {premissas.formaAquisicao === 'financiado' ? (
+                <>
+                  Colocando <span className="tabular-nums text-brand-700">{formatMoeda(capitalColocado)}</span> de entrada (
+                  {Math.round(alavancagem.entradaPct)}% · alavancagem{' '}
+                  {alavancagem.multiplicadorCapital.toFixed(1).replace('.', ',')}×) — retorno sobre o SEU dinheiro
+                </>
+              ) : (
+                <>
+                  Colocando <span className="tabular-nums text-brand-700">{formatMoeda(capitalColocado)}</span> hoje — quanto volta limpo para você?
+                </>
+              )}
             </CardTitle>
           </div>
 
@@ -860,12 +883,30 @@ export function SimuladorAluguelVsAssinatura() {
                 </button>
 
                 <div className="mt-4 space-y-2 border-t border-[#E1EEFF] pt-3 text-xs">
+                  {premissas.formaAquisicao === 'financiado' && resultado.tradicional.parcelaMes1 > 0 && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#526680]">Parcela banco ({premissas.prazoFinanciamentoMeses}×)</span>
+                      <strong className="tabular-nums text-amber-700 dark:text-amber-300">
+                        -{formatMoeda(resultado.tradicional.parcelaMes1)}/mês
+                      </strong>
+                    </div>
+                  )}
                   <div className="flex justify-between gap-2">
-                    <span className="text-[#526680]">Sobra livre por mês</span>
+                    <span className="text-[#526680]">
+                      {premissas.formaAquisicao === 'financiado' ? 'Sobra livre após banco' : 'Sobra livre por mês'}
+                    </span>
                     <strong className={`tabular-nums ${resultado.tradicional.caixaMensalMedio >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
                       {formatMoeda(resultado.tradicional.caixaMensalMedio)}/mês
                     </strong>
                   </div>
+                  {premissas.formaAquisicao === 'financiado' && resultado.tradicional.aportesExtrasMensais > 100 && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#526680]">Completar parcela do bolso</span>
+                      <strong className="tabular-nums text-red-600 dark:text-red-400">
+                        -{formatMoeda(resultado.tradicional.aportesExtrasMensais)}
+                      </strong>
+                    </div>
+                  )}
                   <div className="flex justify-between gap-2">
                     <span className="text-[#526680]">Média de lucro por ano</span>
                     <strong className="tabular-nums text-[#0F1D33]">{fmtMoedaSinal(tradLucroAnual)}/ano</strong>
@@ -952,12 +993,30 @@ export function SimuladorAluguelVsAssinatura() {
                 </p>
 
                 <div className="mt-4 space-y-2 border-t border-[#E1EEFF] pt-3 text-xs">
+                  {premissas.formaAquisicao === 'financiado' && resultado.assinatura.parcelaMes1 > 0 && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#526680]">Parcela banco ({premissas.prazoFinanciamentoMeses}×)</span>
+                      <strong className="tabular-nums text-amber-700 dark:text-amber-300">
+                        -{formatMoeda(resultado.assinatura.parcelaMes1)}/mês
+                      </strong>
+                    </div>
+                  )}
                   <div className="flex justify-between gap-2">
-                    <span className="text-[#526680]">Sobra livre por mês</span>
+                    <span className="text-[#526680]">
+                      {premissas.formaAquisicao === 'financiado' ? 'Sobra livre após banco' : 'Sobra livre por mês'}
+                    </span>
                     <strong className={`tabular-nums ${resultado.assinatura.caixaMensalMedio >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
                       {formatMoeda(resultado.assinatura.caixaMensalMedio)}/mês
                     </strong>
                   </div>
+                  {premissas.formaAquisicao === 'financiado' && resultado.assinatura.aportesExtrasMensais > 100 && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#526680]">Completar parcela do bolso</span>
+                      <strong className="tabular-nums text-red-600 dark:text-red-400">
+                        -{formatMoeda(resultado.assinatura.aportesExtrasMensais)}
+                      </strong>
+                    </div>
+                  )}
                   <div className="flex justify-between gap-2">
                     <span className="text-[#526680]">Média de lucro por ano</span>
                     <strong className="tabular-nums text-emerald-700 dark:text-emerald-300">{fmtMoedaSinal(assLucroAnual)}/ano</strong>
@@ -1304,6 +1363,454 @@ export function SimuladorAluguelVsAssinatura() {
         </CardContent>
       </Card>
 
+      {/* 2A-ALAV. LABORATÓRIO DE ALAVANCAGEM: À VISTA (100%) vs. FINANCIADO (ENTRADA % + JUROS) */}
+      <Card className="border-cyan-400/50 dark:border-cyan-400/35">
+        <CardHeader className="flex flex-col gap-3 border-b border-[#EDF4FF] sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-cyan-700 dark:text-cyan-300">
+              <Layers className="h-3.5 w-3.5" />
+              Alavancagem financeira na Assinatura ({premissas.horizonteMeses} meses)
+            </p>
+            <CardTitle className="mt-0.5 text-base">
+              Retorno sobre o SEU dinheiro colocado: À Vista ({formatMoeda(alavancagem.avista.capitalTotalInicial)}) vs. Financiado ({Math.round(alavancagem.entradaPct)}% = {formatMoeda(alavancagem.capitalEntrada)})
+            </CardTitle>
+            <p className="mt-0.5 text-xs text-[#5B7290]">
+              Veja quanto rende dar ~30% de entrada e financiar o resto com juros — o cálculo mede o retorno exatamente sobre os{' '}
+              <strong>{formatMoeda(alavancagem.capitalEntrada)}</strong> que saem do seu bolso e mostra quantos carros cabem no mesmo capital.
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {premissas.formaAquisicao === 'financiado' ? (
+              <>
+                <Badge variant="success">
+                  Modo Financiado ({Math.round(alavancagem.entradaPct)}%) ativo
+                </Badge>
+                <Button type="button" variant="secondary" size="sm" onClick={() => alternarFormaAquisicao('avista')}>
+                  Voltar p/ À vista
+                </Button>
+              </>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() =>
+                  atualizar({
+                    formaAquisicao: 'financiado',
+                    valorEntrada: alavancagem.entradaAlav,
+                    prazoFinanciamentoMeses: alavancagem.prazoFinanciamentoMeses,
+                  })
+                }
+              >
+                Ativar financiado ({Math.round(alavancagem.entradaPct)}%) no simulador
+              </Button>
+            )}
+          </div>
+        </CardHeader>
+
+        <CardContent className="space-y-4 pt-4">
+          {/* Controles rápidos de alavancagem */}
+          <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E1EEFF] bg-[#F8FBFF] p-3.5 md:grid-cols-3 dark:border-sky-400/20 dark:bg-[#0A162D]">
+            {/* Entrada % e R$ */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#0F1D33]">Sua entrada (% do carro)</span>
+                <div className="inline-flex gap-1">
+                  {[20, 30, 40, 50].map((pct) => {
+                    const ativoPct = Math.abs(alavancagem.entradaPct - pct) < 1.5;
+                    return (
+                      <button
+                        key={pct}
+                        type="button"
+                        onClick={() =>
+                          atualizar({
+                            formaAquisicao: 'financiado',
+                            valorEntrada: Math.round((premissas.precoVeiculo * pct) / 100),
+                            prazoFinanciamentoMeses: alavancagem.prazoFinanciamentoMeses,
+                          })
+                        }
+                        className={`rounded-md border px-2 py-0.5 text-[11px] font-bold transition ${
+                          ativoPct
+                            ? 'border-brand-500 bg-brand-600 text-white'
+                            : 'border-[#D3E4FF] bg-white text-[#4A6282] hover:bg-[#EAF3FF] dark:border-sky-400/25 dark:bg-[#071327] dark:text-sky-200'
+                        }`}
+                      >
+                        {pct}%
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <CampoMoeda
+                id="alav-entrada-reais"
+                label="Entrada em R$"
+                valor={alavancagem.entradaAlav}
+                onChange={(v) =>
+                  atualizar({
+                    formaAquisicao: 'financiado',
+                    valorEntrada: v,
+                    prazoFinanciamentoMeses: alavancagem.prazoFinanciamentoMeses,
+                  })
+                }
+              />
+            </div>
+
+            {/* Juros a.m. */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#0F1D33]">Juros do banco (% a.m.)</span>
+                <div className="inline-flex gap-1">
+                  {[1.39, 1.65, 1.85].map((taxa) => (
+                    <button
+                      key={taxa}
+                      type="button"
+                      onClick={() =>
+                        atualizar({
+                          formaAquisicao: 'financiado',
+                          valorEntrada: alavancagem.entradaAlav,
+                          taxaJurosAmPct: taxa,
+                          prazoFinanciamentoMeses: alavancagem.prazoFinanciamentoMeses,
+                        })
+                      }
+                      className={`rounded-md border px-2 py-0.5 text-[11px] font-bold transition ${
+                        Math.abs(premissas.taxaJurosAmPct - taxa) < 0.02
+                          ? 'border-brand-500 bg-brand-600 text-white'
+                          : 'border-[#D3E4FF] bg-white text-[#4A6282] hover:bg-[#EAF3FF] dark:border-sky-400/25 dark:bg-[#071327] dark:text-sky-200'
+                      }`}
+                    >
+                      {taxa.toFixed(2).replace('.', ',')}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <CampoNumero
+                id="alav-juros-am"
+                label="Taxa mensal"
+                valor={premissas.taxaJurosAmPct}
+                sufixo="% a.m."
+                step="0.05"
+                min={0}
+                max={5}
+                onChange={(v) =>
+                  atualizar({
+                    formaAquisicao: 'financiado',
+                    valorEntrada: alavancagem.entradaAlav,
+                    taxaJurosAmPct: v,
+                    prazoFinanciamentoMeses: alavancagem.prazoFinanciamentoMeses,
+                  })
+                }
+              />
+            </div>
+
+            {/* Prazo do financiamento */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#0F1D33]">Parcelas do banco</span>
+                <div className="inline-flex gap-1">
+                  {([24, 36, 48] as PrazoAssinaturaMeses[]).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() =>
+                        atualizar({
+                          formaAquisicao: 'financiado',
+                          valorEntrada: alavancagem.entradaAlav,
+                          prazoFinanciamentoMeses: m,
+                          horizonteMeses: m,
+                          valorResidualVendaPct: m >= 48 ? 40 : m <= 24 ? 62 : 50,
+                        })
+                      }
+                      className={`rounded-md border px-2.5 py-0.5 text-[11px] font-bold transition ${
+                        alavancagem.prazoFinanciamentoMeses === m
+                          ? 'border-brand-500 bg-brand-600 text-white'
+                          : 'border-[#D3E4FF] bg-white text-[#4A6282] hover:bg-[#EAF3FF] dark:border-sky-400/25 dark:bg-[#071327] dark:text-sky-200'
+                      }`}
+                    >
+                      {m}×
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="rounded-lg border border-[#DCEBFF] bg-white px-2.5 py-1.5 text-[11px] text-[#4A6282] dark:border-sky-400/20 dark:bg-[#071327] dark:text-sky-200">
+                Financia <strong>{formatMoeda(alavancagem.valorFinanciado)}</strong> · parcela{' '}
+                <strong className="text-[#0F1D33]">{formatMoeda(alavancagem.parcelaBancoMes1)}/mês</strong> · juros totais{' '}
+                <strong>{formatMoeda(alavancagem.totalJurosBanco)}</strong>
+              </div>
+            </div>
+          </div>
+
+          {/* 3 Colunas Comparativas: À Vista vs. Financiado (1 carro) vs. Escala (mesmo capital) */}
+          {(() => {
+            const lucroAvista = usarReaplicado ? alavancagem.avista.lucroLiquidoComCdi : alavancagem.avista.lucroLiquidoTotal;
+            const rentabAvista = usarReaplicado ? alavancagem.avista.rentabAnualComCdiPct : alavancagem.avista.rentabAnualSemCdiPct;
+            const pctCdiAvista = usarReaplicado ? alavancagem.avista.pctDoCdiComCdi : alavancagem.avista.pctDoCdiSemCdi;
+            const roiAvista = usarReaplicado ? alavancagem.avista.roiComCdiPct : alavancagem.avista.roiTotalPct;
+
+            const lucroFin = usarReaplicado ? alavancagem.financiado.lucroLiquidoComCdi : alavancagem.financiado.lucroLiquidoTotal;
+            const lucroAnoFin = usarReaplicado ? alavancagem.financiado.lucroAnualMedioComCdi : alavancagem.financiado.lucroAnualMedioSemCdi;
+            const rentabFin = usarReaplicado ? alavancagem.financiado.rentabAnualComCdiPct : alavancagem.financiado.rentabAnualSemCdiPct;
+            const pctCdiFin = usarReaplicado ? alavancagem.financiado.pctDoCdiComCdi : alavancagem.financiado.pctDoCdiSemCdi;
+            const roiFin = usarReaplicado ? alavancagem.financiado.roiComCdiPct : alavancagem.financiado.roiTotalPct;
+            const ganhoPp = usarReaplicado ? alavancagem.ganhoRentabilidadeComCdiPp : alavancagem.ganhoRentabilidadeSemCdiPp;
+
+            const lucroMulti = usarReaplicado ? alavancagem.lucroMultiplosCarrosComCdi : alavancagem.lucroMultiplosCarrosSemCdi;
+            const rentabMulti = usarReaplicado ? alavancagem.rentabMultiplosCarrosComCdiPct : alavancagem.rentabMultiplosCarrosSemCdiPct;
+            const diffMultiVsAvista = lucroMulti - lucroAvista;
+
+            return (
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                {/* Coluna 1: Comprando À Vista */}
+                <div className="flex flex-col justify-between rounded-2xl border border-[#DCEBFF] bg-[#F8FBFF] p-4 dark:border-sky-400/20 dark:bg-[#0A162D]">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold uppercase tracking-wide text-[#526680]">
+                        1. Assinatura À Vista (Sem Alavancagem)
+                      </span>
+                      <Badge variant="secondary">100% seu bolso</Badge>
+                    </div>
+
+                    <div className="mt-3 space-y-1.5 text-xs">
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#526680]">Seu dinheiro colocado</span>
+                        <strong className="tabular-nums text-[#0F1D33]">{formatMoeda(alavancagem.avista.capitalTotalInicial)}</strong>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#526680]">Parcela do banco</span>
+                        <strong className="tabular-nums text-emerald-700 dark:text-emerald-300">R$ 0,00/mês</strong>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#526680]">Sobra livre por mês</span>
+                        <strong className="tabular-nums text-[#0F1D33]">{formatMoeda(alavancagem.avista.caixaMensalMedio)}/mês</strong>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#526680]">Payback · TIR real</span>
+                        <strong className="tabular-nums text-[#0F1D33]">
+                          {alavancagem.avista.paybackMeses !== null ? `Mês ${alavancagem.avista.paybackMeses}` : `Mês ${premissas.horizonteMeses}`} · {fmtPct(alavancagem.avista.tirAnualPct)} a.a.
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 rounded-xl border border-[#E1EEFF] bg-white p-3 dark:border-sky-400/20 dark:bg-[#050D1E]">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-[#5B7290]">
+                          Lucro sobre {formatMoeda(alavancagem.avista.capitalTotalInicial)}
+                        </p>
+                        <p className="mt-0.5 tabular-nums text-xl font-extrabold text-[#0F1D33]">
+                          {fmtMoedaSinal(lucroAvista)}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-[#5B7290]">Rentab. anual</p>
+                        <p className="mt-0.5 tabular-nums text-sm font-extrabold text-brand-700 dark:text-sky-300">
+                          {fmtPct(rentabAvista)} a.a.
+                        </p>
+                      </div>
+                    </div>
+                    <p className="mt-1.5 text-[11px] text-[#5B7290]">
+                      ROI total: <strong>{fmtPct(roiAvista, 0)}</strong> · {pctCdiAvista !== null ? `${Math.round(pctCdiAvista)}% do CDI` : '—'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Coluna 2: Financiado com X% entrada (Alavancagem 1 carro) */}
+                <div
+                  className={`flex flex-col justify-between rounded-2xl border p-4 ${
+                    alavancagem.alavancagemPositiva
+                      ? 'border-emerald-500/75 bg-white shadow-[0_6px_24px_rgba(16,185,129,0.12)] dark:border-emerald-400/65 dark:bg-[#081F2D]'
+                      : 'border-amber-400/60 bg-amber-50/40 dark:border-amber-400/40 dark:bg-amber-500/10'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                        2. Financiado ({Math.round(alavancagem.entradaPct)}% Entrada)
+                      </span>
+                      <Badge variant={alavancagem.alavancagemPositiva ? 'success' : 'warning'}>
+                        Alavancagem {alavancagem.multiplicadorCapital.toFixed(1).replace('.', ',')}×
+                      </Badge>
+                    </div>
+
+                    <div className="mt-3 space-y-1.5 text-xs">
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#526680]">SEU dinheiro colocado</span>
+                        <strong className="tabular-nums text-brand-700 dark:text-cyan-300">
+                          {formatMoeda(alavancagem.capitalEntrada)}
+                        </strong>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#526680]">Parcela banco ({alavancagem.prazoFinanciamentoMeses}×)</span>
+                        <strong className="tabular-nums text-amber-700 dark:text-amber-300">
+                          -{formatMoeda(alavancagem.parcelaBancoMes1)}/mês
+                        </strong>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#526680]">Sobra livre após banco</span>
+                        <strong
+                          className={`tabular-nums ${
+                            alavancagem.sobraMensalAposBanco >= 0
+                              ? 'text-emerald-700 dark:text-emerald-300'
+                              : 'text-red-600 dark:text-red-400'
+                          }`}
+                        >
+                          {fmtMoedaSinal(alavancagem.sobraMensalAposBanco)}/mês
+                        </strong>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#526680]">Payback · TIR sobre entrada</span>
+                        <strong className="tabular-nums text-[#0F1D33]">
+                          {alavancagem.financiado.paybackMeses !== null
+                            ? `Mês ${alavancagem.financiado.paybackMeses}`
+                            : `Mês ${premissas.horizonteMeses}`}{' '}
+                          · {fmtPct(alavancagem.financiado.tirAnualPct)} a.a.
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div className="mt-2.5">
+                      {alavancagem.sobraMensalAposBanco >= 0 ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100/90 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+                          <CheckCircle2 className="h-3 w-3" />
+                          Carro paga o banco sozinho · Cobertura{' '}
+                          {alavancagem.coberturaParcelaDscr !== null
+                            ? `${alavancagem.coberturaParcelaDscr.toFixed(2).replace('.', ',')}×`
+                            : '—'}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-bold text-red-700 dark:bg-red-500/20 dark:text-red-300">
+                          <AlertTriangle className="h-3 w-3" />
+                          Falta {formatMoeda(Math.abs(alavancagem.sobraMensalAposBanco))}/mês p/ parcela
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-4 rounded-xl border border-emerald-300/60 bg-emerald-50/60 p-3 dark:border-emerald-400/35 dark:bg-[#05121F]">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
+                          Lucro sobre os {formatMoeda(alavancagem.capitalEntrada)}
+                        </p>
+                        <p
+                          className={`mt-0.5 tabular-nums text-xl font-extrabold ${
+                            lucroFin >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600'
+                          }`}
+                        >
+                          {fmtMoedaSinal(lucroFin)}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
+                          Rentab. s/ entrada
+                        </p>
+                        <p className="mt-0.5 tabular-nums text-base font-extrabold text-emerald-800 dark:text-emerald-200">
+                          {fmtPct(rentabFin)} a.a.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                      <span className="font-semibold text-[#2F4B43] dark:text-emerald-100/90">
+                        ROI: <strong>{fmtPct(roiFin, 0)}</strong> · {fmtMoedaSinal(lucroAnoFin)}/ano ({pctCdiFin !== null ? `${Math.round(pctCdiFin)}% do CDI` : '—'})
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          ganhoPp >= 0
+                            ? 'bg-emerald-600 text-white dark:bg-emerald-400 dark:text-[#04101F]'
+                            : 'bg-red-100 text-red-700 dark:bg-red-500/25 dark:text-red-200'
+                        }`}
+                      >
+                        {ganhoPp >= 0 ? '+' : ''}
+                        {ganhoPp.toFixed(1).replace('.', ',')} p.p./ano vs. à vista
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Coluna 3: Efeito Escala — Quantos carros cabem com o mesmo capital de 1 carro à vista */}
+                <div className="flex flex-col justify-between rounded-2xl border border-cyan-400/50 bg-[#F2F9FF] p-4 dark:border-cyan-400/35 dark:bg-[#081A33]">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold uppercase tracking-wide text-cyan-800 dark:text-cyan-300">
+                        3. Efeito Escala (Mesmo Capital)
+                      </span>
+                      <Badge variant="default">
+                        {alavancagem.carrosComMesmoCapital}{' '}
+                        {alavancagem.carrosComMesmoCapital === 1 ? 'carro' : 'carros'}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 text-[11px] leading-snug text-[#4A6282] dark:text-sky-200/80">
+                      Com os mesmos <strong>{formatMoeda(alavancagem.avista.capitalTotalInicial)}</strong> de 1 carro à vista, você banca{' '}
+                      <strong>
+                        {alavancagem.carrosComMesmoCapital} {alavancagem.carrosComMesmoCapital === 1 ? 'entrada' : 'entradas'}
+                      </strong>{' '}
+                      ({formatMoeda(alavancagem.capitalUsadoMultiplosCarros)}) e ainda guarda{' '}
+                      <strong>{formatMoeda(alavancagem.reservaSobraCapital)}</strong> de reserva no CDI.
+                    </p>
+
+                    <div className="mt-3 space-y-1.5 text-xs">
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#526680]">Sobra mensal ({alavancagem.carrosComMesmoCapital} carros)</span>
+                        <strong
+                          className={`tabular-nums ${
+                            alavancagem.sobraMensalMultiplosCarros >= 0
+                              ? 'text-emerald-700 dark:text-emerald-300'
+                              : 'text-red-600'
+                          }`}
+                        >
+                          {fmtMoedaSinal(alavancagem.sobraMensalMultiplosCarros)}/mês
+                        </strong>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#526680]">Parcelas somadas/mês</span>
+                        <strong className="tabular-nums text-amber-700 dark:text-amber-300">
+                          {formatMoeda(alavancagem.parcelaTotalMultiplosCarros)}/mês
+                        </strong>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#526680]">1 carro à vista ({premissas.horizonteMeses}m)</span>
+                        <strong className="tabular-nums text-[#0F1D33]">{fmtMoedaSinal(lucroAvista)}</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 rounded-xl border border-cyan-300/60 bg-white p-3 dark:border-cyan-400/30 dark:bg-[#050F21]">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-cyan-800 dark:text-cyan-300">
+                          Lucro combinado ({alavancagem.carrosComMesmoCapital}× + reserva)
+                        </p>
+                        <p className="mt-0.5 tabular-nums text-xl font-extrabold text-brand-700 dark:text-cyan-300">
+                          {fmtMoedaSinal(lucroMulti)}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-[#5B7290]">Rentab. total</p>
+                        <p className="mt-0.5 tabular-nums text-sm font-extrabold text-[#0F1D33]">
+                          {fmtPct(rentabMulti)} a.a.
+                        </p>
+                      </div>
+                    </div>
+                    <p
+                      className={`mt-1.5 text-[11px] font-bold ${
+                        diffMultiVsAvista >= 0
+                          ? 'text-emerald-700 dark:text-emerald-300'
+                          : 'text-red-600 dark:text-red-400'
+                      }`}
+                    >
+                      {fmtMoedaSinal(diffMultiVsAvista)} vs. comprar 1 carro à vista
+                    </p>
+                    <p className="mt-1 text-[10px] leading-snug text-[#5B7290]">
+                      Lembrete de risco: alavancar multiplica o lucro, mas exige reserva de caixa para cobrir até{' '}
+                      {formatMoeda(alavancagem.parcelaTotalMultiplosCarros)}/mês em caso de troca de motorista ou atraso.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+        </CardContent>
+      </Card>
+
       {/* 2B. NOVO ESTUDO SIMULTÂNEO: 24 MESES vs. 36 MESES vs. 48 MESES + APORTE FINAL IDEAL */}
       <Card className="border-[#CFE3FF]">
         <CardHeader className="flex flex-col gap-2 border-b border-[#EDF4FF] sm:flex-row sm:items-center sm:justify-between">
@@ -1596,6 +2103,26 @@ export function SimuladorAluguelVsAssinatura() {
                     valor={premissas.valorEntrada}
                     onChange={(v) => atualizar({ valorEntrada: v })}
                   />
+                  <div className="grid grid-cols-4 gap-1">
+                    {[20, 30, 40, 50].map((pct) => {
+                      const valPct = Math.round((premissas.precoVeiculo * pct) / 100);
+                      const ativo = Math.abs(premissas.valorEntrada - valPct) < 500;
+                      return (
+                        <button
+                          key={pct}
+                          type="button"
+                          onClick={() => atualizar({ valorEntrada: valPct })}
+                          className={`rounded-md border py-1 text-[11px] font-semibold transition ${
+                            ativo
+                              ? 'border-brand-500 bg-brand-600 text-white'
+                              : 'border-[#D3E4FF] bg-white text-[#4A6282] hover:bg-[#EAF3FF] dark:border-sky-400/25 dark:bg-[#071327] dark:text-sky-200'
+                          }`}
+                        >
+                          {pct}%
+                        </button>
+                      );
+                    })}
+                  </div>
                   <div className="grid grid-cols-2 gap-2">
                     <CampoNumero
                       id="sim-juros"
@@ -1616,6 +2143,15 @@ export function SimuladorAluguelVsAssinatura() {
                       onChange={(v) => atualizar({ prazoFinanciamentoMeses: Math.max(1, Math.round(v)) })}
                     />
                   </div>
+                  {premissas.prazoFinanciamentoMeses !== premissas.horizonteMeses && (
+                    <button
+                      type="button"
+                      onClick={() => atualizar({ prazoFinanciamentoMeses: premissas.horizonteMeses })}
+                      className="w-full rounded-lg border border-amber-400/50 bg-amber-50/75 px-2.5 py-1 text-[11px] font-semibold text-amber-900 transition hover:bg-amber-100 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200"
+                    >
+                      Alinhar parcelas do banco ao prazo ({premissas.horizonteMeses}m)
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -1665,12 +2201,7 @@ export function SimuladorAluguelVsAssinatura() {
                     <button
                       key={m}
                       type="button"
-                      onClick={() =>
-                        atualizar({
-                          horizonteMeses: m,
-                          valorResidualVendaPct: m >= 48 ? 40 : m <= 24 ? 62 : 50,
-                        })
-                      }
+                      onClick={() => atualizarHorizonte(m)}
                       className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
                         premissas.horizonteMeses === m
                           ? 'border-brand-500 bg-brand-600 text-white'

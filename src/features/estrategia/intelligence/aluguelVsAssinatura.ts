@@ -125,6 +125,9 @@ export type ResultadoModeloComparativo = {
   numeroGiros: number;
   custoTotalGiros: number;
   sobraOperacionalMesNormal: number;
+  totalJurosFinanciamento: number;
+  aportesExtrasMensais: number;
+  roiComCdiPct: number;
 };
 
 export type MetaPrecoAssinatura = {
@@ -304,6 +307,23 @@ export const PRESETS_ALUGUEL_VS_ASSINATURA: PresetAluguelVsAssinatura[] = [
       taxaAdesaoEntradaMotorista: 10000,
       valorOpcaoCompraFinal: 15000,
       horizonteMeses: 36,
+    },
+  },
+  {
+    id: 'assinatura-alav-30-36m',
+    nome: 'Alavancado 30% · 36m (R$ 40,5k)',
+    subtitulo: 'Carro R$ 135k · Entrada R$ 40,5k + 36× 1,65% · Retorno s/ entrada',
+    premissas: {
+      ...PREMISSAS_PADRAO_B03X_ASSINATURA_36M,
+      precoVeiculo: 135000,
+      formaAquisicao: 'financiado',
+      valorEntrada: 40500,
+      taxaJurosAmPct: 1.65,
+      prazoFinanciamentoMeses: 36,
+      horizonteMeses: 36,
+      ipvaAnual: 1350,
+      aluguelSemanalAssinatura: 1700,
+      rachaDespesasMotoristaPct: 50,
     },
   },
   {
@@ -543,6 +563,7 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
 
   const saldoDevedorNoFim = saldoDevedorFimMes(horizonte);
   const parcelasNoHorizonte = Array.from({ length: horizonte }, (_, idx) => parcelaNoMes(idx + 1));
+  const totalJurosNoHorizonte = tabelaFin.slice(0, horizonte).reduce((acc, row) => acc + row.juros, 0);
   const parcelaMes1 = parcelasNoHorizonte[0] ?? 0;
   const parcelaMedia = parcelasNoHorizonte.reduce((a, b) => a + b, 0) / horizonte;
 
@@ -598,6 +619,7 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
     }
 
     const caixaAcumuladoOperacional = fluxosMensais.reduce((a, b) => a + b, 0);
+    const aportesExtrasMensais = fluxosMensais.reduce((acc, fx) => acc + (fx < 0 ? -fx : 0), 0);
     const caixaMensalMes1 = fluxosMensais[0] ?? 0;
     const caixaMensalMedio = caixaAcumuladoOperacional / horizonte;
 
@@ -619,6 +641,7 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
     const diferencaVsCdiSemCdi = totalNaMaoSemCdi - patrimonioCdiBase;
     const diferencaVsCdiComCdi = patrimonioFinalComCdi - patrimonioCdiBase;
     const roiTotalPct = capitalTotalInicial > 0 ? (lucroLiquidoTotal / capitalTotalInicial) * 100 : 0;
+    const roiComCdiPct = capitalTotalInicial > 0 ? (lucroLiquidoComCdi / capitalTotalInicial) * 100 : 0;
     const tirAnualPct = calcularTirAnualPct(cfs);
     const paybackMeses = calcularPaybackMeses(capitalTotalInicial, 0, fluxosMensais);
     const lucroAnualMedioSemCdi = anosHorizonte > 0 ? lucroLiquidoTotal / anosHorizonte : 0;
@@ -680,6 +703,9 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
       numeroGiros,
       custoTotalGiros,
       sobraOperacionalMesNormal,
+      totalJurosFinanciamento: totalJurosNoHorizonte,
+      aportesExtrasMensais,
+      roiComCdiPct,
     };
   }
 
@@ -699,6 +725,7 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
 
     const fluxosMensais = parcelasNoHorizonte.map((parc) => recEfetiva - custoCarroDono - contador - impMes - parc);
     const caixaAcumuladoOperacional = fluxosMensais.reduce((a, b) => a + b, 0);
+    const aportesExtrasMensais = fluxosMensais.reduce((acc, fx) => acc + (fx < 0 ? -fx : 0), 0);
     const caixaMensalMes1 = fluxosMensais[0] ?? 0;
     const caixaMensalMedio = caixaAcumuladoOperacional / horizonte;
 
@@ -724,6 +751,7 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
     const diferencaVsCdiSemCdi = totalNaMaoSemCdi - patrimonioCdiBase;
     const diferencaVsCdiComCdi = patrimonioFinalComCdi - patrimonioCdiBase;
     const roiTotalPct = capitalTotalInicial > 0 ? (lucroLiquidoTotal / capitalTotalInicial) * 100 : 0;
+    const roiComCdiPct = capitalTotalInicial > 0 ? (lucroLiquidoComCdi / capitalTotalInicial) * 100 : 0;
     const tirAnualPct = calcularTirAnualPct(cfs);
     const paybackMeses = calcularPaybackMeses(capitalTotalInicial, adesao, fluxosMensais);
     const lucroAnualMedioSemCdi = anosHorizonte > 0 ? lucroLiquidoTotal / anosHorizonte : 0;
@@ -786,6 +814,9 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
       numeroGiros: 0,
       custoTotalGiros: 0,
       sobraOperacionalMesNormal: caixaMensalMedio,
+      totalJurosFinanciamento: totalJurosNoHorizonte,
+      aportesExtrasMensais,
+      roiComCdiPct,
     };
   }
 
@@ -997,6 +1028,11 @@ export function calcularAluguelVsAssinatura(p: PremissasAluguelVsAssinatura): Re
       `Bolso do motorista apertado na Assinatura: somando semanal + racha + energia (R$ ${assinatura.custoTotalMotoristaMensal.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}/mês), sobrariam apenas R$ ${Math.max(0, assinatura.sobraMensalMotorista).toLocaleString('pt-BR', { maximumFractionDigits: 0 })}/mês para o motorista — risco elevado de inadimplência ou devolução antecipada.`
     );
   }
+  if (p.formaAquisicao === 'financiado' && assinatura.aportesExtrasMensais > 100) {
+    alertas.push(
+      `Fluxo de caixa negativo na Assinatura financiada: a parcela do banco supera a sobra operacional — você precisaria completar R$ ${Math.round(assinatura.aportesExtrasMensais).toLocaleString('pt-BR')} do bolso ao longo de ${horizonte}m. Aumente a entrada, estique para 48× ou negocie juros menores.`
+    );
+  }
   if (p.formaAquisicao === 'financiado' && taxaFin > 1.55) {
     alertas.push(
       `Juro alto (${taxaFin.toFixed(2).replace('.', ',')}% a.m. ≈ ${((Math.pow(1 + taxaFin / 100, 12) - 1) * 100).toFixed(1).replace('.', ',')}% a.a.): negociar taxa ≤ 1,49% a.m. ou aumentar a entrada melhora drasticamente a margem líquida.`
@@ -1172,4 +1208,155 @@ export function mesclarFaixaCdi(historico: FaixaCdi[], nova: FaixaCdi): FaixaCdi
   const mes = Math.max(1, Math.round(nova.mesInicio));
   const semDuplicado = historico.filter((f) => f.mesInicio !== mes);
   return [...semDuplicado, { ...nova, mesInicio: mes }].sort((a, b) => a.mesInicio - b.mesInicio);
+}
+
+export type EstudoAlavancagemAssinatura = {
+  precoVeiculo: number;
+  entradaAlav: number;
+  entradaPct: number;
+  capitalEntrada: number;
+  valorFinanciado: number;
+  prazoFinanciamentoMeses: number;
+  taxaJurosAmPct: number;
+  parcelaBancoMes1: number;
+  totalJurosBanco: number;
+  saldoDevedorNoFim: number;
+  sobraMensalAntesBanco: number;
+  sobraMensalAposBanco: number;
+  aportesExtrasMensais: number;
+  coberturaParcelaDscr: number | null;
+  multiplicadorCapital: number;
+  carrosComMesmoCapital: number;
+  capitalUsadoMultiplosCarros: number;
+  reservaSobraCapital: number;
+  sobraMensalMultiplosCarros: number;
+  parcelaTotalMultiplosCarros: number;
+  lucroMultiplosCarrosSemCdi: number;
+  lucroMultiplosCarrosComCdi: number;
+  rentabMultiplosCarrosSemCdiPct: number | null;
+  rentabMultiplosCarrosComCdiPct: number | null;
+  ganhoRentabilidadeSemCdiPp: number;
+  ganhoRentabilidadeComCdiPp: number;
+  alavancagemPositiva: boolean;
+  avista: ResultadoModeloComparativo;
+  financiado: ResultadoModeloComparativo;
+  cdiSobreEntrada: number;
+  cdiSobreAvista: number;
+};
+
+/**
+ * Compara lado a lado comprar o mesmo carro À Vista (100% capital próprio) vs. Financiado (ex.: 30% de entrada),
+ * calculando toda a rentabilidade (Lucro, ROI, % a.a., % do CDI, TIR e Payback) exatamente sobre o capital colocado de entrada,
+ * além do efeito multiplicador de quantos carros cabem com o mesmo capital de 1 carro à vista.
+ */
+export function calcularAlavancagemAssinatura(p: PremissasAluguelVsAssinatura): EstudoAlavancagemAssinatura {
+  const preco = Math.max(0, p.precoVeiculo || 0);
+  const ativacao = Math.max(0, p.custoAtivacao || 0);
+  const entradaAlav =
+    p.formaAquisicao === 'financiado'
+      ? clamp(p.valorEntrada || 0, 0, preco)
+      : Math.round(preco * 0.3);
+  const prazoFinAlav =
+    p.formaAquisicao === 'financiado'
+      ? Math.max(1, Math.round(p.prazoFinanciamentoMeses || p.horizonteMeses))
+      : p.horizonteMeses;
+
+  const resAvista = calcularAluguelVsAssinatura({
+    ...p,
+    formaAquisicao: 'avista',
+    valorEntrada: preco,
+  });
+  const resFinanciado = calcularAluguelVsAssinatura({
+    ...p,
+    formaAquisicao: 'financiado',
+    valorEntrada: entradaAlav,
+    prazoFinanciamentoMeses: prazoFinAlav,
+  });
+
+  const capitalAvista = preco + ativacao;
+  const capitalEntrada = entradaAlav + ativacao;
+  const entradaPct = preco > 0 ? (entradaAlav / preco) * 100 : 0;
+  const valorFinanciado = Math.max(0, preco - entradaAlav);
+  const parcelaBancoMes1 = resFinanciado.assinatura.parcelaMes1;
+  const sobraMensalAntesBanco = resAvista.assinatura.caixaMensalMedio;
+  const sobraMensalAposBanco = resFinanciado.assinatura.caixaMensalMedio;
+  const coberturaParcelaDscr = parcelaBancoMes1 > 0 ? sobraMensalAntesBanco / parcelaBancoMes1 : null;
+  const multiplicadorCapital = capitalEntrada > 0 ? capitalAvista / capitalEntrada : 1;
+
+  const carrosComMesmoCapital =
+    capitalEntrada >= 1000 ? Math.min(10, Math.max(1, Math.floor(capitalAvista / capitalEntrada))) : 1;
+  const capitalUsadoMultiplosCarros = carrosComMesmoCapital * capitalEntrada;
+  const reservaSobraCapital = Math.max(0, capitalAvista - capitalUsadoMultiplosCarros);
+  const sobraMensalMultiplosCarros = carrosComMesmoCapital * sobraMensalAposBanco;
+  const parcelaTotalMultiplosCarros = carrosComMesmoCapital * parcelaBancoMes1;
+
+  const fatorCdi =
+    resAvista.cdi.capitalReferenciaAssinatura > 0
+      ? resAvista.cdi.patrimonioFinalAssinatura / resAvista.cdi.capitalReferenciaAssinatura
+      : 1;
+  const anos = p.horizonteMeses / 12;
+
+  const lucroMultiplosCarrosSemCdi = carrosComMesmoCapital * resFinanciado.assinatura.lucroLiquidoTotal;
+  const lucroMultiplosCarrosComCdi =
+    carrosComMesmoCapital * resFinanciado.assinatura.lucroLiquidoComCdi + reservaSobraCapital * (fatorCdi - 1);
+
+  const rentabMultiplosCarrosSemCdiPct = calcRentabAnualComposta(
+    capitalAvista,
+    capitalAvista + lucroMultiplosCarrosSemCdi,
+    lucroMultiplosCarrosSemCdi,
+    anos
+  );
+  const rentabMultiplosCarrosComCdiPct = calcRentabAnualComposta(
+    capitalAvista,
+    capitalAvista + lucroMultiplosCarrosComCdi,
+    lucroMultiplosCarrosComCdi,
+    anos
+  );
+
+  const ganhoRentabilidadeSemCdiPp =
+    (resFinanciado.assinatura.rentabAnualSemCdiPct ?? 0) - (resAvista.assinatura.rentabAnualSemCdiPct ?? 0);
+  const ganhoRentabilidadeComCdiPp =
+    (resFinanciado.assinatura.rentabAnualComCdiPct ?? 0) - (resAvista.assinatura.rentabAnualComCdiPct ?? 0);
+
+  const alavancagemPositiva = Boolean(
+    resFinanciado.assinatura.rentabAnualComCdiPct !== null &&
+      resAvista.assinatura.rentabAnualComCdiPct !== null &&
+      resFinanciado.assinatura.rentabAnualComCdiPct > resAvista.assinatura.rentabAnualComCdiPct &&
+      sobraMensalAposBanco >= 0 &&
+      resFinanciado.assinatura.saldoDevedorNoFim <= 100
+  );
+
+  return {
+    precoVeiculo: preco,
+    entradaAlav,
+    entradaPct,
+    capitalEntrada,
+    valorFinanciado,
+    prazoFinanciamentoMeses: prazoFinAlav,
+    taxaJurosAmPct: p.taxaJurosAmPct,
+    parcelaBancoMes1,
+    totalJurosBanco: resFinanciado.assinatura.totalJurosFinanciamento,
+    saldoDevedorNoFim: resFinanciado.assinatura.saldoDevedorNoFim,
+    sobraMensalAntesBanco,
+    sobraMensalAposBanco,
+    aportesExtrasMensais: resFinanciado.assinatura.aportesExtrasMensais,
+    coberturaParcelaDscr,
+    multiplicadorCapital,
+    carrosComMesmoCapital,
+    capitalUsadoMultiplosCarros,
+    reservaSobraCapital,
+    sobraMensalMultiplosCarros,
+    parcelaTotalMultiplosCarros,
+    lucroMultiplosCarrosSemCdi,
+    lucroMultiplosCarrosComCdi,
+    rentabMultiplosCarrosSemCdiPct,
+    rentabMultiplosCarrosComCdiPct,
+    ganhoRentabilidadeSemCdiPp,
+    ganhoRentabilidadeComCdiPp,
+    alavancagemPositiva,
+    avista: resAvista.assinatura,
+    financiado: resFinanciado.assinatura,
+    cdiSobreEntrada: resFinanciado.cdi.lucroAssinatura,
+    cdiSobreAvista: resAvista.cdi.lucroAssinatura,
+  };
 }
