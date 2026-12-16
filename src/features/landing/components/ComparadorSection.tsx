@@ -560,7 +560,7 @@ const ComparadorSection = () => {
                 href="#patrimonio-assinatura"
                 className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 hover:text-white"
               >
-                Simular patrimônio em 36m
+                Ver gráfico de 5 anos e patrimônio
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </a>
             </div>
