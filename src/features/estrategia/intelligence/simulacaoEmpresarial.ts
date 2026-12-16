@@ -25,6 +25,7 @@ import type { CenarioSimulacaoInput } from '../types';
 // Capital Allocation Center (dado real) continuam respondendo "o que já aconteceu".
 
 export type RegimeTributario = 'faturamento' | 'lucro_real';
+export type ModoCompraFutura = 'mesmo_inicial' | 'financiado' | 'avista';
 
 export type OpcoesAvancadasSimulacao = {
   /** 'faturamento' = Simples Anexo III / Lucro Presumido sem ISS (alíquota sobre receita bruta + rendimento financeiro).
@@ -32,6 +33,18 @@ export type OpcoesAvancadasSimulacao = {
   regimeTributario?: RegimeTributario;
   /** Custo inicial de ativação por veículo (emplacamento, insulfilm, instalação de rastreador/bloqueador). */
   custoAtivacaoPorVeiculo?: number;
+  /** Quando true, compra uma combinação inicial de carros à vista + financiados no Mês 0. */
+  compraInicialMistaAtiva?: boolean;
+  /** Quantidade de carros comprados à vista na largada (quando compraInicialMistaAtiva = true). */
+  veiculosIniciaisAvista?: number;
+  /** Quantidade de carros comprados financiados na largada (quando compraInicialMistaAtiva = true). */
+  veiculosIniciaisFinanciados?: number;
+  /** Modalidade de compra para os PRÓXIMOS veículos após a largada (mês >= 1). */
+  formaCompraFutura?: ModoCompraFutura;
+  /** Quando true, só compra o próximo veículo quando o caixa atingir `gatilhoCaixaNovaCompra` (ex.: R$ 150.000). */
+  usarGatilhoCaixaNovaCompra?: boolean;
+  /** Piso de caixa que dispara a compra de +1 veículo (sempre respeitando também desembolso + reserva mínima). */
+  gatilhoCaixaNovaCompra?: number;
 };
 
 /** Preset realista para locadora de veículos elétricos no Paraná em 2026 — Lucro Presumido sem ISS (11,33%):
@@ -105,6 +118,42 @@ export const PRESET_B03X_FINANCIADO_PR: Partial<CenarioSimulacaoInput> = {
   taxa_ir_pct: 4.0,
 };
 
+/** Preset Misto: 1 carro à vista + 2 financiados na largada e compra +1 financiado sempre que o caixa bater R$ 150.000. */
+export const PRESET_MISTO_1AV_2FIN_PR: Partial<CenarioSimulacaoInput> = {
+  capital_disponivel: 400000,
+  veiculos_iniciais: 3,
+  forma_aquisicao: 'financiado',
+  valor_entrada_por_veiculo: 45000,
+  valor_financiado_por_veiculo: 105000,
+  taxa_juros_am_pct: 1.85,
+  prazo_financiamento_meses: 48,
+  aluguel_esperado_semanal_por_veiculo: 1400,
+  ocupacao_esperada_pct: 90,
+  inadimplencia_esperada_pct: 4,
+  seguro_mensal_por_veiculo: 680,
+  ipva_anual_por_veiculo: 1500,
+  rastreador_mensal_por_veiculo: 79,
+  lavagem_mensal_por_veiculo: 100,
+  manutencao_mensal_por_veiculo: 450,
+  depreciacao_am_pct: 1.5,
+  licenciamento_anual_por_veiculo: 95,
+  reinvestir_lucro: true,
+  objetivo_veiculos: 10,
+  prazo_desejado_meses: 60,
+  reserva_de_seguranca: 50000,
+  taxa_juros_investimento_aa_pct: 11.69,
+  custo_abertura_empresa: 1500,
+  contador_mensal: 400,
+  taxa_ir_pct: 4.0,
+};
+
+/** Preset Misto: 2 carros à vista + 2 financiados na largada e compra +1 financiado sempre que o caixa bater R$ 150.000. */
+export const PRESET_MISTO_2AV_2FIN_PR: Partial<CenarioSimulacaoInput> = {
+  ...PRESET_MISTO_1AV_2FIN_PR,
+  capital_disponivel: 550000,
+  veiculos_iniciais: 4,
+};
+
 export type DespesaBreakdown = {
   parcelas: number;
   seguro: number;
@@ -120,6 +169,8 @@ export type DespesaBreakdown = {
 export type MesSimulado = {
   mes: number;
   frota: number;
+  frotaAvista: number;
+  frotaFinanciada: number;
   caixaDisponivel: number;
   valorTotalFrota: number;
   saldoDevedorTotal: number;
@@ -162,6 +213,8 @@ export type MesSimulado = {
   jurosFinanciamentoMensal: number;
   /** Quantos veículos foram comprados NESTE mês especificamente (mesCompra === mes) — iniciais contam no mês 0. Não confundir com `frota`: `frota` é capturado ANTES da compra deste mês rodar (proposital — um veículo comprado agora ainda não gera receita neste mês), então `frota` só reflete essa compra a partir do mês seguinte. `comprasNoMes` existe pra marcar o momento exato da compra (gráfico/tabela), sem depender desse deslocamento de um mês do `frota`. */
   comprasNoMes: number;
+  comprasNoMesAvista: number;
+  comprasNoMesFinanciada: number;
   valorDaEmpresa: number;
   roiAcumuladoPct: number | null;
   /** Auditoria 2026-08-13, Parte 12 — lucro do mês ÷ capital próprio investido acumulado (mesma
@@ -302,7 +355,14 @@ export function calcularVeiculosDisponiveisAgora(
   opcoes: OpcoesAvancadasSimulacao = {}
 ): number {
   const custoAtivacao = Math.max(0, opcoes.custoAtivacaoPorVeiculo ?? 0);
-  const desembolsoPorVeiculo = cenario.valor_entrada_por_veiculo + custoAtivacao;
+  const precoVeiculo = cenario.valor_entrada_por_veiculo + cenario.valor_financiado_por_veiculo;
+  const entradaBase =
+    cenario.forma_aquisicao === 'avista' && !opcoes.compraInicialMistaAtiva
+      ? precoVeiculo
+      : cenario.valor_financiado_por_veiculo > 0
+        ? cenario.valor_entrada_por_veiculo
+        : Math.round(precoVeiculo * 0.3);
+  const desembolsoPorVeiculo = entradaBase + custoAtivacao;
   if (desembolsoPorVeiculo <= 0) return 0;
   const caixaAposAbertura = cenario.capital_disponivel - cenario.custo_abertura_empresa;
   return Math.max(0, Math.floor((caixaAposAbertura - cenario.reserva_de_seguranca) / desembolsoPorVeiculo));
@@ -338,6 +398,7 @@ export function resumirAmortizacaoExtra(meses: MesSimulado[], cenario: CenarioSi
 
 type VeiculoSimulado = {
   mesCompra: number;
+  modalidade: 'avista' | 'financiado';
   valorOriginal: number;
   saldoDevedor: number;
   parcela: number;
@@ -399,9 +460,22 @@ export function simularCrescimentoEmpresarial(
 ): SimulacaoResultado {
   const regimeTributario: RegimeTributario = opcoes.regimeTributario ?? 'faturamento';
   const custoAtivacao = Math.max(0, opcoes.custoAtivacaoPorVeiculo ?? 0);
-  const parcelaPadrao = calcularParcela(cenario.valor_financiado_por_veiculo, cenario.taxa_juros_am_pct, cenario.prazo_financiamento_meses);
   const custoTotalPorVeiculo = cenario.valor_entrada_por_veiculo + cenario.valor_financiado_por_veiculo;
-  const desembolsoEntradaPorVeiculo = cenario.valor_entrada_por_veiculo + custoAtivacao;
+  const desembolsoAvista = custoTotalPorVeiculo + custoAtivacao;
+  const entradaFinanciado =
+    cenario.valor_financiado_por_veiculo > 0
+      ? cenario.valor_entrada_por_veiculo
+      : Math.round(custoTotalPorVeiculo * 0.3);
+  const valorFinanciadoPorCarro =
+    cenario.valor_financiado_por_veiculo > 0
+      ? cenario.valor_financiado_por_veiculo
+      : Math.max(0, custoTotalPorVeiculo - entradaFinanciado);
+  const desembolsoFinanciado = entradaFinanciado + custoAtivacao;
+  const parcelaFinanciado = calcularParcela(
+    valorFinanciadoPorCarro,
+    cenario.taxa_juros_am_pct,
+    cenario.prazo_financiamento_meses
+  );
   const ipvaMensalPorVeiculo = cenario.ipva_anual_por_veiculo / 12;
   const licenciamentoMensalPorVeiculo = cenario.licenciamento_anual_por_veiculo / 12;
   const aluguelMensalPorVeiculo = cenario.aluguel_esperado_semanal_por_veiculo * SEMANAS_POR_MES;
@@ -423,34 +497,60 @@ export function simularCrescimentoEmpresarial(
   let jurosInvestimentoAcumulado = 0;
   let irAcumulado = 0;
   const comprasPorMes = new Map<number, number>();
+  const comprasAvistaPorMes = new Map<number, number>();
+  const comprasFinanciadasPorMes = new Map<number, number>();
 
-  function comprarVeiculo(mes: number) {
+  function comprarVeiculo(mes: number, modalidade: 'avista' | 'financiado') {
+    const desembolso = modalidade === 'avista' ? desembolsoAvista : desembolsoFinanciado;
+    const saldoDevedor = modalidade === 'avista' ? 0 : valorFinanciadoPorCarro;
+    const parcela = modalidade === 'avista' ? 0 : parcelaFinanciado;
     veiculos.push({
       mesCompra: mes,
+      modalidade,
       valorOriginal: custoTotalPorVeiculo,
-      saldoDevedor: cenario.valor_financiado_por_veiculo,
-      parcela: parcelaPadrao,
+      saldoDevedor,
+      parcela,
     });
-    caixaDisponivel -= desembolsoEntradaPorVeiculo;
-    const parcelaDoBolso = Math.min(desembolsoEntradaPorVeiculo, capitalInicialNaoEmpregado);
+    caixaDisponivel -= desembolso;
+    const parcelaDoBolso = Math.min(desembolso, capitalInicialNaoEmpregado);
     capitalInicialNaoEmpregado -= parcelaDoBolso;
     capitalInvestidoAcumulado += parcelaDoBolso;
     comprasPorMes.set(mes, (comprasPorMes.get(mes) ?? 0) + 1);
+    if (modalidade === 'avista') {
+      comprasAvistaPorMes.set(mes, (comprasAvistaPorMes.get(mes) ?? 0) + 1);
+    } else {
+      comprasFinanciadasPorMes.set(mes, (comprasFinanciadasPorMes.get(mes) ?? 0) + 1);
+    }
   }
 
-  const custoMinimoParaComprar = desembolsoEntradaPorVeiculo + cenario.reserva_de_seguranca;
+  const modalidadeInicialPadrao: 'avista' | 'financiado' =
+    cenario.forma_aquisicao === 'avista' || cenario.valor_financiado_por_veiculo <= 0 ? 'avista' : 'financiado';
 
   const capitalDisponivelParaAquisicaoInicial = caixaDisponivel;
-  const veiculosIniciaisDesejados = Math.min(cenario.veiculos_iniciais, cenario.objetivo_veiculos);
+  const filaInicial: ('avista' | 'financiado')[] = [];
+  if (opcoes.compraInicialMistaAtiva) {
+    const qtdAv = Math.max(0, Math.round(opcoes.veiculosIniciaisAvista ?? 1));
+    const qtdFin = Math.max(0, Math.round(opcoes.veiculosIniciaisFinanciados ?? 2));
+    for (let i = 0; i < qtdAv; i++) filaInicial.push('avista');
+    for (let i = 0; i < qtdFin; i++) filaInicial.push('financiado');
+  } else {
+    const qtd = Math.max(0, Math.round(cenario.veiculos_iniciais));
+    for (let i = 0; i < qtd; i++) filaInicial.push(modalidadeInicialPadrao);
+  }
+  const filaInicialLimitada = filaInicial.slice(0, Math.max(0, cenario.objetivo_veiculos));
+  const veiculosIniciaisDesejados = filaInicialLimitada.length;
+
   let capitalNecessarioBloqueio: number | null = null;
   let capitalFaltanteBloqueio = 0;
-  for (let n = 0; n < veiculosIniciaisDesejados; n++) {
-    if (caixaDisponivel < custoMinimoParaComprar) {
-      capitalNecessarioBloqueio = custoMinimoParaComprar;
-      capitalFaltanteBloqueio = Math.max(0, custoMinimoParaComprar - caixaDisponivel);
+  for (const mod of filaInicialLimitada) {
+    const desemb = mod === 'avista' ? desembolsoAvista : desembolsoFinanciado;
+    const custoMinimoItem = desemb + cenario.reserva_de_seguranca;
+    if (caixaDisponivel < custoMinimoItem) {
+      capitalNecessarioBloqueio = custoMinimoItem;
+      capitalFaltanteBloqueio = Math.max(0, custoMinimoItem - caixaDisponivel);
       break;
     }
-    comprarVeiculo(0);
+    comprarVeiculo(0, mod);
   }
   const aquisicaoInicial: AquisicaoInicial = {
     veiculosDesejados: veiculosIniciaisDesejados,
@@ -459,6 +559,22 @@ export function simularCrescimentoEmpresarial(
     capitalNecessario: capitalNecessarioBloqueio,
     capitalFaltante: capitalFaltanteBloqueio,
   };
+
+  // Regra de compra dos próximos veículos (mês >= 1): modalidade + eventual gatilho de caixa (ex.: R$ 150.000)
+  const modalidadeFutura: 'avista' | 'financiado' =
+    opcoes.formaCompraFutura === 'financiado'
+      ? 'financiado'
+      : opcoes.formaCompraFutura === 'avista'
+        ? 'avista'
+        : opcoes.compraInicialMistaAtiva
+          ? 'financiado'
+          : modalidadeInicialPadrao;
+  const desembolsoFuturo = modalidadeFutura === 'avista' ? desembolsoAvista : desembolsoFinanciado;
+  const minimoSegurancaFuturo = desembolsoFuturo + cenario.reserva_de_seguranca;
+  const gatilhoAtivo = Boolean(opcoes.usarGatilhoCaixaNovaCompra && (opcoes.gatilhoCaixaNovaCompra ?? 0) > 0);
+  const pisoParaComprarProximo = gatilhoAtivo
+    ? Math.max(opcoes.gatilhoCaixaNovaCompra ?? 0, minimoSegurancaFuturo)
+    : minimoSegurancaFuturo;
 
   const meses: MesSimulado[] = [];
   let objetivoAlcancadoNoMes: number | null = veiculos.length >= cenario.objetivo_veiculos ? 0 : null;
@@ -469,8 +585,10 @@ export function simularCrescimentoEmpresarial(
     // contar `prazo + 1` meses de faturamento e antecipar a 1ª parcela pro dia da compra.
     if (mes === 0) {
       const frota0 = veiculos.length;
+      const frotaAvista0 = veiculos.filter((v) => v.modalidade === 'avista').length;
+      const frotaFinanciada0 = frota0 - frotaAvista0;
       const valorTotalFrota0 = frota0 * custoTotalPorVeiculo;
-      const saldoDevedorTotal0 = frota0 * cenario.valor_financiado_por_veiculo;
+      const saldoDevedorTotal0 = veiculos.reduce((acc, v) => acc + v.saldoDevedor, 0);
       const patrimonioLiquido0 = valorTotalFrota0 - saldoDevedorTotal0;
       const zeroBreakdown: DespesaBreakdown = {
         parcelas: 0,
@@ -485,6 +603,8 @@ export function simularCrescimentoEmpresarial(
       meses.push({
         mes: 0,
         frota: frota0,
+        frotaAvista: frotaAvista0,
+        frotaFinanciada: frotaFinanciada0,
         caixaDisponivel,
         valorTotalFrota: valorTotalFrota0,
         saldoDevedorTotal: saldoDevedorTotal0,
@@ -507,6 +627,8 @@ export function simularCrescimentoEmpresarial(
         amortizacaoProgramadaMensal: 0,
         jurosFinanciamentoMensal: 0,
         comprasNoMes: comprasPorMes.get(0) ?? 0,
+        comprasNoMesAvista: comprasAvistaPorMes.get(0) ?? 0,
+        comprasNoMesFinanciada: comprasFinanciadasPorMes.get(0) ?? 0,
         valorDaEmpresa: caixaDisponivel + patrimonioLiquido0,
         roiAcumuladoPct: capitalInvestidoAcumulado > 0 ? 0 : null,
         retornoMensalSobreCapitalPropioPct: capitalInvestidoAcumulado > 0 ? 0 : null,
@@ -536,6 +658,8 @@ export function simularCrescimentoEmpresarial(
     }
 
     const frota = veiculos.length;
+    const frotaAvista = veiculos.filter((v) => v.modalidade === 'avista').length;
+    const frotaFinanciada = frota - frotaAvista;
     const receitaMensal = frota * aluguelMensalPorVeiculo * ocupacao * (1 - inadimplencia);
     const despesaBreakdown: DespesaBreakdown = {
       parcelas: parcelasDoMes,
@@ -596,8 +720,13 @@ export function simularCrescimentoEmpresarial(
       caixaDisponivel += lucroMensal;
     }
 
-    while (veiculos.length < cenario.objetivo_veiculos && caixaDisponivel >= custoMinimoParaComprar) {
-      comprarVeiculo(mes);
+    while (
+      veiculos.length < cenario.objetivo_veiculos &&
+      custoTotalPorVeiculo > 0 &&
+      desembolsoFuturo > 0 &&
+      caixaDisponivel >= pisoParaComprarProximo
+    ) {
+      comprarVeiculo(mes, modalidadeFutura);
     }
 
     // Amortização extraordinária SEMPRE respeita o piso da reserva de segurança.
@@ -636,6 +765,8 @@ export function simularCrescimentoEmpresarial(
     meses.push({
       mes,
       frota,
+      frotaAvista,
+      frotaFinanciada,
       caixaDisponivel,
       valorTotalFrota,
       saldoDevedorTotal,
@@ -658,6 +789,8 @@ export function simularCrescimentoEmpresarial(
       amortizacaoProgramadaMensal: amortizacaoProgramadaDoMes,
       jurosFinanciamentoMensal: jurosFinanciamentoDoMes,
       comprasNoMes: comprasPorMes.get(mes) ?? 0,
+      comprasNoMesAvista: comprasAvistaPorMes.get(mes) ?? 0,
+      comprasNoMesFinanciada: comprasFinanciadasPorMes.get(mes) ?? 0,
       valorDaEmpresa: caixaDisponivel + patrimonioLiquido,
       roiAcumuladoPct,
       retornoMensalSobreCapitalPropioPct,

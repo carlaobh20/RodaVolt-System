@@ -54,7 +54,13 @@ export function LinhaDoTempo({ meses }: { meses: MesSimulado[] }) {
                 ) : (
                   m.comprasNoMes > 0 && (
                     <span className="rounded-full bg-sky-600 px-1.5 py-0.5 text-[9px] font-semibold text-white">
-                      +{m.comprasNoMes} veíc.
+                      {m.comprasNoMesAvista > 0 && m.comprasNoMesFinanciada > 0
+                        ? `+${m.comprasNoMes} (${m.comprasNoMesAvista} à v. · ${m.comprasNoMesFinanciada} fin.)`
+                        : m.comprasNoMesFinanciada > 0
+                          ? `+${m.comprasNoMesFinanciada} financ.`
+                          : m.comprasNoMesAvista > 0
+                            ? `+${m.comprasNoMesAvista} à vista`
+                            : `+${m.comprasNoMes} veíc.`}
                     </span>
                   )
                 )}
@@ -79,7 +85,13 @@ export function LinhaDoTempo({ meses }: { meses: MesSimulado[] }) {
                 <span className="text-[10px] uppercase tracking-wide text-neutral-400">Saldo em caixa</span>
                 <p className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">{formatMoeda(m.caixaDisponivel)}</p>
               </div>
-              {m.frota > 0 && <span className="text-[10px] text-neutral-400">{m.frota} veículo(s) na frota</span>}
+              {m.frota > 0 && (
+                <span className="text-[10px] text-neutral-400">
+                  {m.frotaAvista > 0 && m.frotaFinanciada > 0
+                    ? `${m.frota} veíc. (${m.frotaAvista} quit. · ${m.frotaFinanciada} fin.)`
+                    : `${m.frota} veículo(s) na frota`}
+                </span>
+              )}
             </div>
             );
           })}

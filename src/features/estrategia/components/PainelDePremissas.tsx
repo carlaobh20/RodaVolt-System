@@ -7,6 +7,7 @@ import { AmortizacaoCard } from './AmortizacaoCard';
 import { FormaAquisicaoCard } from './FormaAquisicaoCard';
 import type {
   ComparacaoAmortizarVsComprar,
+  ModoCompraFutura,
   OpcoesAvancadasSimulacao,
   RegimeTributario,
   ResumoAmortizacaoExtra,
@@ -151,6 +152,8 @@ export function PainelDePremissas({
   onAplicarPresetPr2026,
   onAplicarPresetAionQuitado,
   onAplicarPresetB03xFinanciado,
+  onAplicarPresetMisto1Av2Fin,
+  onAplicarPresetMisto2Av2Fin,
   resumoAmortizacao,
   comparacaoAmortizar,
   veiculosDisponiveisAgora,
@@ -162,12 +165,53 @@ export function PainelDePremissas({
   onAplicarPresetPr2026: () => void;
   onAplicarPresetAionQuitado: () => void;
   onAplicarPresetB03xFinanciado: () => void;
+  onAplicarPresetMisto1Av2Fin: () => void;
+  onAplicarPresetMisto2Av2Fin: () => void;
   resumoAmortizacao?: ResumoAmortizacaoExtra;
   comparacaoAmortizar: ComparacaoAmortizarVsComprar;
   veiculosDisponiveisAgora: number;
 }) {
   const regime: RegimeTributario = opcoesAvancadas.regimeTributario ?? 'faturamento';
   const custoAtivacao = opcoesAvancadas.custoAtivacaoPorVeiculo ?? 0;
+  const mistoAtivo = Boolean(opcoesAvancadas.compraInicialMistaAtiva);
+  const qtdAvistaMisto = Math.max(0, Math.round(opcoesAvancadas.veiculosIniciaisAvista ?? 1));
+  const qtdFinMisto = Math.max(0, Math.round(opcoesAvancadas.veiculosIniciaisFinanciados ?? 2));
+  const formaCompraFutura: ModoCompraFutura = opcoesAvancadas.formaCompraFutura ?? 'mesmo_inicial';
+  const usarGatilho = Boolean(opcoesAvancadas.usarGatilhoCaixaNovaCompra);
+  const gatilhoCaixa = opcoesAvancadas.gatilhoCaixaNovaCompra ?? 150000;
+
+  const precoVeiculo = valor.valor_entrada_por_veiculo + valor.valor_financiado_por_veiculo;
+  const entradaFinFuturo =
+    valor.valor_financiado_por_veiculo > 0 ? valor.valor_entrada_por_veiculo : Math.round(precoVeiculo * 0.3);
+  const modalidadeFuturaEfetiva: 'avista' | 'financiado' =
+    formaCompraFutura === 'financiado'
+      ? 'financiado'
+      : formaCompraFutura === 'avista'
+        ? 'avista'
+        : mistoAtivo
+          ? 'financiado'
+          : valor.forma_aquisicao === 'avista' || valor.valor_financiado_por_veiculo <= 0
+            ? 'avista'
+            : 'financiado';
+  const desembolsoProximoCarro =
+    (modalidadeFuturaEfetiva === 'avista' ? precoVeiculo : entradaFinFuturo) + custoAtivacao;
+  const colchaoAposGatilho = Math.max(
+    valor.reserva_de_seguranca,
+    gatilhoCaixa - desembolsoProximoCarro
+  );
+  const temAlgumFinanciamento =
+    valor.forma_aquisicao !== 'avista' || mistoAtivo || formaCompraFutura === 'financiado';
+
+  function mudarFormaCompraFutura(modo: ModoCompraFutura) {
+    onChangeOpcoesAvancadas({ formaCompraFutura: modo });
+    if (modo === 'financiado' && valor.valor_financiado_por_veiculo <= 0 && precoVeiculo > 0) {
+      const ent = Math.round(precoVeiculo * 0.3);
+      onChange({
+        valor_entrada_por_veiculo: ent,
+        valor_financiado_por_veiculo: Math.max(0, precoVeiculo - ent),
+      });
+    }
+  }
   return (
     <div className="min-w-0 columns-1 gap-3 sm:columns-2 lg:columns-3">
       {GRUPOS.map((grupo) => (
@@ -182,8 +226,16 @@ export function PainelDePremissas({
                       {label}
                     </Label>
                     <div className="flex w-36 shrink-0 items-center gap-1">
-                      <CampoInput chave={chave} valor={valor} tipo={tipo} onChange={onChange} />
-                      {sufixo && <span className="w-10 shrink-0 text-[10px] text-neutral-400">{sufixo}</span>}
+                      {chave === 'veiculos_iniciais' && mistoAtivo ? (
+                        <span className="w-full text-right text-xs font-semibold text-cyan-700 dark:text-cyan-300">
+                          {qtdAvistaMisto + qtdFinMisto} ({qtdAvistaMisto} à v. + {qtdFinMisto} fin.)
+                        </span>
+                      ) : (
+                        <>
+                          <CampoInput chave={chave} valor={valor} tipo={tipo} onChange={onChange} />
+                          {sufixo && <span className="w-10 shrink-0 text-[10px] text-neutral-400">{sufixo}</span>}
+                        </>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -201,6 +253,114 @@ export function PainelDePremissas({
                   )}
                 </p>
               )}
+              {grupo.titulo === 'Crescimento' && (
+                <div className="mt-2.5 space-y-2 border-t border-neutral-100 pt-2.5 dark:border-white/5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-cyan-700 dark:text-cyan-300">
+                    Regra dos próximos carros (expansão)
+                  </p>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <Label className="text-xs font-normal text-neutral-500">Próximo carro</Label>
+                    <div className="flex gap-1">
+                      {(
+                        [
+                          { id: 'financiado', label: 'Financiado' },
+                          { id: 'avista', label: 'À vista' },
+                          { id: 'mesmo_inicial', label: 'Igual largada' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => mudarFormaCompraFutura(opt.id)}
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                            formaCompraFutura === opt.id
+                              ? 'bg-brand-600 text-white'
+                              : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <Label className="text-xs font-normal text-neutral-500">Quando comprar</Label>
+                    <div className="flex gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onChangeOpcoesAvancadas({ usarGatilhoCaixaNovaCompra: false })}
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                          !usarGatilho
+                            ? 'bg-brand-600 text-white'
+                            : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300'
+                        }`}
+                      >
+                        Assim que der
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onChangeOpcoesAvancadas({
+                            usarGatilhoCaixaNovaCompra: true,
+                            gatilhoCaixaNovaCompra: gatilhoCaixa > 0 ? gatilhoCaixa : 150000,
+                          })
+                        }
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                          usarGatilho
+                            ? 'bg-brand-600 text-white'
+                            : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300'
+                        }`}
+                      >
+                        Caixa atingir
+                      </button>
+                    </div>
+                  </div>
+
+                  {usarGatilho && (
+                    <div className="space-y-1.5 rounded-lg border border-cyan-400/35 bg-cyan-50/50 p-2 dark:border-cyan-400/25 dark:bg-cyan-500/10">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label htmlFor="gatilho_caixa_nova_compra" className="text-xs font-medium text-cyan-900 dark:text-cyan-200">
+                          Gatilho de caixa
+                        </Label>
+                        <div className="flex w-36 shrink-0 items-center gap-1">
+                          <CurrencyInput
+                            id="gatilho_caixa_nova_compra"
+                            className="h-7 min-w-0 px-1.5 text-right text-xs font-semibold tabular-nums"
+                            value={gatilhoCaixa}
+                            onChange={(v) => onChangeOpcoesAvancadas({ gatilhoCaixaNovaCompra: v })}
+                          />
+                          <span className="w-10 shrink-0 text-[10px] text-neutral-400">R$</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-1">
+                        {[100000, 150000, 200000, 250000].map((v) => (
+                          <button
+                            key={v}
+                            type="button"
+                            onClick={() => onChangeOpcoesAvancadas({ gatilhoCaixaNovaCompra: v })}
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                              gatilhoCaixa === v
+                                ? 'bg-brand-600 text-white'
+                                : 'border border-cyan-300/60 bg-white text-cyan-900 hover:bg-cyan-100 dark:border-cyan-400/30 dark:bg-[#07152B] dark:text-cyan-200'
+                            }`}
+                          >
+                            {v / 1000}k
+                          </button>
+                        ))}
+                      </div>
+
+                      <p className="text-[10px] leading-snug text-cyan-900/90 dark:text-cyan-200/90">
+                        Ao bater <strong>{formatMoeda(gatilhoCaixa)}</strong> em caixa, compra{' '}
+                        <strong>+1 carro {modalidadeFuturaEfetiva === 'avista' ? 'à vista' : 'financiado'}</strong> (sai{' '}
+                        {formatMoeda(desembolsoProximoCarro)} e mantém ~{formatMoeda(colchaoAposGatilho)} de colchão).
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -209,8 +369,15 @@ export function PainelDePremissas({
               de virarem condicionais. Amortização continua na sequência, mas só faz sentido
               existir quando há dívida — escondida por completo na compra à vista (nada pra
               amortizar quando o financiamento já nasce zerado). */}
-          {grupo.titulo === 'Compra' && <FormaAquisicaoCard valor={valor} onChange={onChange} />}
-          {grupo.titulo === 'Compra' && valor.forma_aquisicao !== 'avista' && (
+          {grupo.titulo === 'Compra' && (
+            <FormaAquisicaoCard
+              valor={valor}
+              onChange={onChange}
+              opcoesAvancadas={opcoesAvancadas}
+              onChangeOpcoesAvancadas={onChangeOpcoesAvancadas}
+            />
+          )}
+          {grupo.titulo === 'Compra' && temAlgumFinanciamento && (
             <AmortizacaoCard valor={valor} onChange={onChange} resumo={resumoAmortizacao} comparacao={comparacaoAmortizar} />
           )}
         </Fragment>
@@ -221,21 +388,21 @@ export function PainelDePremissas({
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">Reinvestimento</p>
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-normal text-neutral-500">Reinvestir lucro?</Label>
+              <Label className="text-xs font-normal text-neutral-500">Mesclar sobra no caixa?</Label>
               <div className="flex gap-1.5">
                 <button
                   type="button"
                   onClick={() => onChange({ reinvestir_lucro: true })}
                   className={`rounded px-2 py-1 text-xs font-medium transition-colors ${valor.reinvestir_lucro ? 'bg-brand-600 text-white' : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800'}`}
                 >
-                  Sim
+                  Sim (acumula)
                 </button>
                 <button
                   type="button"
                   onClick={() => onChange({ reinvestir_lucro: false })}
                   className={`rounded px-2 py-1 text-xs font-medium transition-colors ${!valor.reinvestir_lucro ? 'bg-brand-600 text-white' : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800'}`}
                 >
-                  Não
+                  Não (retira)
                 </button>
               </div>
             </div>
@@ -349,6 +516,20 @@ export function PainelDePremissas({
               : 'Lucro Real: deduz despesas operacionais, juros do financiamento e depreciação contábil (20%/ano) — nunca deduz amortização do principal.'}
           </p>
           <div className="mt-2 grid grid-cols-1 gap-1.5">
+            <button
+              type="button"
+              onClick={onAplicarPresetMisto1Av2Fin}
+              className="w-full rounded-lg border border-cyan-500/45 bg-cyan-50 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-900 transition-colors hover:bg-cyan-100 dark:border-cyan-400/40 dark:bg-cyan-500/15 dark:text-cyan-200 dark:hover:bg-cyan-500/25"
+            >
+              Preset Misto: 1 à vista + 2 financ. (Gatilho R$ 150k → +1 fin.)
+            </button>
+            <button
+              type="button"
+              onClick={onAplicarPresetMisto2Av2Fin}
+              className="w-full rounded-lg border border-cyan-500/45 bg-cyan-50 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-900 transition-colors hover:bg-cyan-100 dark:border-cyan-400/40 dark:bg-cyan-500/15 dark:text-cyan-200 dark:hover:bg-cyan-500/25"
+            >
+              Preset Misto: 2 à vista + 2 financ. (Gatilho R$ 150k → +1 fin.)
+            </button>
             <button
               type="button"
               onClick={onAplicarPresetAionQuitado}

@@ -13,7 +13,15 @@ import type { MesSimulado } from '../intelligence/simulacaoEmpresarial';
 // 2026-08-10 — reserva mínima marcada no gráfico (Prioridade 4 da missão "copiloto financeiro"):
 // linha tracejada na altura da reserva de segurança + área vermelha abaixo dela, pra "a operação
 // vai consumir capital próprio" ser visual, não uma leitura de número contra número.
-export function EvolucaoDoCaixaChart({ meses, reservaMinima }: { meses: MesSimulado[]; reservaMinima: number }) {
+export function EvolucaoDoCaixaChart({
+  meses,
+  reservaMinima,
+  gatilhoNovaCompra = 0,
+}: {
+  meses: MesSimulado[];
+  reservaMinima: number;
+  gatilhoNovaCompra?: number;
+}) {
   const dados = reamostrar(meses, 60).map((m) => ({
     mes: m.mes,
     Caixa: Math.round(m.caixaDisponivel),
@@ -57,6 +65,17 @@ export function EvolucaoDoCaixaChart({ meses, reservaMinima }: { meses: MesSimul
               strokeOpacity={reservaMinima > 0 ? 1 : 0}
               strokeDasharray="4 4"
               label={reservaMinima > 0 ? { value: 'Reserva mínima', position: 'insideTopLeft', fontSize: 10, fill: '#f59e0b' } : undefined}
+            />
+            <ReferenceLine
+              y={gatilhoNovaCompra}
+              stroke="#06b6d4"
+              strokeOpacity={gatilhoNovaCompra > 0 ? 0.95 : 0}
+              strokeDasharray="5 4"
+              label={
+                gatilhoNovaCompra > 0
+                  ? { value: `Gatilho compra (${formatMoeda(gatilhoNovaCompra)})`, position: 'insideTopRight', fontSize: 10, fill: '#06b6d4' }
+                  : undefined
+              }
             />
             <Area type="monotone" dataKey="Caixa" stroke="#3b82f6" strokeWidth={2.5} fill="url(#corCaixa)" isAnimationActive={false} />
           </AreaChart>
