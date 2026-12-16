@@ -87,6 +87,7 @@ const CentrosCustoPage = named(() => import('@/features/financeiro/pages/Centros
 const AcoesListPage = named(() => import('@/features/operacoes/pages/AcoesListPage'), 'AcoesListPage');
 const CentralAtendimentoPage = named(() => import('@/features/atendimento/pages/CentralAtendimentoPage'), 'CentralAtendimentoPage');
 const CentroDeEstrategiaPage = named(() => import('@/features/estrategia/pages/CentroDeEstrategiaPage'), 'CentroDeEstrategiaPage');
+const PainelInvestidorPage = named(() => import('@/features/investidor/pages/PainelInvestidorPage'), 'PainelInvestidorPage');
 const MapaTelemetriaPage = named(() => import('@/features/telemetria/pages/MapaTelemetriaPage'), 'MapaTelemetriaPage');
 const EletropostoPage = named(() => import('@/features/eletroposto/pages/EletropostoPage'), 'EletropostoPage');
 const UsuariosPage = named(() => import('@/features/auth/pages/UsuariosPage'), 'UsuariosPage');
@@ -183,6 +184,11 @@ export const router = createBrowserRouter([
               { path: 'lojinha/produtos', element: <ProdutosPage /> },
               { path: 'lojinha/estoque', element: <EstoquePage /> },
               { path: 'lojinha/pedidos', element: <PedidosAdminPage /> },
+              {
+                path: 'investidor',
+                element: <RequireOwner />,
+                children: [{ index: true, element: <PainelInvestidorPage /> }],
+              },
               {
                 path: 'estrategia',
                 element: <RequireOwner />,
