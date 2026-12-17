@@ -302,6 +302,14 @@ export type MesSimulado = {
   entradasAssinaturaMensal: number;
   /** Quantidade de veículos que encerraram o contrato de assinatura e foram transferidos ao motorista neste mês. */
   veiculosTransferidosNoMes: number;
+  /** Imposto (IR/Simples/Presumido) referente apenas à operação da frota (sem o imposto dos juros do caixa). */
+  irOperacionalMensal: number;
+  /** Rendimento do caixa parado já líquido de IR neste mês (separado do lucro da frota). */
+  jurosCaixaLiquidoMensal: number;
+  /** Lucro líquido REAL da operação dos carros neste mês (SEM juros do caixa parado): aluguel − despesas − parcela − IR operacional + entradas extras de assinatura. */
+  lucroOperacionalFrotaMensal: number;
+  /** Lucro líquido acumulado REAL da operação dos carros (SEM juros do caixa parado), incluindo eventual adesão do Mês 0. */
+  lucroOperacionalFrotaAcumulado: number;
 };
 
 export type RentabilidadeHorizonte = {
@@ -309,15 +317,25 @@ export type RentabilidadeHorizonte = {
   capitalProprioEmpregado: number;
   patrimonioFinalTotal: number;
   ganhoPatrimonialTotal: number;
+  /** Juros líquidos de IR gerados pelo caixa parado ao longo do horizonte (exibidos à parte). */
+  jurosCaixaLiquidoTotal: number;
+  /** Ganho patrimonial REAL gerado apenas pela operação dos carros (SEM juros do caixa). */
+  ganhoLiquidoOperacaoFrota: number;
+  /** Quanto o capital próprio aportado nos carros virou no fim do horizonte (capitalProprioEmpregado + ganhoLiquidoOperacaoFrota). */
+  patrimonioFinalOperacaoFrota: number;
+  /** Quanto renderia o MESMO capital próprio aportado nos carros se ficasse 100% no CDI. */
+  ganhoCdiSobreAporte: number;
   horizonteMeses: number;
-  /** Rentabilidade anual composta (% a.a., CAGR) sobre o capital total colocado (capital_disponivel) no horizonte completo. */
+  /** Rentabilidade anual composta (% a.a., CAGR) da operação dos carros (SEM juros do caixa) sobre o capital próprio aportado nos carros. */
   rentabilidadeAnualCompostaPct: number | null;
-  /** Rentabilidade anual simples média (% a.a.) sobre o capital total colocado no horizonte completo. */
+  /** Rentabilidade anual simples média (% a.a.) da operação dos carros (SEM juros do caixa) sobre o capital próprio aportado nos carros. */
   rentabilidadeAnualSimplesPct: number | null;
-  /** Ritmo anualizado do 1º mês operacional sobre o capital próprio investido: (lucroMes1 / capitalInvestidoMes1) * 12 * 100. */
+  /** Ritmo anualizado do 1º mês operacional (SEM juros do caixa) sobre o capital próprio aportado nos carros: (lucroOperacionalMes1 / capitalInvestidoMes1) * 12 * 100. */
   retornoAnualizadoMes1Pct: number | null;
   cdiReferenciaAaPct: number;
+  /** Quanto o aporte nos carros viraria se ficasse aplicado no CDI pelo mesmo prazo. */
   patrimonioFinalCdi: number;
+  /** Diferença em R$ entre o ganho real da operação dos carros e deixar o mesmo aporte no CDI. */
   diferencaVsCdi: number;
   pctDoCdi: number | null;
   veiculosTransferidosTotal: number;
@@ -583,6 +601,8 @@ export function simularCrescimentoEmpresarial(
   let capitalInicialNaoEmpregado = Math.max(0, cenario.capital_disponivel - aberturaAplicada);
   let capitalInvestidoAcumulado = Math.min(aberturaAplicada, Math.max(0, cenario.capital_disponivel));
   let lucroAcumulado = 0;
+  let lucroOperacionalFrotaAcumulado = 0;
+  let jurosCaixaLiquidoAcumulado = 0;
   let lucroRetiradoAcumulado = 0;
   let amortizacaoExtraAcumulada = 0;
   let jurosInvestimentoAcumulado = 0;
@@ -689,6 +709,7 @@ export function simularCrescimentoEmpresarial(
       const saldoDevedorTotal0 = veiculos.reduce((acc, v) => acc + v.saldoDevedor, 0);
       const patrimonioLiquido0 = valorTotalFrota0 - saldoDevedorTotal0;
       const adesaoMes0 = adesoesPorMes.get(0) ?? 0;
+      lucroOperacionalFrotaAcumulado = adesaoMes0;
       const zeroBreakdown: DespesaBreakdown = {
         parcelas: 0,
         seguro: 0,
@@ -729,17 +750,28 @@ export function simularCrescimentoEmpresarial(
         comprasNoMesAvista: comprasAvistaPorMes.get(0) ?? 0,
         comprasNoMesFinanciada: comprasFinanciadasPorMes.get(0) ?? 0,
         valorDaEmpresa: caixaDisponivel + patrimonioLiquido0,
-        roiAcumuladoPct: capitalInvestidoAcumulado > 0 ? 0 : null,
+        roiAcumuladoPct: capitalInvestidoAcumulado > 0 ? (adesaoMes0 / capitalInvestidoAcumulado) * 100 : null,
         retornoMensalSobreCapitalPropioPct: capitalInvestidoAcumulado > 0 ? 0 : null,
-        capitalRecuperadoAcumulado: capitalInvestidoAcumulado > 0 ? 0 : null,
-        capitalAindaAEmpatado: capitalInvestidoAcumulado > 0 ? capitalInvestidoAcumulado : null,
-        percentualRecuperadoPct: capitalInvestidoAcumulado > 0 ? 0 : null,
+        capitalRecuperadoAcumulado:
+          capitalInvestidoAcumulado > 0 ? Math.min(Math.max(0, adesaoMes0), capitalInvestidoAcumulado) : null,
+        capitalAindaAEmpatado:
+          capitalInvestidoAcumulado > 0
+            ? capitalInvestidoAcumulado - Math.min(Math.max(0, adesaoMes0), capitalInvestidoAcumulado)
+            : null,
+        percentualRecuperadoPct:
+          capitalInvestidoAcumulado > 0
+            ? (Math.min(Math.max(0, adesaoMes0), capitalInvestidoAcumulado) / capitalInvestidoAcumulado) * 100
+            : null,
         despesaSemParcelaMensal: 0,
         amortizacaoTotalMensal: 0,
         patrimonioSobreCapitalInvestidoPct:
           capitalInvestidoAcumulado > 0 ? (patrimonioLiquido0 / capitalInvestidoAcumulado) * 100 : null,
         entradasAssinaturaMensal: adesaoMes0,
         veiculosTransferidosNoMes: 0,
+        irOperacionalMensal: 0,
+        jurosCaixaLiquidoMensal: 0,
+        lucroOperacionalFrotaMensal: 0,
+        lucroOperacionalFrotaAcumulado: adesaoMes0,
       });
       continue;
     }
@@ -796,20 +828,29 @@ export function simularCrescimentoEmpresarial(
     // - 'lucro_real': deduz despesas operacionais + juros do financiamento + depreciação contábil (20%/ano),
     //   NUNCA deduzindo amortização do principal da dívida.
     let irMensal = 0;
+    let irOperacionalMensal = 0;
     if (cenario.taxa_ir_pct > 0) {
       if (regimeTributario === 'faturamento') {
         irMensal = Math.max(0, receitaAluguelMensal + jurosInvestimentoMensal) * (cenario.taxa_ir_pct / 100);
+        irOperacionalMensal = Math.max(0, receitaAluguelMensal) * (cenario.taxa_ir_pct / 100);
       } else {
         const depreciacaoContabilDoMes = frota * depreciacaoContabilMensalPorVeiculo;
         const baseLucroReal =
           receitaAluguelMensal + jurosInvestimentoMensal - despesaSemParcelaMensal - jurosFinanciamentoDoMes - depreciacaoContabilDoMes;
         irMensal = Math.max(0, baseLucroReal) * (cenario.taxa_ir_pct / 100);
+        const baseOpLucroReal =
+          receitaAluguelMensal - despesaSemParcelaMensal - jurosFinanciamentoDoMes - depreciacaoContabilDoMes;
+        irOperacionalMensal = Math.max(0, baseOpLucroReal) * (cenario.taxa_ir_pct / 100);
       }
     }
     irAcumulado += irMensal;
+    const irJurosCaixaMensal = Math.max(0, irMensal - irOperacionalMensal);
+    const jurosCaixaLiquidoMensal = jurosInvestimentoMensal - irJurosCaixaMensal;
+    jurosCaixaLiquidoAcumulado += jurosCaixaLiquidoMensal;
 
     const lucroAntesDeIR = lucroOperacionalMensal + jurosInvestimentoMensal;
     const lucroOperacionalPuro = lucroAntesDeIR - irMensal;
+    const lucroOperacionalFrotaPuro = receitaAluguelMensal - despesaMensal - irOperacionalMensal;
 
     // Quando reinvestir_lucro = true, o resultado líquido operacional (pós-IR) entra no caixa.
     // Quando reinvestir_lucro = false, o lucro positivo líquido (pós-IR) é distribuído ao dono (sem sangrar o caixa com IR);
@@ -852,22 +893,22 @@ export function simularCrescimentoEmpresarial(
     const entradasAssinaturaMensal = (adesoesPorMes.get(mes) ?? 0) + valorFinalRecebidoNoMes;
     const receitaMensal = receitaAluguelMensal + entradasAssinaturaMensal;
     const lucroMensal = lucroOperacionalPuro + entradasAssinaturaMensal;
+    const lucroOperacionalFrotaMensal = lucroOperacionalFrotaPuro + entradasAssinaturaMensal;
     const lucroEconomicoMensal =
       receitaAluguelMensal +
-      entradasAssinaturaMensal +
-      jurosInvestimentoMensal -
+      entradasAssinaturaMensal -
       despesaSemParcelaMensal -
       jurosFinanciamentoDoMes -
       depreciacaoMensal -
-      irMensal;
+      irOperacionalMensal;
     lucroAcumulado += lucroMensal;
+    lucroOperacionalFrotaAcumulado += lucroOperacionalFrotaMensal;
 
     // Amortização extraordinária SEMPRE respeita o piso da reserva de segurança.
+    // Na estratégia 'sobra_do_mes', usa o lucro REAL da operação da frota (sem juros do caixa parado).
     let amortizacaoExtraOperacional = 0;
     if (cenario.amortizacao_estrategia === 'sobra_do_mes' && !cenario.reinvestir_lucro) {
-      // Quando o dono não acumula lucro no caixa, a sobra positiva do mês vai direto para abater
-      // a dívida (antes de eventual retirada do que sobrar após quitar), sem drenar o caixa existente.
-      const sobraPositiva = Math.max(0, lucroOperacionalPuro);
+      const sobraPositiva = Math.max(0, lucroOperacionalFrotaPuro);
       if (sobraPositiva > 0) {
         amortizacaoExtraOperacional = aplicarAmortizacaoExtra(veiculos, sobraPositiva);
       }
@@ -880,7 +921,7 @@ export function simularCrescimentoEmpresarial(
       }
       const caixaAcimaReserva = Math.max(0, caixaDisponivel - cenario.reserva_de_seguranca);
       if (caixaAcimaReserva > 0) {
-        let valorAlvo = calcularValorAmortizacaoExtra(cenario, mes, lucroMensal);
+        let valorAlvo = calcularValorAmortizacaoExtra(cenario, mes, lucroOperacionalFrotaMensal);
         if (valorAlvo === Infinity) {
           valorAlvo = veiculos.filter((v) => !v.transferido).length >= cenario.objetivo_veiculos ? caixaAcimaReserva : 0;
         }
@@ -907,9 +948,12 @@ export function simularCrescimentoEmpresarial(
       saldoDevedorTotal += v.saldoDevedor;
     }
     const patrimonioLiquido = valorTotalFrota - saldoDevedorTotal;
-    const roiAcumuladoPct = capitalInvestidoAcumulado > 0 ? (lucroAcumulado / capitalInvestidoAcumulado) * 100 : null;
-    const retornoMensalSobreCapitalPropioPct = capitalInvestidoAcumulado > 0 ? (lucroMensal / capitalInvestidoAcumulado) * 100 : null;
-    const capitalRecuperadoAcumulado = capitalInvestidoAcumulado > 0 ? Math.min(Math.max(0, lucroAcumulado), capitalInvestidoAcumulado) : null;
+    // ROI, retorno mensal e recuperação de capital medem ESTRITAMENTE a operação dos carros (sem juros do caixa parado).
+    const roiAcumuladoPct = capitalInvestidoAcumulado > 0 ? (lucroOperacionalFrotaAcumulado / capitalInvestidoAcumulado) * 100 : null;
+    const retornoMensalSobreCapitalPropioPct =
+      capitalInvestidoAcumulado > 0 ? (lucroOperacionalFrotaMensal / capitalInvestidoAcumulado) * 100 : null;
+    const capitalRecuperadoAcumulado =
+      capitalInvestidoAcumulado > 0 ? Math.min(Math.max(0, lucroOperacionalFrotaAcumulado), capitalInvestidoAcumulado) : null;
     const capitalAindaAEmpatado = capitalRecuperadoAcumulado === null ? null : capitalInvestidoAcumulado - capitalRecuperadoAcumulado;
     const percentualRecuperadoPct = capitalRecuperadoAcumulado === null ? null : (capitalRecuperadoAcumulado / capitalInvestidoAcumulado) * 100;
     const amortizacaoTotalMensal = amortizacaoProgramadaDoMes + amortizacaoExtraMensal;
@@ -955,6 +999,10 @@ export function simularCrescimentoEmpresarial(
       patrimonioSobreCapitalInvestidoPct,
       entradasAssinaturaMensal,
       veiculosTransferidosNoMes: vencendoNesteMes.length,
+      irOperacionalMensal,
+      jurosCaixaLiquidoMensal,
+      lucroOperacionalFrotaMensal,
+      lucroOperacionalFrotaAcumulado,
     });
 
     if (objetivoAlcancadoNoMes === null && frota >= cenario.objetivo_veiculos) {
@@ -962,16 +1010,14 @@ export function simularCrescimentoEmpresarial(
     }
   }
 
-  // Auditoria 2026-08-13, Parte 13 — primeiro mês em que o lucro acumulado alcança o capital
-  // próprio investido ATÉ AQUELE MÊS (não o capital final): se um 2º veículo entra depois, o alvo
-  // sobe a partir daquele ponto, então "recuperado" só conta quando o lucro já superou o que
-  // estava investido NAQUELE momento. `capitalInvestidoAcumulado > 0` no find evita o caso
-  // degenerado de "recuperado" com zero capital investido (0 >= 0 seria vacuamente verdadeiro).
+  // Payback real da operação da frota (sem juros do caixa parado).
   let payback: PaybackResultado;
   if (capitalInvestidoAcumulado <= 0) {
     payback = { estado: 'sem_capital' };
   } else {
-    const mesRecuperado = meses.find((m) => m.capitalInvestidoAcumulado > 0 && m.lucroAcumulado >= m.capitalInvestidoAcumulado);
+    const mesRecuperado = meses.find(
+      (m) => m.mes > 0 && m.capitalInvestidoAcumulado > 0 && m.lucroOperacionalFrotaAcumulado >= m.capitalInvestidoAcumulado
+    );
     payback = mesRecuperado ? { estado: 'recuperado', mes: mesRecuperado.mes } : { estado: 'nao_recuperado' };
   }
 
@@ -979,26 +1025,41 @@ export function simularCrescimentoEmpresarial(
   const horizonteMeses = cenario.prazo_desejado_meses;
   const anosHorizonte = horizonteMeses / 12;
   const capitalInicialTotal = Math.max(0, cenario.capital_disponivel);
+  const capitalProprioEmpregado = capitalInvestidoAcumulado;
   const patrimonioFinalTotal = (ultimo?.valorDaEmpresa ?? 0) + lucroRetiradoAcumulado;
   const ganhoPatrimonialTotal = patrimonioFinalTotal - capitalInicialTotal;
 
+  // Rentabilidade ESTRITAMENTE da operação dos carros (exclui 100% dos juros do caixa ocioso)
+  // calculada sobre o capital próprio efetivamente aportado nos carros (`capitalProprioEmpregado`).
+  const ganhoLiquidoOperacaoFrota = ganhoPatrimonialTotal - jurosCaixaLiquidoAcumulado;
+  const patrimonioFinalOperacaoFrota = capitalProprioEmpregado + ganhoLiquidoOperacaoFrota;
+
+  const temAporteEmCarros = veiculos.length > 0 && capitalProprioEmpregado > 0;
   let rentabilidadeAnualCompostaPct: number | null = null;
   let rentabilidadeAnualSimplesPct: number | null = null;
-  if (capitalInicialTotal > 0 && anosHorizonte > 0) {
-    rentabilidadeAnualSimplesPct = ((ganhoPatrimonialTotal / capitalInicialTotal) / anosHorizonte) * 100;
-    if (patrimonioFinalTotal <= 0) {
+  if (temAporteEmCarros && anosHorizonte > 0) {
+    rentabilidadeAnualSimplesPct = ((ganhoLiquidoOperacaoFrota / capitalProprioEmpregado) / anosHorizonte) * 100;
+    if (patrimonioFinalOperacaoFrota <= 0) {
       rentabilidadeAnualCompostaPct = -100;
     } else {
-      rentabilidadeAnualCompostaPct = (Math.pow(patrimonioFinalTotal / capitalInicialTotal, 1 / anosHorizonte) - 1) * 100;
+      rentabilidadeAnualCompostaPct =
+        (Math.pow(patrimonioFinalOperacaoFrota / capitalProprioEmpregado, 1 / anosHorizonte) - 1) * 100;
     }
   }
   const mes1 = meses[1];
   const retornoAnualizadoMes1Pct =
-    mes1 && mes1.retornoMensalSobreCapitalPropioPct !== null ? mes1.retornoMensalSobreCapitalPropioPct * 12 : null;
+    temAporteEmCarros && mes1 && mes1.retornoMensalSobreCapitalPropioPct !== null
+      ? mes1.retornoMensalSobreCapitalPropioPct * 12
+      : null;
   const cdiReferenciaAaPct = Math.max(0, cenario.taxa_juros_investimento_aa_pct);
   const patrimonioFinalCdi =
-    anosHorizonte > 0 ? capitalInicialTotal * Math.pow(1 + cdiReferenciaAaPct / 100, anosHorizonte) : capitalInicialTotal;
-  const diferencaVsCdi = patrimonioFinalTotal - patrimonioFinalCdi;
+    temAporteEmCarros && anosHorizonte > 0
+      ? capitalProprioEmpregado * Math.pow(1 + cdiReferenciaAaPct / 100, anosHorizonte)
+      : temAporteEmCarros
+        ? capitalProprioEmpregado
+        : 0;
+  const ganhoCdiSobreAporte = temAporteEmCarros ? patrimonioFinalCdi - capitalProprioEmpregado : 0;
+  const diferencaVsCdi = temAporteEmCarros ? ganhoLiquidoOperacaoFrota - ganhoCdiSobreAporte : 0;
   const pctDoCdi =
     cdiReferenciaAaPct > 0 && rentabilidadeAnualCompostaPct !== null
       ? (rentabilidadeAnualCompostaPct / cdiReferenciaAaPct) * 100
@@ -1006,9 +1067,13 @@ export function simularCrescimentoEmpresarial(
 
   const rentabilidade: RentabilidadeHorizonte = {
     capitalInicialTotal,
-    capitalProprioEmpregado: capitalInvestidoAcumulado,
+    capitalProprioEmpregado,
     patrimonioFinalTotal,
     ganhoPatrimonialTotal,
+    jurosCaixaLiquidoTotal: jurosCaixaLiquidoAcumulado,
+    ganhoLiquidoOperacaoFrota,
+    patrimonioFinalOperacaoFrota,
+    ganhoCdiSobreAporte,
     horizonteMeses,
     rentabilidadeAnualCompostaPct,
     rentabilidadeAnualSimplesPct,

@@ -22,7 +22,7 @@ export function FluxoDeCaixaChart({ meses }: { meses: MesSimulado[] }) {
     Receita: Math.round(m.receitaMensal),
     Custos: Math.round(m.despesaSemParcelaMensal),
     Parcela: Math.round(m.despesaBreakdown.parcelas),
-    Lucro: Math.round(m.lucroMensal),
+    Lucro: Math.round(m.lucroOperacionalFrotaMensal),
     Saldo: Math.round(m.caixaDisponivel),
   }));
   const comprasNoHorizonte = meses.filter((m) => m.comprasNoMes > 0);
