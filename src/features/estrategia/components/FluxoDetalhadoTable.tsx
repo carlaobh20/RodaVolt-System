@@ -61,7 +61,7 @@ function linhaMensal(m: MesSimulado): LinhaFluxo {
     destaque: m.comprasNoMes > 0 || m.veiculosTransferidosNoMes > 0,
     entrada: m.receitaMensal,
     despesas: m.despesaSemParcelaMensal,
-    custosComIr: m.despesaSemParcelaMensal + m.irMensal,
+    custosComIr: m.despesaSemParcelaMensal + m.irOperacionalMensal,
     parcela: m.despesaBreakdown.parcelas,
     amortProgramada: m.amortizacaoProgramadaMensal,
     amortExtra: m.amortizacaoExtraMensal,
@@ -70,7 +70,7 @@ function linhaMensal(m: MesSimulado): LinhaFluxo {
     jurosDivida: m.jurosFinanciamentoMensal,
     jurosCaixa: m.jurosInvestimentoMensal,
     ir: m.irMensal,
-    lucro: m.lucroMensal,
+    lucro: m.lucroOperacionalFrotaMensal,
     caixa: m.caixaDisponivel,
     veiculos: m.comprasNoMes,
     veiculosLabel: m.comprasNoMes > 0 ? `+${m.comprasNoMes}` : '—',
@@ -161,9 +161,9 @@ const COLUNAS_RESUMO: Coluna[] = [
   },
   {
     key: 'lucro',
-    label: 'Lucro líquido',
+    label: 'Lucro operação',
     grupo: 'Resultado & Caixa',
-    dica: 'Entradas + juros do caixa − custos − parcela normal − IR. A amortização extra não é despesa (é redução de dívida).',
+    dica: 'Lucro líquido REAL da operação dos carros: Entradas − Despesas − Parcela − IR operacional. NÃO inclui juros do caixa parado.',
   },
   {
     key: 'caixa',
@@ -230,14 +230,14 @@ const COLUNAS_COMPLETAS: Coluna[] = [
     key: 'jurosCaixa',
     label: 'Juros caixa',
     grupo: 'Resultado',
-    dica: 'Rendimento do dinheiro parado em caixa (CDI). Já somado dentro do Lucro líquido.',
+    dica: 'Rendimento do dinheiro parado em caixa (CDI). Vai direto para o Caixa da empresa e NÃO entra no Lucro operação dos carros.',
   },
-  { key: 'ir', label: 'IR', grupo: 'Resultado', dica: 'Imposto do período. Já descontado no Lucro líquido.' },
+  { key: 'ir', label: 'IR total', grupo: 'Resultado', dica: 'Imposto total do período (operação + rendimento do caixa).' },
   {
     key: 'lucro',
-    label: 'Lucro líquido',
+    label: 'Lucro operação',
     grupo: 'Resultado',
-    dica: 'Receita + juros do caixa − despesas (incluindo parcela normal) − IR.',
+    dica: 'Lucro líquido REAL da operação dos carros: Entradas − Despesas − Parcela − IR operacional. NÃO inclui juros do caixa parado.',
   },
   {
     key: 'caixa',
@@ -386,7 +386,7 @@ export function FluxoDetalhadoTable({
         destaque: false,
         entrada: a.entrada,
         despesas: a.despesas,
-        custosComIr: a.despesas + a.ir,
+        custosComIr: a.despesas + a.irOperacional,
         parcela: a.parcela,
         amortProgramada: a.amortizacaoProgramada,
         amortExtra: a.amortizacaoExtra,
@@ -395,7 +395,7 @@ export function FluxoDetalhadoTable({
         jurosDivida: a.jurosFinanciamento,
         jurosCaixa: a.jurosInvestimento,
         ir: a.ir,
-        lucro: a.lucroLiquido,
+        lucro: a.lucroOperacionalFrota,
         caixa: a.caixaFinal,
         veiculos: a.veiculosComprados,
         veiculosLabel: a.veiculosComprados > 0 ? `+${a.veiculosComprados}` : '—',
@@ -754,7 +754,7 @@ export function FluxoDetalhadoTable({
 
           <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-3 dark:border-sky-400/15 dark:bg-[#081730]">
             <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-600 dark:text-slate-300">
-              <span>Lucro Líquido Acumulado</span>
+              <span>Lucro da Operação (sem CDI)</span>
               {rentabilidade?.rentabilidadeAnualCompostaPct !== null && rentabilidade?.rentabilidadeAnualCompostaPct !== undefined && (
                 <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
                   {rentabilidade.rentabilidadeAnualCompostaPct >= 0 ? '+' : ''}
@@ -765,14 +765,16 @@ export function FluxoDetalhadoTable({
             <p
               className={cn(
                 'mt-1 text-lg font-bold tabular-nums',
-                resumo.totalLucroLiquido >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                resumo.totalLucroOperacionalFrota >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
               )}
             >
-              {formatMoeda(resumo.totalLucroLiquido)}
+              {formatMoeda(resumo.totalLucroOperacionalFrota)}
             </p>
             <p className="mt-0.5 text-[11px] text-neutral-600 dark:text-slate-400">
-              Juros pagos ao banco:{' '}
+              Juros banco:{' '}
               <span className="font-medium text-rose-600 dark:text-rose-400">{formatMoeda(resumo.totalJurosDivida)}</span>
+              {' · '}Juros caixa (à parte):{' '}
+              <span className="font-medium text-sky-700 dark:text-sky-300">{formatMoeda(resumo.totalJurosCaixaLiquido)}</span>
             </p>
           </div>
 
@@ -955,10 +957,10 @@ export function FluxoDetalhadoTable({
         </div>
 
         <p className="text-[11px] leading-relaxed text-neutral-500 dark:text-slate-400">
-          <strong>Leitura rápida:</strong> a <strong>Parcela</strong> normal já contém Juros + <strong>Amort. prog.</strong>; a{' '}
-          <strong>Amort. extra</strong> é o abatimento adicional escolhido por você; <strong>Amort. total</strong> = Programada + Extra.{' '}
-          <strong>Caixa</strong> e <strong>Saldo dívida</strong> mostram o saldo no fim de cada período (não somam mês a mês). Linhas
-          destacadas em azul indicam compra de veículo; caixa em vermelho com ⚠️ indica que ficou abaixo da reserva de segurança.
+          <strong>Leitura rápida:</strong> <strong>Lucro operação</strong> mostra apenas o resultado real dos carros (sem juros do caixa
+          parado); <strong>Juros caixa</strong> entra separado no saldo de <strong>Caixa</strong>. A <strong>Parcela</strong> normal já
+          contém Juros + <strong>Amort. prog.</strong>; <strong>Amort. total</strong> = Programada + Extra. Linhas destacadas em azul
+          indicam compra ou entrega de veículo; caixa em vermelho com ⚠️ indica que ficou abaixo da reserva de segurança.
         </p>
       </CardContent>
     </Card>

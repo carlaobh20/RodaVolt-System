@@ -46,6 +46,12 @@ export type FluxoAnual = {
   veiculosTransferidos: number;
   /** Entradas extras de assinatura (adesões + vendas/opções finais) somadas no ano. */
   entradasAssinatura: number;
+  /** Lucro líquido REAL da operação da frota no ano (SEM juros do caixa parado). */
+  lucroOperacionalFrota: number;
+  /** Imposto referente apenas à operação dos carros no ano (sem IR dos juros do caixa). */
+  irOperacional: number;
+  /** Rendimento líquido de IR do caixa parado no ano (à parte). */
+  jurosCaixaLiquido: number;
 };
 
 export type ResumoFluxoPeriodo = {
@@ -57,8 +63,11 @@ export type ResumoFluxoPeriodo = {
   totalAmortTotal: number;
   totalJurosDivida: number;
   totalJurosCaixa: number;
+  totalJurosCaixaLiquido: number;
   totalIr: number;
+  totalIrOperacional: number;
   totalLucroLiquido: number;
+  totalLucroOperacionalFrota: number;
   totalVeiculosComprados: number;
   totalVeiculosTransferidos: number;
   totalEntradasAssinatura: number;
@@ -110,6 +119,9 @@ export function agruparFluxoPorAno(meses: MesSimulado[]): FluxoAnual[] {
     const frotaFinal = mesesDoAno[mesesDoAno.length - 1].frota;
     const veiculosTransferidos = mesesDoAno.reduce((acc, m) => acc + m.veiculosTransferidosNoMes, 0);
     const entradasAssinatura = mesesDoAno.reduce((acc, m) => acc + m.entradasAssinaturaMensal, 0);
+    const lucroOperacionalFrota = mesesDoAno.reduce((acc, m) => acc + m.lucroOperacionalFrotaMensal, 0);
+    const irOperacional = mesesDoAno.reduce((acc, m) => acc + m.irOperacionalMensal, 0);
+    const jurosCaixaLiquido = mesesDoAno.reduce((acc, m) => acc + m.jurosCaixaLiquidoMensal, 0);
 
     anos.push({
       rotulo: anoIncompleto ? `Ano ${ano} (${mesesDoAno.length} meses)` : `Ano ${ano}`,
@@ -133,6 +145,9 @@ export function agruparFluxoPorAno(meses: MesSimulado[]): FluxoAnual[] {
       frotaFinal,
       veiculosTransferidos,
       entradasAssinatura,
+      lucroOperacionalFrota,
+      irOperacional,
+      jurosCaixaLiquido,
     });
   }
 
@@ -151,8 +166,11 @@ export function resumirFluxoPeriodo(meses: MesSimulado[]): ResumoFluxoPeriodo {
   const totalAmortTotal = mesesOperacionais.reduce((acc, m) => acc + m.amortizacaoTotalMensal, 0);
   const totalJurosDivida = mesesOperacionais.reduce((acc, m) => acc + m.jurosFinanciamentoMensal, 0);
   const totalJurosCaixa = mesesOperacionais.reduce((acc, m) => acc + m.jurosInvestimentoMensal, 0);
+  const totalJurosCaixaLiquido = mesesOperacionais.reduce((acc, m) => acc + m.jurosCaixaLiquidoMensal, 0);
   const totalIr = mesesOperacionais.reduce((acc, m) => acc + m.irMensal, 0);
+  const totalIrOperacional = mesesOperacionais.reduce((acc, m) => acc + m.irOperacionalMensal, 0);
   const totalLucroLiquido = mesesOperacionais.reduce((acc, m) => acc + m.lucroMensal, 0);
+  const totalLucroOperacionalFrota = mesesOperacionais.reduce((acc, m) => acc + m.lucroOperacionalFrotaMensal, 0);
   const totalVeiculosComprados = mesesOperacionais.reduce((acc, m) => acc + m.comprasNoMes, 0);
   const totalVeiculosTransferidos = mesesOperacionais.reduce((acc, m) => acc + m.veiculosTransferidosNoMes, 0);
   const totalEntradasAssinatura = meses.reduce((acc, m) => acc + m.entradasAssinaturaMensal, 0);
@@ -187,8 +205,11 @@ export function resumirFluxoPeriodo(meses: MesSimulado[]): ResumoFluxoPeriodo {
     totalAmortTotal,
     totalJurosDivida,
     totalJurosCaixa,
+    totalJurosCaixaLiquido,
     totalIr,
+    totalIrOperacional,
     totalLucroLiquido,
+    totalLucroOperacionalFrota,
     totalVeiculosComprados,
     totalVeiculosTransferidos,
     totalEntradasAssinatura,
