@@ -1,9 +1,10 @@
 import { Suspense } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Home, Gauge, Target, Wallet, Menu, Radio, Siren } from 'lucide-react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Home, Gauge, Target, Wallet, Menu, Radio, Siren, LogOut, Sparkles } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { useTheme } from '@/shared/hooks/themeContext';
 import { ThemeToggleButton } from '@/shared/components/ui/theme-toggle';
+import { clearDevDemoSession, isDevDemoSessionActive } from '@/shared/lib/devDemoAuth';
 import rodavoltLogoLight from '@/features/auth/assets/rodavolt-logo-preto.svg';
 import rodavoltLogoOfficial from '@/features/landing/assets/rodavolt-logo-official.png';
 import { CarrinhoProvider, useCarrinho } from '../lib/carrinho';
@@ -135,6 +136,14 @@ function TabBar() {
 
 export function AppLayoutMotorista() {
   const { isDark } = useTheme();
+  const navigate = useNavigate();
+  const modoTeste = isDevDemoSessionActive();
+
+  function sairDoTeste() {
+    clearDevDemoSession();
+    navigate('/login', { replace: true });
+  }
+
   return (
     <CarrinhoProvider>
       <LocalizacaoMotoristaProvider>
@@ -163,6 +172,25 @@ export function AppLayoutMotorista() {
             </div>
             {isDark && <span aria-hidden className="rv-electric-conduit absolute inset-x-0 bottom-0 h-[1.5px]" />}
           </header>
+
+          {modoTeste && (
+            <div className="border-b border-amber-300/60 bg-amber-50/95 px-3.5 py-1.5 text-amber-950 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-100">
+              <div className="mx-auto flex max-w-md items-center justify-between gap-2 text-[11px]">
+                <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden />
+                  <span className="truncate">Acesso teste · Dados demonstrativos</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={sairDoTeste}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-400/60 bg-white/80 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-900 transition-colors hover:bg-white dark:border-amber-300/40 dark:bg-amber-400/20 dark:text-amber-100"
+                >
+                  <LogOut className="h-3 w-3" aria-hidden />
+                  Sair
+                </button>
+              </div>
+            </div>
+          )}
 
           <main className="mx-auto max-w-md px-4 py-4 pb-24">
             <Suspense fallback={<SkeletonPortal />}>

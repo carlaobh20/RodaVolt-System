@@ -23,7 +23,7 @@ export type Notificacao = {
 };
 
 export async function listMinhasNotificacoes(): Promise<Notificacao[]> {
-  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoListMinhasNotificacoes();
+  if (isDevDemoSessionActive()) return devDemoListMinhasNotificacoes();
   const { data, error } = await supabase
     .from('notificacoes')
     .select('id, tipo, titulo, mensagem, link, lida, criado_em')
@@ -34,13 +34,13 @@ export async function listMinhasNotificacoes(): Promise<Notificacao[]> {
 }
 
 export async function marcarNotificacaoLida(id: string): Promise<void> {
-  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoMarcarNotificacaoLida(id);
+  if (isDevDemoSessionActive()) return devDemoMarcarNotificacaoLida(id);
   const { error } = await supabase.from('notificacoes').update({ lida: true, lida_em: new Date().toISOString() }).eq('id', id);
   if (error) throw error;
 }
 
 export async function marcarTodasLidas(): Promise<void> {
-  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoMarcarTodasLidas();
+  if (isDevDemoSessionActive()) return devDemoMarcarTodasLidas();
   const { error } = await supabase
     .from('notificacoes')
     .update({ lida: true, lida_em: new Date().toISOString() })

@@ -17,7 +17,13 @@ import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { cn } from '@/shared/lib/utils';
 import { supabase } from '@/shared/lib/supabase';
-import { isDevDemoSessionActive, tryDevDemoSignIn } from '@/shared/lib/devDemoAuth';
+import {
+  DEV_DEMO_EMAIL,
+  DEV_DEMO_PASSWORD,
+  isDevDemoSessionActive,
+  startDevDemoSession,
+  tryDevDemoSignIn,
+} from '@/shared/lib/devDemoAuth';
 import { useAuth } from '@/app/providers/AuthProvider';
 import rodavoltLogoOfficial from '@/features/landing/assets/rodavolt-logo-official.png';
 import zeVoltGuiaImg from '@/features/motorista-app/assets/ze-volt-guia.png';
@@ -60,14 +66,14 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
 
   if (!loading && session) {
-    return <Navigate to={import.meta.env.DEV && isDevDemoSessionActive() ? '/motorista' : '/'} replace />;
+    return <Navigate to={isDevDemoSessionActive() ? '/motorista' : '/'} replace />;
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
-    if (import.meta.env.DEV && tryDevDemoSignIn(email, password)) {
+    if (tryDevDemoSignIn(email, password)) {
       setSubmitting(false);
       return;
     }
@@ -251,7 +257,37 @@ export function LoginPage() {
           </form>
 
           {!isAdminRoute && (
-            <div className="mt-5 rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-center">
+            <div className="mt-5 rounded-2xl border border-[#CFE3FF] bg-[#F2F7FF] p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wide text-[#1B6FDB]">
+                  <Zap className="h-3.5 w-3.5 fill-[#2389FF] text-[#2389FF]" aria-hidden />
+                  Acesso Teste · App do Motorista
+                </span>
+                <span className="rounded-full bg-[#2389FF]/12 px-2 py-0.5 text-[10px] font-bold text-[#1B6FDB]">
+                  Demonstração
+                </span>
+              </div>
+              <p className="mt-1 text-xs leading-snug text-[#4A6282]">
+                Explore todas as telas do motorista (Zé Volt, Copiloto, Vistoria 360º, Contrato e SOS 24h) com dados de teste.
+              </p>
+              <button
+                type="button"
+                onClick={() => startDevDemoSession()}
+                className="mt-2.5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#071A38] px-4 text-xs font-extrabold text-white transition-colors hover:bg-[#0D2B5C]"
+              >
+                <Zap className="h-3.5 w-3.5 fill-[#00D4FF] text-[#00D4FF]" aria-hidden />
+                Entrar no App do Motorista (Teste)
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </button>
+              <p className="mt-2 text-center text-[11px] text-[#5B7290]">
+                Ou entre com <strong className="font-semibold text-[#0F1D33]">{DEV_DEMO_EMAIL}</strong> · senha{' '}
+                <strong className="font-semibold text-[#0F1D33]">{DEV_DEMO_PASSWORD}</strong>
+              </p>
+            </div>
+          )}
+
+          {!isAdminRoute && (
+            <div className="mt-4 rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-center">
               <p className="text-xs text-neutral-600">Ainda não aluga com a RodaVolt?</p>
               <Link
                 to="/quero-alugar"

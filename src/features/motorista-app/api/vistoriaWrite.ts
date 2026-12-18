@@ -141,7 +141,7 @@ export async function iniciarVistoria(
   contratoId: string,
   veiculoId: string,
 ): Promise<string> {
-  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoIniciarVistoria(tipo, contratoId);
+  if (isDevDemoSessionActive()) return devDemoIniciarVistoria(tipo, contratoId);
   const { data: auth } = await supabase.auth.getUser();
   const uid = auth.user?.id;
   if (!uid) throw new Error('Sessão expirada.');
@@ -182,7 +182,7 @@ export async function iniciarOuRetomarVistoria(
   contratoId: string,
   veiculoId: string,
 ): Promise<ResultadoIniciarVistoria> {
-  if (import.meta.env.DEV && isDevDemoSessionActive()) {
+  if (isDevDemoSessionActive()) {
     return devDemoIniciarOuRetomarVistoria(tipo, contratoId, ITENS_VISTORIA_PADRAO);
   }
 
@@ -250,7 +250,7 @@ export async function iniciarOuRetomarVistoria(
 }
 
 export async function adicionarItens(checklistId: string, descricoes: readonly string[]): Promise<{ id: string; descricao: string }[]> {
-  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoAdicionarItens(checklistId, descricoes);
+  if (isDevDemoSessionActive()) return devDemoAdicionarItens(checklistId, descricoes);
   const linhas = descricoes.map((d, i) => ({ checklist_id: checklistId, descricao: d, ordem: i, obrigatorio: false }));
   const { data, error } = await supabase.from('checklist_itens').insert(linhas).select('id, descricao');
   if (error) throw error;
@@ -269,7 +269,7 @@ export async function responderItem(
   observacao: string,
   fotoStoragePath: string | null,
 ): Promise<void> {
-  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoResponderItem(itemId, resposta, observacao, fotoStoragePath);
+  if (isDevDemoSessionActive()) return devDemoResponderItem(itemId, resposta, observacao, fotoStoragePath);
   const { resposta: r, aplicavel } = RESP_TO_DB[resposta];
   const { error } = await supabase
     .from('checklist_itens')
@@ -290,7 +290,7 @@ export async function enviarVistoria(
     gpsLng?: number | null;
   },
 ): Promise<void> {
-  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoEnviarVistoria(checklistId, dados);
+  if (isDevDemoSessionActive()) return devDemoEnviarVistoria(checklistId, dados);
   const payload: Record<string, unknown> = {
     odometro_km: dados.odometroKm,
     carga_pct: dados.cargaPct,

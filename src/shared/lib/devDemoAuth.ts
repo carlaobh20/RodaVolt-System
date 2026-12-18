@@ -18,8 +18,12 @@ export const DEV_DEMO_USUARIO: Usuario = {
   motorista_id: '00000000-0000-4000-8000-000000000100',
 };
 
+/**
+ * Sessão isolada de demonstração/teste do App do Motorista.
+ * Fica apenas em sessionStorage, com dados fictícios locais (devDemoStore),
+ * sem autenticar nem gravar nada no Supabase real e sem acesso ao painel admin.
+ */
 export function isDevDemoSessionActive(): boolean {
-  if (!import.meta.env.DEV) return false;
   if (typeof window === 'undefined') return false;
   try {
     return window.sessionStorage.getItem(STORAGE_KEY) === '1';
@@ -51,15 +55,17 @@ export function getDevDemoSession(): Session | null {
   };
 }
 
+export function startDevDemoSession(): void {
+  if (typeof window === 'undefined') return;
+  window.sessionStorage.setItem(STORAGE_KEY, '1');
+  window.dispatchEvent(new Event(DEV_DEMO_EVENT));
+}
+
 export function tryDevDemoSignIn(email: string, password: string): boolean {
-  if (!import.meta.env.DEV) return false;
   if (email.trim().toLowerCase() !== DEV_DEMO_EMAIL || password !== DEV_DEMO_PASSWORD) {
     return false;
   }
-  if (typeof window !== 'undefined') {
-    window.sessionStorage.setItem(STORAGE_KEY, '1');
-    window.dispatchEvent(new Event(DEV_DEMO_EVENT));
-  }
+  startDevDemoSession();
   return true;
 }
 

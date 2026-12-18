@@ -52,7 +52,7 @@ export type MeuChamado = {
 };
 
 export async function listMeusChamados(): Promise<MeuChamado[]> {
-  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoListMeusChamados();
+  if (isDevDemoSessionActive()) return devDemoListMeusChamados();
   const { data, error } = await supabase
     .from('chamados')
     .select('id, categoria, assunto, descricao, status, prioridade, contrato_id, veiculo_id, criado_em, resolvido_em')
@@ -74,7 +74,7 @@ export type NovoChamado = {
 // no banco — o insert precisa mandar motorista_id/empresa_id/aberto_por explícitos porque a
 // policy de INSERT os valida. Buscamos o vínculo do usuário logado uma vez.
 export async function abrirChamado(dados: NovoChamado): Promise<string> {
-  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoAbrirChamado(dados);
+  if (isDevDemoSessionActive()) return devDemoAbrirChamado(dados);
   const { data: auth } = await supabase.auth.getUser();
   const uid = auth.user?.id;
   if (!uid) throw new Error('Sessão expirada.');
@@ -107,7 +107,7 @@ export async function abrirChamado(dados: NovoChamado): Promise<string> {
 }
 
 export async function cancelarChamado(chamadoId: string): Promise<void> {
-  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoCancelarChamado(chamadoId);
+  if (isDevDemoSessionActive()) return devDemoCancelarChamado(chamadoId);
   const { error } = await supabase.from('chamados').update({ status: 'cancelado' }).eq('id', chamadoId);
   if (error) throw error;
 }
