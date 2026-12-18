@@ -215,7 +215,7 @@ export function ProjecaoGanhosCard({
                   className={cn(
                     'rounded-lg px-2 py-1 text-[11px] font-bold transition-colors',
                     diasSemana === dSem
-                      ? 'bg-white text-[#071A38]'
+                      ? 'bg-[#00D4FF] text-[#041226] shadow-[0_2px_10px_rgba(0,212,255,0.3)]'
                       : 'bg-white/10 text-sky-100 hover:bg-white/20',
                   )}
                 >
