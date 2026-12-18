@@ -5,6 +5,7 @@ import { cn } from '@/shared/lib/utils';
 import { Secao, Pill, SkeletonPortal, ErroPortal } from '../ui';
 import { SegmentedTabs, ZeVoltDica } from '../ZeVoltGuia';
 import { CopilotoCard } from './CopilotoCard';
+import { FechamentoDiaCard } from './FechamentoDiaCard';
 import { GanhosGastosHojeCard } from './GanhosGastosHojeCard';
 import { ProjecaoGanhosCard } from './ProjecaoGanhosCard';
 import { TresNumerosCard } from './TresNumerosCard';
@@ -241,6 +242,16 @@ export function CentroControlePage() {
             onRegistrarRecarga={({ custo }) =>
               mRecargaCriar.mutate({ data: hojeIso, custo, kwh: null, pct_inicial: null, pct_final: null, local: null })
             }
+          />
+
+          {/* Fechamento do dia: quanto ganhou × quanto faltou/passou da meta */}
+          <FechamentoDiaCard
+            ganhoHoje={d.ganhoHoje}
+            faturamentoHoje={d.faturamentoHoje}
+            gastosHoje={d.gastosHoje}
+            metaLiquidaHoje={d.metaLiquidaHoje}
+            salvando={mGanho.isPending}
+            onEncerrarDia={(dados) => mGanho.mutate({ data: hojeIso, ...dados })}
           />
 
           {/* Projeção rápida baseada no ritmo real */}

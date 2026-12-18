@@ -9,6 +9,7 @@ import { OnboardingMeta } from '../components/meta/OnboardingMeta';
 import { SemanaCard } from '../components/meta/SemanaCard';
 import { RecargasCard } from '../components/meta/RecargasCard';
 import { GanhosGastosHojeCard } from '../components/meta/GanhosGastosHojeCard';
+import { FechamentoDiaCard } from '../components/meta/FechamentoDiaCard';
 import { ProjecaoGanhosCard } from '../components/meta/ProjecaoGanhosCard';
 import { useMinhaMeta } from '../hooks/useMinhaMeta';
 import {
@@ -303,6 +304,16 @@ export function MinhaMetaPage() {
             onRegistrarRecarga={({ custo }) =>
               m.mRecargaCriar.mutate({ data: hojeIso(), custo, kwh: null, pct_inicial: null, pct_final: null, local: null })
             }
+          />
+
+          {/* Fechamento do dia: quanto ganhou × quanto faltou ou superou a meta */}
+          <FechamentoDiaCard
+            ganhoHoje={d.ganhoHoje}
+            faturamentoHoje={d.faturamentoHoje}
+            gastosHoje={d.gastosHoje}
+            metaLiquidaHoje={d.metaLiquidaHoje}
+            salvando={m.mGanho.isPending}
+            onEncerrarDia={(dados) => m.mGanho.mutate({ data: hojeIso(), ...dados })}
           />
 
           {/* PROJETOR DE GANHOS POR HORAS TRABALHADAS */}
