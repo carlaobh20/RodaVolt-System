@@ -1,37 +1,53 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
+  Bell,
+  Camera,
   Car,
   CheckCircle2,
   ChevronRight,
   Circle,
-  ClipboardCheck,
   FileSignature,
   FileText,
   Gauge,
   LifeBuoy,
+  MapPin,
+  PlugZap,
   Radio,
   RefreshCw,
   ShoppingBag,
-  Target,
+  Siren,
   Wallet,
   Wrench,
-  Zap,
   type LucideIcon,
 } from 'lucide-react';
 import { useCurrentUsuario } from '@/shared/hooks/useCurrentUsuario';
-import { formatMoeda, formatDataSimples } from '@/shared/lib/format';
+import { formatMoeda, formatDataSimples, formatKm } from '@/shared/lib/format';
 import { VEICULO_STATUS_LABEL } from '@/features/frota/types';
+import { cn } from '@/shared/lib/utils';
 import { Secao, Pill, SkeletonPortal, ErroPortal } from '../components/ui';
 import { ZeVoltBoasVindasModal, ZeVoltGuiaHero } from '../components/ZeVoltGuia';
 import { jaViuBoasVindas, marcarBoasVindasVistas } from '../lib/zeVoltStorage';
 import { useMeuContrato } from '../hooks/useMeuContrato';
-import { useMinhasCobrancas, useMinhasVistorias, useMeusChamados, useMeusDocumentos } from '../hooks/useMotoristaApp';
+import {
+  useMinhasCobrancas,
+  useMinhasVistorias,
+  useMeusChamados,
+  useMeusDocumentos,
+  useMinhasNotificacoes,
+} from '../hooks/useMotoristaApp';
+import { listMinhasAssinaturas, listMinhasVersoesContrato } from '../api/meuContratoJuridico';
 import { useMinhaMeta } from '../hooks/useMinhaMeta';
 import { useLocalizacaoApp } from '../lib/localizacaoContext';
 import { useCarrinho } from '../lib/carrinho';
 import { situacaoFinanceira } from '../lib/statusCobranca';
+import {
+  calcularRevisaoPreventiva,
+  fotoOficialDoVeiculo,
+  urlEletropostosProximos,
+} from '../lib/veiculoVisual';
 
 type AvisoUrgente = {
   id: string;
@@ -48,31 +64,62 @@ function AcaoRapida({
   icon: Icon,
   label,
   sublabel,
-  destaque = false,
+  variante = 'padrao',
+  badgeTexto,
 }: {
   to: string;
   icon: LucideIcon;
   label: string;
   sublabel: string;
-  destaque?: boolean;
+  variante?: 'destaque' | 'sos' | 'padrao';
+  badgeTexto?: string | null;
 }) {
   return (
     <Link
       to={to}
-      className="rv-card-surface rv-kpi-surface flex min-h-20 flex-col items-start justify-between rounded-2xl border border-[#DFECFF] bg-white p-3.5 transition-all hover:-translate-y-0.5 hover:border-brand-300"
+      className={cn(
+        'rv-card-surface rv-kpi-surface relative flex min-h-[96px] flex-col items-start justify-between rounded-2xl border p-3.5 transition-transform duration-150 active:scale-[0.98]',
+        variante === 'sos'
+          ? 'border-red-200 bg-red-50/75 hover:border-red-400 dark:border-red-500/40 dark:bg-red-950/35'
+          : 'border-[#DFECFF] bg-white hover:border-brand-300',
+      )}
     >
-      <span
-        className={
-          destaque
-            ? 'inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm dark:bg-[#00D4FF] dark:text-[#041226]'
-            : 'inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF3FF] text-brand-600'
-        }
-      >
-        <Icon className="h-4.5 w-4.5" aria-hidden />
-      </span>
+      <div className="flex w-full items-start justify-between gap-2">
+        <span
+          className={cn(
+            'inline-flex h-9 w-9 items-center justify-center rounded-xl shadow-xs',
+            variante === 'destaque'
+              ? 'bg-brand-600 text-white dark:bg-[#00D4FF] dark:text-[#041226]'
+              : variante === 'sos'
+                ? 'bg-red-600 text-white dark:bg-red-600 dark:text-white'
+                : 'bg-[#EAF3FF] text-brand-600',
+          )}
+        >
+          <Icon className="h-4.5 w-4.5" aria-hidden />
+        </span>
+        {badgeTexto && (
+          <span
+            className={cn(
+              'rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide',
+              variante === 'sos'
+                ? 'bg-red-600 text-white'
+                : 'bg-amber-500/20 text-amber-700 dark:bg-amber-400/20 dark:text-amber-300',
+            )}
+          >
+            {badgeTexto}
+          </span>
+        )}
+      </div>
       <div className="mt-2.5">
-        <p className="text-sm font-bold leading-tight text-[#0F1D33]">{label}</p>
-        <p className="mt-0.5 text-[11px] text-[#5B7290]">{sublabel}</p>
+        <p
+          className={cn(
+            'text-sm font-extrabold leading-tight',
+            variante === 'sos' ? 'text-red-700 dark:text-red-300' : 'text-[#0F1D33]',
+          )}
+        >
+          {label}
+        </p>
+        <p className="mt-0.5 text-[11px] leading-snug text-[#5B7290]">{sublabel}</p>
       </div>
     </Link>
   );
@@ -92,7 +139,7 @@ function AtalhoCompacto({
   return (
     <Link
       to={to}
-      className="rv-card-surface flex items-center gap-2.5 rounded-2xl border border-[#DFECFF] bg-white px-3.5 py-3 transition hover:border-brand-300"
+      className="rv-card-surface flex min-h-12 items-center gap-2.5 rounded-2xl border border-[#DFECFF] bg-white px-3.5 py-3 transition-colors hover:border-brand-300"
     >
       <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FF] text-brand-600">
         <Icon className="h-4 w-4" aria-hidden />
@@ -116,6 +163,15 @@ export function MotoristaHomePage() {
   const vistorias = useMinhasVistorias();
   const chamados = useMeusChamados();
   const documentos = useMeusDocumentos();
+  const notificacoes = useMinhasNotificacoes();
+  const versoesContrato = useQuery({
+    queryKey: ['motorista-app', 'contrato-versoes'],
+    queryFn: listMinhasVersoesContrato,
+  });
+  const assinaturasContrato = useQuery({
+    queryKey: ['motorista-app', 'contrato-assinaturas'],
+    queryFn: listMinhasAssinaturas,
+  });
   const meta = useMinhaMeta();
   const loc = useLocalizacaoApp();
   const carrinho = useCarrinho();
@@ -146,6 +202,26 @@ export function MotoristaHomePage() {
   const lancamentos = useMemo(() => cobrancas.data ?? [], [cobrancas.data]);
   const situacao = useMemo(() => situacaoFinanceira(lancamentos), [lancamentos]);
 
+  const versaoAtual = versoesContrato.data?.[0];
+  const assinaturaAtual = useMemo(
+    () => assinaturasContrato.data?.find((a) => a.contrato_versao_id === versaoAtual?.id),
+    [assinaturasContrato.data, versaoAtual],
+  );
+  const contratoPendenteAssinatura = Boolean(
+    versaoAtual?.status === 'aguardando_assinatura' &&
+      assinaturaAtual &&
+      ['enviado', 'visualizado'].includes(assinaturaAtual.status),
+  );
+
+  const docsRejeitados = useMemo(
+    () => (documentos.data ?? []).filter((d) => d.status_revisao === 'rejeitado'),
+    [documentos.data],
+  );
+  const naoLidasCount = useMemo(
+    () => (notificacoes.data ?? []).filter((n) => !n.lida).length,
+    [notificacoes.data],
+  );
+
   const dMeta = meta.derivado;
   const temDadosMeta = !meta.carregando && !meta.erro && dMeta != null && !dMeta.indisponivel;
   const precisaOnboardingMeta = Boolean(temDadosMeta && dMeta?.precisaOnboarding);
@@ -158,10 +234,10 @@ export function MotoristaHomePage() {
   }, [vistorias.data]);
 
   const vistoriaEmDia = !contrato || (diasSemVistoria !== null && diasSemVistoria < 30);
-  const docsEmDia = documentos.isLoading || (documentos.data ?? []).length > 0;
+  const docsEmDia = documentos.isLoading || ((documentos.data ?? []).length > 0 && docsRejeitados.length === 0);
   const gpsAtivo = loc.estadoConsentimento === 'COMPARTILHADA';
 
-  // Checklist inteligente dos 4 pilares que o motorista precisa manter em ordem
+  // Checklist sincronizado com os dados reais do Supabase / Admin
   const itensChecklist = useMemo(() => {
     const lista: {
       id: string;
@@ -190,10 +266,22 @@ export function MotoristaHomePage() {
         titulo: gpsAtivo ? 'GPS de apoio 24h ativo' : 'Ativar GPS de apoio 24h',
         subtitulo: gpsAtivo
           ? loc.accuracy != null
-            ? `Conectado à central (precisão ≈ ${Math.round(loc.accuracy)} m).`
-            : 'Conectado em tempo real com a central RodaVolt.'
-          : 'Compartilhe sua localização ao sair para rodar com suporte rápido.',
+            ? `Conectado à central RodaVolt (precisão ≈ ${Math.round(loc.accuracy)} m).`
+            : 'Conectado em tempo real com o mapa da central.'
+          : 'Compartilhe sua localização ao rodar para agilizar socorro e suporte.',
         tipoGps: true,
+      });
+    }
+
+    if (contrato) {
+      lista.push({
+        id: 'contrato',
+        concluido: !contratoPendenteAssinatura,
+        titulo: contratoPendenteAssinatura ? 'Assinar contrato digital' : 'Contrato digital vigente',
+        subtitulo: contratoPendenteAssinatura
+          ? 'Documento liberado pela RodaVolt aguardando sua assinatura.'
+          : 'Cláusulas, validade e selo de integridade arquivados no app.',
+        to: '/motorista/contrato',
       });
     }
 
@@ -214,18 +302,20 @@ export function MotoristaHomePage() {
       concluido: vistoriaEmDia && docsEmDia,
       titulo:
         vistoriaEmDia && docsEmDia
-          ? 'Vistoria e documentos em ordem'
+          ? 'Vistoria 360º e documentos em ordem'
           : !vistoriaEmDia
             ? diasSemVistoria === null
-              ? 'Fazer vistoria inicial do carro'
+              ? 'Fazer vistoria 360º com fotos'
               : `Atualizar vistoria (${diasSemVistoria} dias)`
-            : 'Conferir documentos no app',
+            : docsRejeitados.length > 0
+              ? 'Reenviar documento rejeitado'
+              : 'Enviar CNH e comprovantes',
       subtitulo:
         vistoriaEmDia && docsEmDia
-          ? 'Prontuário do veículo e CNH registrados.'
+          ? 'Prontuário fotográfico do veículo e CNH validados pela central.'
           : !vistoriaEmDia
-            ? 'Envie as fotos 360º pelo celular — vai direto pro prontuário.'
-            : 'Mantenha CNH e comprovantes atualizados.',
+            ? 'Tire as fotos guiadas pelo Zé Volt — vai direto para o admin.'
+            : 'Envie pelo celular para aprovação da central RodaVolt.',
       to: !vistoriaEmDia ? '/motorista/vistorias/nova' : '/motorista/documentos',
     });
 
@@ -236,18 +326,48 @@ export function MotoristaHomePage() {
     loc.contratoId,
     loc.accuracy,
     gpsAtivo,
+    contrato,
+    contratoPendenteAssinatura,
     situacao,
     vistoriaEmDia,
     docsEmDia,
+    docsRejeitados.length,
     diasSemVistoria,
   ]);
 
   const concluidosCount = itensChecklist.filter((i) => i.concluido).length;
 
-  // Avisos urgentes derivados de dados reais (sem poluir quando não há nada urgente)
+  // Avisos urgentes derivados de dados reais (sincronizados com o Admin)
   const avisosUrgentes = useMemo<AvisoUrgente[]>(() => {
     const lista: AvisoUrgente[] = [];
     const agoraMs = Date.now();
+
+    const sosAbertos = (chamados.data ?? []).filter(
+      (c) => c.prioridade === 'critica' && c.status !== 'resolvido' && c.status !== 'cancelado',
+    );
+    if (sosAbertos.length > 0) {
+      lista.push({
+        id: 'sos-ativo',
+        tom: 'vermelho',
+        titulo: `Chamado SOS ativo (${sosAbertos[0].assunto})`,
+        detalhe: 'Sua emergência foi enviada com prioridade máxima para a central RodaVolt.',
+        to: '/motorista/suporte',
+        acao: 'Acompanhar SOS',
+        icon: Siren,
+      });
+    }
+
+    if (contratoPendenteAssinatura) {
+      lista.push({
+        id: 'contrato-pendente',
+        tom: 'ambar',
+        titulo: 'Contrato aguardando sua assinatura digital',
+        detalhe: 'Leia as cláusulas e confirme o aceite digital diretamente pelo app.',
+        to: '/motorista/contrato',
+        acao: 'Ler e assinar',
+        icon: FileSignature,
+      });
+    }
 
     if (situacao.vencidas > 0) {
       lista.push({
@@ -276,16 +396,26 @@ export function MotoristaHomePage() {
       }
     }
 
+    if (docsRejeitados.length > 0) {
+      lista.push({
+        id: 'doc-rejeitado',
+        tom: 'vermelho',
+        titulo: `${docsRejeitados.length} documento(s) precisa(m) de reenvio`,
+        detalhe: docsRejeitados[0].motivo_rejeicao ?? 'A central solicitou uma nova foto mais legível.',
+        to: '/motorista/documentos',
+        acao: 'Reenviar agora',
+        icon: FileText,
+      });
+    }
+
     if (contrato) {
-      const kmAtual = contrato.veiculo.quilometragem ?? 0;
-      const proximaRevisaoKm = Math.ceil((kmAtual + 1) / 10000) * 10000;
-      const faltaRevisaoKm = proximaRevisaoKm - kmAtual;
-      if (kmAtual > 0 && faltaRevisaoKm <= 1200) {
+      const rev = calcularRevisaoPreventiva(contrato.veiculo.quilometragem ?? 0);
+      if (rev.urgente) {
         lista.push({
           id: 'revisao-km',
           tom: 'ambar',
-          titulo: `Revisão preventiva em ${faltaRevisaoKm.toLocaleString('pt-BR')} km`,
-          detalhe: `Agende a revisão de ${proximaRevisaoKm.toLocaleString('pt-BR')} km (inclusa no plano).`,
+          titulo: `Revisão preventiva em ${formatKm(rev.faltaRevisaoKm)}`,
+          detalhe: `Agende a revisão de ${formatKm(rev.proximaRevisaoKm)} (inclusa no plano).`,
           to: '/motorista/suporte',
           acao: 'Agendar suporte',
           icon: Wrench,
@@ -293,12 +423,14 @@ export function MotoristaHomePage() {
       }
     }
 
-    const chamadosAbertos = (chamados.data ?? []).filter((c) => c.status !== 'resolvido' && c.status !== 'cancelado');
-    if (chamadosAbertos.length > 0) {
+    const chamadosNormaisAbertos = (chamados.data ?? []).filter(
+      (c) => c.prioridade !== 'critica' && c.status !== 'resolvido' && c.status !== 'cancelado',
+    );
+    if (chamadosNormaisAbertos.length > 0) {
       lista.push({
         id: 'chamados-abertos',
         tom: 'azul',
-        titulo: `${chamadosAbertos.length} chamado(s) em andamento`,
+        titulo: `${chamadosNormaisAbertos.length} chamado(s) em andamento na central`,
         detalhe: 'A equipe RodaVolt está acompanhando sua solicitação.',
         to: '/motorista/suporte',
         acao: 'Acompanhar',
@@ -307,10 +439,18 @@ export function MotoristaHomePage() {
     }
 
     return lista;
-  }, [situacao, contrato, chamados.data]);
+  }, [situacao, contrato, chamados.data, contratoPendenteAssinatura, docsRejeitados]);
 
   if (contratoResult.isLoading) return <SkeletonPortal />;
   if (contratoResult.isError) return <ErroPortal onRetry={() => window.location.reload()} />;
+
+  const fotoCarro = contrato
+    ? fotoOficialDoVeiculo(contrato.veiculo.marca?.nome, contrato.veiculo.modelo?.nome)
+    : null;
+  const revisao = contrato ? calcularRevisaoPreventiva(contrato.veiculo.quilometragem ?? 0) : null;
+  const nomeVeiculo = contrato
+    ? `${contrato.veiculo.marca?.nome ?? ''} ${contrato.veiculo.modelo?.nome ?? ''}`.trim() || 'Veículo Elétrico'
+    : null;
 
   return (
     <div className="space-y-4">
@@ -338,36 +478,40 @@ export function MotoristaHomePage() {
         onAbrirTour={() => setTourAberto(true)}
       />
 
-      {/* 2. Ações Rápidas do Turno (4 botões grandes polegar-friendly) */}
-      <section aria-label="Ações rápidas do turno" className="grid grid-cols-2 gap-2.5">
+      {/* 2. Central de Ações Principais (4 pilares polegar-friendly) */}
+      <section aria-label="Ações principais do motorista" className="grid grid-cols-2 gap-2.5">
         <AcaoRapida
           to="/motorista/centro-controle?aba=corrida"
           icon={Gauge}
           label="Avaliar corrida"
-          sublabel="Semáforo R$/km e R$/h"
-          destaque
+          sublabel="Copiloto R$/km e R$/h"
+          variante="destaque"
         />
         <AcaoRapida
-          to="/motorista/meta?aba=hoje"
-          icon={Target}
-          label="Lançar ganho"
-          sublabel="Fechamento de hoje"
+          to="/motorista/vistorias/nova"
+          icon={Camera}
+          label="Vistoria 360º"
+          sublabel="Fotos guiadas do carro"
+          badgeTexto={!vistoriaEmDia ? 'Fazer' : null}
         />
         <AcaoRapida
-          to="/motorista/meta?aba=hoje"
-          icon={Zap}
-          label="Registrar recarga"
-          sublabel="Custo e kWh do dia"
+          to="/motorista/contrato"
+          icon={FileSignature}
+          label="Meu contrato"
+          sublabel="Cláusulas e assinatura"
+          badgeTexto={contratoPendenteAssinatura ? 'Assinar' : null}
         />
         <AcaoRapida
-          to="/motorista/carro"
-          icon={Car}
-          label="Meu carro"
-          sublabel="Km, revisão e vistoria"
+          to="/motorista/emergencia"
+          icon={Siren}
+          label="Emergência SOS"
+          sublabel="Guincho, sinistro ou risco"
+          variante="sos"
+          badgeTexto="24h"
         />
       </section>
 
-      {/* 3. Avisos Urgentes (só aparece se houver algo exigindo atenção imediata) */}
+      {/* 3. Avisos em Tempo Real (sincronizados com a Central Admin) */}
       {avisosUrgentes.length > 0 && (
         <div className="space-y-2">
           {avisosUrgentes.map((item) => {
@@ -376,21 +520,29 @@ export function MotoristaHomePage() {
               <Link
                 key={item.id}
                 to={item.to}
-                className="rv-card-surface flex items-start gap-3 rounded-2xl border border-[#DFECFF] bg-white p-3.5 transition hover:border-brand-400"
+                className={cn(
+                  'rv-card-surface flex items-start gap-3 rounded-2xl border bg-white p-3.5 transition-colors hover:border-brand-400',
+                  item.tom === 'vermelho'
+                    ? 'border-red-200 dark:border-red-500/40'
+                    : item.tom === 'ambar'
+                      ? 'border-amber-200 dark:border-amber-400/35'
+                      : 'border-[#DFECFF]',
+                )}
               >
                 <span
-                  className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                  className={cn(
+                    'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
                     item.tom === 'vermelho'
                       ? 'bg-red-50 text-red-600'
                       : item.tom === 'ambar'
                         ? 'bg-amber-50 text-amber-600'
-                        : 'bg-[#EAF3FF] text-brand-600'
-                  }`}
+                        : 'bg-[#EAF3FF] text-brand-600',
+                  )}
                 >
                   <Icon className="h-4.5 w-4.5" aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-[#0F1D33]">{item.titulo}</p>
+                  <p className="text-xs font-extrabold text-[#0F1D33]">{item.titulo}</p>
                   <p className="mt-0.5 text-[11px] leading-snug text-[#5B7290]">{item.detalhe}</p>
                   <span className="mt-1 inline-flex items-center gap-0.5 text-[11px] font-bold text-brand-600">
                     {item.acao} <ChevronRight className="h-3 w-3" aria-hidden />
@@ -402,9 +554,108 @@ export function MotoristaHomePage() {
         </div>
       )}
 
-      {/* 4. Checklist Inteligente — Tudo que o motorista precisa deixar em ordem */}
+      {/* 4. Meu Veículo Elétrico Showcase */}
+      {contrato ? (
+        <section className="overflow-hidden rounded-3xl border border-sky-400/30 bg-gradient-to-br from-[#061124] via-[#0A1F40] to-[#0F3878] text-white shadow-[0_12px_28px_rgba(4,16,40,0.35)]">
+          {fotoCarro && (
+            <div className="relative h-36 w-full overflow-hidden bg-[#040B18]">
+              <img
+                src={fotoCarro}
+                alt={nomeVeiculo ?? 'Veículo elétrico RodaVolt'}
+                className="h-full w-full object-cover object-center"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#061124] via-[#061124]/25 to-transparent" />
+              <div className="absolute left-3.5 top-3 flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300/40 bg-emerald-500/25 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-100 backdrop-blur-sm">
+                  <Car className="h-3 w-3" aria-hidden />
+                  {VEICULO_STATUS_LABEL[contrato.veiculo.status]}
+                </span>
+                <span className="rounded-full border border-white/20 bg-[#050E20]/75 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-cyan-200 backdrop-blur-sm">
+                  {contrato.veiculo.placa}
+                </span>
+              </div>
+            </div>
+          )}
+
+          <div className="p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-300/90">Meu elétrico RodaVolt</p>
+                <p className="mt-0.5 truncate text-base font-extrabold text-white">{nomeVeiculo}</p>
+                <p className="mt-0.5 text-xs text-sky-100/85">
+                  {!fotoCarro && (
+                    <>
+                      Placa <strong className="text-white">{contrato.veiculo.placa}</strong> ·{' '}
+                    </>
+                  )}
+                  {formatKm(contrato.veiculo.quilometragem)}
+                  {contrato.veiculo.autonomia_km ? ` · Autonomia ${formatKm(contrato.veiculo.autonomia_km)}` : ''}
+                </p>
+              </div>
+              {situacao.proxima && (
+                <div className="shrink-0 rounded-xl border border-white/15 bg-white/10 px-2.5 py-1.5 text-right">
+                  <p className="text-[9px] font-bold uppercase tracking-wide text-sky-200">Semanal</p>
+                  <p className="text-xs font-extrabold tabular-nums text-white">{formatMoeda(situacao.proxima.valor)}</p>
+                </div>
+              )}
+            </div>
+
+            {revisao && (
+              <div className="mt-3 rounded-xl border border-white/12 bg-[#040C1C]/55 p-2.5">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="inline-flex items-center gap-1 font-semibold text-sky-100">
+                    <Wrench className="h-3 w-3 text-[#00D4FF]" aria-hidden />
+                    Próxima revisão ({formatKm(revisao.proximaRevisaoKm)})
+                  </span>
+                  <strong className="tabular-nums text-[#00E5FF]">Faltam {formatKm(revisao.faltaRevisaoKm)}</strong>
+                </div>
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#2389FF] to-[#00E5FF]"
+                    style={{ width: `${revisao.pctRevisao}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              <Link
+                to="/motorista/carro"
+                className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-cyan-300/30 bg-white/10 text-[11px] font-bold text-white transition-colors hover:bg-white/20"
+              >
+                <Car className="h-3.5 w-3.5 text-[#00E5FF]" aria-hidden />
+                Meu carro
+              </Link>
+              <a
+                href={urlEletropostosProximos(loc.latitude, loc.longitude)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-cyan-300/30 bg-white/10 text-[11px] font-bold text-white transition-colors hover:bg-white/20"
+              >
+                <PlugZap className="h-3.5 w-3.5 text-[#00E5FF]" aria-hidden />
+                Recarga EV
+              </a>
+              <Link
+                to="/motorista/vistorias/nova"
+                className="inline-flex h-9 items-center justify-center gap-1 rounded-xl bg-[#00D4FF] text-[11px] font-extrabold text-[#041226] transition-colors hover:bg-[#3CE1FF]"
+              >
+                <Camera className="h-3.5 w-3.5" aria-hidden />
+                Vistoria
+              </Link>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <Secao titulo="Vínculo operacional">
+          <p className="text-xs leading-relaxed text-[#5B7290]">
+            Nenhum veículo elétrico vinculado ainda. Assim que a RodaVolt liberar seu carro, placa, km, vistorias e contrato aparecem aqui automaticamente.
+          </p>
+        </Secao>
+      )}
+
+      {/* 5. Checklist Sincronizado com a Central */}
       <Secao
-        titulo="Sua rotina organizada"
+        titulo="Sua rotina sincronizada"
         acao={
           <Pill tom={concluidosCount === itensChecklist.length ? 'verde' : 'azul'}>
             {concluidosCount}/{itensChecklist.length} em ordem
@@ -450,10 +701,10 @@ export function MotoristaHomePage() {
                           type="button"
                           onClick={loc.ativar}
                           disabled={!loc.suportado || loc.carregando}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-brand-700 disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-brand-700 disabled:opacity-50"
                         >
-                          <Radio className="h-3 w-3" />
-                          {loc.carregando ? 'Conectando…' : 'Ativar agora'}
+                          <MapPin className="h-3 w-3" />
+                          {loc.carregando ? 'Conectando…' : 'Ativar GPS ao vivo'}
                         </button>
                       )}
                     </div>
@@ -466,7 +717,7 @@ export function MotoristaHomePage() {
               <Link
                 key={item.id}
                 to={item.to ?? '/motorista'}
-                className="flex items-start gap-3 py-2.5 transition first:pt-0 last:pb-0 hover:opacity-85"
+                className="flex items-start gap-3 py-2.5 transition-opacity first:pt-0 last:pb-0 hover:opacity-85"
               >
                 <span className="mt-0.5 shrink-0">
                   {item.concluido ? (
@@ -486,80 +737,17 @@ export function MotoristaHomePage() {
         </div>
       </Secao>
 
-      {/* 5. Meu Veículo Elétrico */}
-      {contrato ? (
-        <Secao
-          titulo="Meu veículo elétrico"
-          acao={
-            <Pill tom={contrato.veiculo.status === 'alugado' || contrato.veiculo.status === 'disponivel' ? 'verde' : 'neutro'}>
-              {VEICULO_STATUS_LABEL[contrato.veiculo.status]}
-            </Pill>
-          }
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-base font-extrabold text-[#0F1D33]">
-                {`${contrato.veiculo.marca?.nome ?? ''} ${contrato.veiculo.modelo?.nome ?? ''}`.trim() || 'Veículo Elétrico'}
-              </p>
-              <p className="mt-0.5 text-xs font-semibold text-[#5B7290]">
-                Placa <strong className="text-[#0F1D33]">{contrato.veiculo.placa}</strong> ·{' '}
-                {contrato.veiculo.quilometragem.toLocaleString('pt-BR')} km
-              </p>
-            </div>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FF] text-brand-600">
-              <Car className="h-5 w-5" aria-hidden />
-            </span>
-          </div>
-
-          {situacao.proxima && (
-            <div className="mt-3 flex items-center justify-between rounded-xl border border-[#E1EEFF] bg-[#F8FBFF] px-3 py-2 text-xs">
-              <span className="text-[#526680]">Próxima semanal ({formatDataSimples(situacao.proxima.data_prevista)})</span>
-              <strong className="tabular-nums text-[#0F1D33]">{formatMoeda(situacao.proxima.valor)}</strong>
-            </div>
-          )}
-
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <Link
-              to="/motorista/carro"
-              className="inline-flex h-9 items-center justify-center rounded-xl border border-[#CFE3FF] bg-[#F5F9FF] text-[11px] font-bold text-brand-700 hover:bg-[#EAF3FF]"
-            >
-              Detalhes
-            </Link>
-            <Link
-              to="/motorista/vistorias/nova"
-              className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-[#CFE3FF] bg-[#F5F9FF] text-[11px] font-bold text-brand-700 hover:bg-[#EAF3FF]"
-            >
-              <ClipboardCheck className="h-3.5 w-3.5" aria-hidden />
-              Vistoria
-            </Link>
-            <Link
-              to="/motorista/contrato"
-              className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-[#CFE3FF] bg-[#F5F9FF] text-[11px] font-bold text-brand-700 hover:bg-[#EAF3FF]"
-            >
-              <FileSignature className="h-3.5 w-3.5" aria-hidden />
-              Contrato
-            </Link>
-          </div>
-        </Secao>
-      ) : (
-        <Secao titulo="Vínculo operacional">
-          <p className="text-xs leading-relaxed text-[#5B7290]">
-            Nenhum veículo elétrico vinculado ainda. Assim que a RodaVolt liberar seu carro, placa, km, vistorias e contrato aparecem aqui automaticamente.
-          </p>
-        </Secao>
-      )}
-
-      {/* 6. Outros Serviços Compactos */}
+      {/* 6. Serviços Rápidos */}
       <div className="grid grid-cols-2 gap-2.5">
-        <AtalhoCompacto to="/motorista/contrato" icon={FileSignature} label="Contrato" />
-        <AtalhoCompacto to="/motorista/documentos" icon={FileText} label="Documentos" />
+        <AtalhoCompacto to="/motorista/documentos" icon={FileText} label="Documentos" badge={docsRejeitados.length} />
+        <AtalhoCompacto to="/motorista/suporte" icon={LifeBuoy} label="Suporte & Chamados" />
         <AtalhoCompacto
           to="/motorista/lojinha"
           icon={ShoppingBag}
           label="Lojinha EV"
           badge={carrinho.quantidadeTotal}
         />
-        <AtalhoCompacto to="/motorista/suporte" icon={LifeBuoy} label="Suporte 24h" />
+        <AtalhoCompacto to="/motorista/notificacoes" icon={Bell} label="Notificações" badge={naoLidasCount} />
       </div>
     </div>
   );

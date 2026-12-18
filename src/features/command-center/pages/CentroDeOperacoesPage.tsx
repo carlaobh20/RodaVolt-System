@@ -8,9 +8,11 @@ import {
   Circle,
   Compass,
   FileSignature,
+  Headset,
   Landmark,
   Plus,
   ShieldCheck,
+  Siren,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -23,6 +25,11 @@ import { formatMoeda } from '@/shared/lib/format';
 import { useCurrentUsuario } from '@/shared/hooks/useCurrentUsuario';
 import { useEmpresaHealth } from '@/features/dashboard/hooks/useEmpresaHealth';
 import { useContasBancarias } from '@/features/financeiro/hooks/useContasBancarias';
+import {
+  useChamadosAbertos,
+  useDocumentosAguardando,
+  useVistoriasAguardando,
+} from '@/features/atendimento/hooks/useAtendimento';
 import { useCommandCenter } from '../hooks/useCommandCenter';
 import { useFilasDeTrabalho, type FilaDeTrabalho } from '../hooks/useFilasDeTrabalho';
 import { FilasDeTrabalhoWidget } from '../widgets/FilasDeTrabalhoWidget';
@@ -57,6 +64,9 @@ export function CentroDeOperacoesPage() {
   const { data: contas } = useContasBancarias();
   const resultado = useCommandCenter();
   const filasResultado = useFilasDeTrabalho();
+  const vistoriasApp = useVistoriasAguardando();
+  const docsApp = useDocumentosAguardando();
+  const chamadosApp = useChamadosAbertos();
 
   if (resultado.isLoading || filasResultado.isLoading || health.isLoading) {
     return <InicioSkeleton />;
@@ -178,6 +188,59 @@ export function CentroDeOperacoesPage() {
           to="/operacoes/acoes"
         />
       </div>
+
+      {/* Canal ao Vivo · App do Motorista (SOS, Vistorias 360º, Documentos e Chamados) */}
+      {(() => {
+        const qtdVistorias = vistoriasApp.data?.length ?? 0;
+        const qtdDocs = docsApp.data?.length ?? 0;
+        const qtdChamados = chamadosApp.data?.length ?? 0;
+        const qtdSos = (chamadosApp.data ?? []).filter(
+          (c) => c.prioridade?.toLowerCase() === 'critica' || c.assunto.toUpperCase().includes('[SOS]'),
+        ).length;
+        const totalApp = qtdVistorias + qtdDocs + qtdChamados;
+        if (totalApp === 0) return null;
+
+        return (
+          <div
+            className={cn(
+              'flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-4 shadow-xs',
+              qtdSos > 0
+                ? 'border-red-400/60 bg-gradient-to-r from-[#4B0B17] via-[#6D1122] to-[#3B0813] text-white'
+                : 'rv-card-surface border-[#CFE3FF] bg-white',
+            )}
+          >
+            <div className="flex items-center gap-3">
+              <span
+                className={cn(
+                  'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+                  qtdSos > 0 ? 'bg-red-500/30 text-red-100' : 'bg-[#EAF3FF] text-brand-600',
+                )}
+              >
+                {qtdSos > 0 ? <Siren className="h-5 w-5 animate-pulse" aria-hidden /> : <Headset className="h-5 w-5" aria-hidden />}
+              </span>
+              <div>
+                <p className={cn('text-sm font-bold', qtdSos > 0 ? 'text-white' : 'text-[#0F1D33]')}>
+                  {qtdSos > 0
+                    ? `Alerta SOS ativo (${qtdSos}) enviado pelo App do Motorista`
+                    : `Canal ao Vivo · App do Motorista (${totalApp} item(ns) aguardando)`}
+                </p>
+                <p className={cn('text-xs', qtdSos > 0 ? 'text-red-100/90' : 'text-[#5B7290]')}>
+                  {qtdVistorias} vistoria(s) 360º · {qtdDocs} documento(s) · {qtdChamados} chamado(s) aberto(s)
+                </p>
+              </div>
+            </div>
+            <Link
+              to={qtdSos > 0 ? '/atendimento?aba=chamados' : qtdVistorias > 0 ? '/atendimento?aba=vistorias' : '/atendimento'}
+              className={cn(
+                buttonVariants({ variant: qtdSos > 0 ? 'outline' : 'default', size: 'sm' }),
+                qtdSos > 0 && 'border-white/30 bg-white/15 text-white hover:bg-white/25',
+              )}
+            >
+              Abrir Atendimento <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+            </Link>
+          </div>
+        );
+      })()}
 
       {/* Guia passo a passo para começar com o 1º carro */}
       {mostrarGuiaInicial && (

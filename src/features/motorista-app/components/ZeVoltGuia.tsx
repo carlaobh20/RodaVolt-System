@@ -65,13 +65,13 @@ export function ZeVoltBoasVindasModal({
     },
     {
       badge: 'Passo 3 de 3 · Tudo sob controle',
-      titulo: 'Carro, semanal e suporte sempre organizados',
+      titulo: 'Vistoria 360º, contrato digital e SOS 24h',
       texto:
-        'Acompanhe suas semanais em Pagamentos, faça a vistoria 360º pelo celular, ative o GPS de apoio 24h quando sair pra rodar e fale direto com nossa equipe.',
+        'Faça a vistoria com fotos pelo celular, assine e consulte seu contrato digital, acompanhe semanais e acione o botão SOS 24h se precisar de apoio na rua — tudo integrado com a central.',
       destaques: [
-        { icon: Wallet, label: 'Semanal e histórico sempre claros em Pagamentos' },
-        { icon: Car, label: 'Km, próxima revisão e contrato em Meu carro' },
-        { icon: Compass, label: 'Pode rever este guia quando quiser no topo do Início' },
+        { icon: Wallet, label: 'Vistoria 360º com fotos direto pro prontuário' },
+        { icon: Car, label: 'Contrato digital e revisão preventiva em Meu carro' },
+        { icon: Compass, label: 'Botão SOS 24h com GPS ao vivo sempre no topo' },
       ],
     },
   ] as const;
@@ -419,14 +419,25 @@ export function ZeVoltDica({
   acaoLabel?: string;
   acaoTo?: string;
   onAcao?: () => void;
-  tom?: 'azul' | 'verde' | 'ambar';
+  tom?: 'azul' | 'verde' | 'ambar' | 'vermelho';
 }) {
   const borda =
     tom === 'verde'
       ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-400/30 dark:bg-emerald-500/10'
       : tom === 'ambar'
         ? 'border-amber-200 bg-amber-50/70 dark:border-amber-400/35 dark:bg-amber-500/10'
-        : 'border-[#CFE3FF] bg-[#F2F7FF] dark:border-sky-400/25 dark:bg-[#0A1A36]';
+        : tom === 'vermelho'
+          ? 'border-red-200 bg-red-50/80 dark:border-red-400/35 dark:bg-red-500/12'
+          : 'border-[#CFE3FF] bg-[#F2F7FF] dark:border-sky-400/25 dark:bg-[#0A1A36]';
+
+  const tituloCor =
+    tom === 'vermelho'
+      ? 'text-red-700 dark:text-red-300'
+      : tom === 'ambar'
+        ? 'text-amber-700 dark:text-amber-300'
+        : tom === 'verde'
+          ? 'text-emerald-700 dark:text-emerald-300'
+          : 'text-brand-600 dark:text-cyan-300';
 
   return (
     <div className={cn('flex items-center gap-3 rounded-2xl border p-3', borda)}>
@@ -440,7 +451,7 @@ export function ZeVoltDica({
         />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-bold uppercase tracking-wide text-brand-600 dark:text-cyan-300">{titulo}</p>
+        <p className={cn('text-[11px] font-bold uppercase tracking-wide', tituloCor)}>{titulo}</p>
         <p className="mt-0.5 text-xs leading-snug text-[#1E3354] dark:text-sky-100">{mensagem}</p>
         {acaoLabel && acaoTo && (
           <Link
@@ -460,6 +471,88 @@ export function ZeVoltDica({
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Guia contextual passo a passo do Zé Volt usado dentro de fluxos críticos
+ * (Vistoria 360º com fotos, Contrato digital, Emergência SOS e Suporte).
+ */
+export function ZeVoltPassoAPasso({
+  badge,
+  titulo,
+  instrucao,
+  passos,
+  tom = 'azul',
+}: {
+  badge: string;
+  titulo: string;
+  instrucao: string;
+  passos?: readonly string[];
+  tom?: 'azul' | 'vermelho' | 'verde' | 'ambar';
+}) {
+  const containerClass =
+    tom === 'vermelho'
+      ? 'border-red-400/40 bg-gradient-to-br from-[#2B0912] via-[#450D1A] to-[#1A0710] text-white'
+      : tom === 'verde'
+        ? 'border-emerald-400/35 bg-gradient-to-br from-[#06221C] via-[#0B362C] to-[#071A18] text-white'
+        : tom === 'ambar'
+          ? 'border-amber-400/40 bg-gradient-to-br from-[#2A1905] via-[#3F2508] to-[#181006] text-white'
+          : 'border-sky-400/35 bg-gradient-to-br from-[#061229] via-[#0B234A] to-[#0E3572] text-white';
+
+  const badgeClass =
+    tom === 'vermelho'
+      ? 'border-red-300/40 bg-red-500/25 text-red-100'
+      : tom === 'verde'
+        ? 'border-emerald-300/40 bg-emerald-400/20 text-emerald-100'
+        : tom === 'ambar'
+          ? 'border-amber-300/40 bg-amber-400/20 text-amber-100'
+          : 'border-cyan-300/35 bg-cyan-400/15 text-cyan-200';
+
+  const numeroClass =
+    tom === 'vermelho'
+      ? 'bg-red-500/30 text-red-100'
+      : tom === 'verde'
+        ? 'bg-emerald-400/25 text-emerald-100'
+        : tom === 'ambar'
+          ? 'bg-amber-400/25 text-amber-100'
+          : 'bg-[#00D4FF]/20 text-[#00E5FF]';
+
+  return (
+    <div className={cn('relative overflow-hidden rounded-2xl border p-3.5 shadow-[0_10px_24px_rgba(4,12,30,0.28)]', containerClass)}>
+      <div className="flex items-start gap-3">
+        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-[#051024]/70">
+          <img
+            src={zeVoltGuiaImg}
+            alt="Zé Volt orientando"
+            width={339}
+            height={440}
+            className="h-14 w-14 max-w-none -translate-x-1 translate-y-0.5 object-contain"
+          />
+        </div>
+        <div className="min-w-0 flex-1">
+          <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide', badgeClass)}>
+            <Zap className="h-2.5 w-2.5 fill-current" aria-hidden />
+            {badge}
+          </span>
+          <p className="mt-1 text-sm font-extrabold leading-snug text-white">{titulo}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-white/85">{instrucao}</p>
+        </div>
+      </div>
+
+      {passos && passos.length > 0 && (
+        <ol className="mt-3 space-y-1.5 border-t border-white/15 pt-2.5">
+          {passos.map((texto, idx) => (
+            <li key={texto} className="flex items-start gap-2 text-xs text-white/90">
+              <span className={cn('mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold', numeroClass)}>
+                {idx + 1}
+              </span>
+              <span className="leading-snug">{texto}</span>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 }

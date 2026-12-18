@@ -40,6 +40,7 @@ const MeusDocumentosPage = named(() => import('@/features/motorista-app/pages/Me
 const MinhasVistoriasPage = named(() => import('@/features/motorista-app/pages/MinhasVistoriasPage'), 'MinhasVistoriasPage');
 const VistoriaDetalhePage = named(() => import('@/features/motorista-app/pages/VistoriaDetalhePage'), 'VistoriaDetalhePage');
 const SuportePage = named(() => import('@/features/motorista-app/pages/SuportePage'), 'SuportePage');
+const EmergenciaPage = named(() => import('@/features/motorista-app/pages/EmergenciaPage'), 'EmergenciaPage');
 const AnexarChamadoPage = named(() => import('@/features/motorista-app/pages/AnexarChamadoPage'), 'AnexarChamadoPage');
 const NovaVistoriaPage = named(() => import('@/features/motorista-app/pages/NovaVistoriaPage'), 'NovaVistoriaPage');
 const NotificacoesPage = named(() => import('@/features/motorista-app/pages/NotificacoesPage'), 'NotificacoesPage');
@@ -133,6 +134,7 @@ export const router = createBrowserRouter([
               { path: 'vistorias/nova', element: <NovaVistoriaPage /> },
               { path: 'vistorias/:id', element: <VistoriaDetalhePage /> },
               { path: 'suporte', element: <SuportePage /> },
+              { path: 'emergencia', element: <EmergenciaPage /> },
               { path: 'suporte/:id/anexar', element: <AnexarChamadoPage /> },
               { path: 'notificacoes', element: <NotificacoesPage /> },
               { path: 'perfil', element: <PerfilPage /> },

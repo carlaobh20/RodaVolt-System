@@ -5,7 +5,7 @@ import type { DespesaRow, GanhoRow, MetaConfig, ObjetivoRow, RecargaRow, Snapsho
 import type { ConfigCopilotoRow, CorridaRow } from '@/features/motorista-app/api/corridasPessoais';
 import type { ItemCarrinho, ItemDoMeuPedido, MeuPedido, ProdutoCatalogo } from '@/features/motorista-app/api/lojinha';
 import type { MinhaVistoria, MinhaVistoriaItem } from '@/features/motorista-app/api/vistorias';
-import type { RespostaItem } from '@/features/motorista-app/api/vistoriaWrite';
+import type { RespostaItem, ResultadoIniciarVistoria } from '@/features/motorista-app/api/vistoriaWrite';
 import type { MeuDocumento } from '@/features/motorista-app/api/documentos';
 import type { MeuChamado, NovoChamado } from '@/features/motorista-app/api/chamados';
 import type { Notificacao } from '@/features/motorista-app/api/notificacoes';
@@ -462,6 +462,7 @@ function createInitialState(): DemoState {
       observacoes: 'Veículo zero km conferido e entregue com cabo Tipo 2 e documentação digital.',
       assinatura_url: 'confirmada',
       contrato_id: CONTRATO_ID,
+      enviada_motorista_em: isoDateTimeDaysOffset(-45, '10:25:00'),
       concluido_em: isoDateTimeDaysOffset(-45, '10:30:00'),
       criado_em: isoDateTimeDaysOffset(-45, '10:15:00'),
     },
@@ -509,6 +510,7 @@ function createInitialState(): DemoState {
       assunto: 'Dúvida sobre recarga rápida CCS2 — Maringá',
       descricao: 'Quais pontos de recarga rápida DC em Maringá têm melhor tarifa para o Leapmotor B03X?',
       status: 'em_analise',
+      prioridade: 'media',
       contrato_id: CONTRATO_ID,
       veiculo_id: VEICULO_ID,
       criado_em: isoDateTimeDaysOffset(-2, '16:20:00'),
@@ -923,6 +925,8 @@ export async function devDemoListItensDaVistoria(checklistId: string): Promise<M
   return structuredClone(getState().vistoriaItens[checklistId] ?? []);
 }
 
+const demoPhotoUrls = new Map<string, string>();
+
 export async function devDemoIniciarVistoria(tipo: 'entrega' | 'devolucao', contratoId: string): Promise<string> {
   const s = getState();
   const id = nextId('demo-vistoria');
@@ -936,11 +940,59 @@ export async function devDemoIniciarVistoria(tipo: 'entrega' | 'devolucao', cont
     observacoes: null,
     assinatura_url: null,
     contrato_id: contratoId,
+    enviada_motorista_em: null,
     concluido_em: null,
     criado_em: new Date().toISOString(),
   });
   s.vistoriaItens[id] = [];
   return id;
+}
+
+export async function devDemoIniciarOuRetomarVistoria(
+  tipo: 'entrega' | 'devolucao',
+  contratoId: string,
+  descricoesPadrao: readonly string[],
+): Promise<ResultadoIniciarVistoria> {
+  const s = getState();
+  const existente = s.vistorias.find(
+    (v) => v.contrato_id === contratoId && v.tipo === tipo && v.status === 'aberto',
+  );
+  if (existente) {
+    if (existente.enviada_motorista_em) {
+      return { status: 'ja_enviada', checklistId: existente.id };
+    }
+    const itensExist = s.vistoriaItens[existente.id] ?? [];
+    if (itensExist.length > 0) {
+      return {
+        status: 'pronta',
+        checklistId: existente.id,
+        retomada: true,
+        itens: itensExist.map((it) => ({
+          id: it.id,
+          descricao: it.descricao,
+          resposta: it.aplicavel === 'ok' ? 'ok' : it.aplicavel === 'nao_ok' ? 'avaria' : it.aplicavel === 'nao_aplica' ? 'nao_aplica' : null,
+          observacao: it.observacao ?? '',
+          fotoPath: it.foto_url ?? null,
+        })),
+      };
+    }
+    const criados = await devDemoAdicionarItens(existente.id, descricoesPadrao);
+    return {
+      status: 'pronta',
+      checklistId: existente.id,
+      retomada: true,
+      itens: criados.map((it) => ({ id: it.id, descricao: it.descricao, resposta: null, observacao: '', fotoPath: null })),
+    };
+  }
+
+  const id = await devDemoIniciarVistoria(tipo, contratoId);
+  const criados = await devDemoAdicionarItens(id, descricoesPadrao);
+  return {
+    status: 'pronta',
+    checklistId: id,
+    retomada: false,
+    itens: criados.map((it) => ({ id: it.id, descricao: it.descricao, resposta: null, observacao: '', fotoPath: null })),
+  };
 }
 
 export async function devDemoAdicionarItens(
@@ -988,6 +1040,7 @@ export async function devDemoEnviarVistoria(
     alvo.carga_pct = dados.cargaPct;
     alvo.observacoes = dados.observacoes;
     alvo.assinatura_url = 'confirmada';
+    alvo.enviada_motorista_em = new Date().toISOString();
   }
 }
 
@@ -998,6 +1051,8 @@ export async function devDemoListMeusDocumentos(): Promise<MeuDocumento[]> {
 }
 
 export async function devDemoAssinarUrlDocumento(caminhoStorage: string): Promise<string | null> {
+  const cached = demoPhotoUrls.get(caminhoStorage);
+  if (cached) return cached;
   const label = encodeURIComponent(caminhoStorage.split('/').pop() ?? 'Documento RodaVolt');
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="100%" height="100%" fill="#0b1324"/><text x="50%" y="46%" fill="#38bdf8" font-family="sans-serif" font-size="24" text-anchor="middle">RodaVolt · Modo Demonstração Local</text><text x="50%" y="56%" fill="#e2e8f0" font-family="sans-serif" font-size="18" text-anchor="middle">${decodeURIComponent(label)}</text></svg>`,
@@ -1023,7 +1078,11 @@ export async function devDemoAnexarAoChamado(_file: File, _chamadoId: string): P
 }
 
 export async function devDemoEnviarFotoVistoria(file: File, checklistId: string, itemId: string): Promise<string> {
-  return `checklists-fotos/demo/${checklistId}/${itemId}-${file.name}`;
+  const path = `checklists-fotos/demo/${checklistId}/${itemId}-${file.name}`;
+  if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+    demoPhotoUrls.set(path, URL.createObjectURL(file));
+  }
+  return path;
 }
 
 // ---------------- CHAMADOS ----------------
@@ -1040,6 +1099,7 @@ export async function devDemoAbrirChamado(dados: NovoChamado): Promise<string> {
     assunto: dados.assunto,
     descricao: dados.descricao,
     status: 'aberto',
+    prioridade: dados.prioridade ?? 'media',
     contrato_id: dados.contratoId ?? CONTRATO_ID,
     veiculo_id: dados.veiculoId ?? VEICULO_ID,
     criado_em: new Date().toISOString(),

@@ -1,6 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, ArrowLeft, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  ArrowLeft,
+  ArrowRight,
+  ShieldCheck,
+  Zap,
+  Camera,
+  FileSignature,
+  Siren,
+  Gauge,
+} from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
@@ -75,43 +86,74 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
-      {/* Coluna da foto — banner compacto no mobile, painel de ~55% no desktop */}
-      <div className="relative h-52 w-full overflow-hidden bg-[#05070B] sm:h-60 lg:h-auto lg:w-[55%]">
+      {/* Coluna da foto — banner compacto com Zé Volt no mobile, painel de ~55% no desktop */}
+      <div className="relative h-56 w-full overflow-hidden bg-[#040812] sm:h-64 lg:h-auto lg:w-[55%]">
         <img
           src={motoristaPhoto}
           alt="Zé Volt sorridente mostrando o app RodaVolt no celular, dentro do carro elétrico"
           className="absolute inset-0 h-full w-full object-cover object-[30%_22%] sm:object-[30%_30%] lg:object-[30%_38%]"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#05070B]/85 via-[#05070B]/10 to-[#05070B]/40 lg:bg-gradient-to-t lg:from-[#05070B]/90 lg:via-[#05070B]/5 lg:to-[#05070B]/50" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#040A18]/92 via-[#040A18]/20 to-[#040A18]/45 lg:bg-gradient-to-t lg:from-[#040A18]/95 lg:via-[#040A18]/15 lg:to-[#040A18]/50" />
+        <span aria-hidden className="rv-electric-conduit absolute inset-x-0 bottom-0 h-[2px] lg:hidden" />
 
         <div className="relative flex h-full flex-col justify-between p-5 sm:p-7 lg:p-12">
-          <img
-            src={rodavoltLogoOfficial}
-            alt="RodaVolt"
-            width={1151}
-            height={353}
-            className="hidden lg:block self-start h-11 w-auto object-contain"
-          />
+          <div className="flex items-center justify-between gap-2">
+            <img
+              src={rodavoltLogoOfficial}
+              alt="RodaVolt"
+              width={1151}
+              height={353}
+              className="h-8 w-auto object-contain lg:h-11"
+            />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/35 bg-[#071936]/80 px-2.5 py-1 text-[11px] font-bold text-cyan-200 backdrop-blur-sm lg:hidden">
+              <Zap className="h-3 w-3 fill-[#00D4FF] text-[#00D4FF]" aria-hidden />
+              Zé Volt · Guia
+            </span>
+          </div>
 
-          <div className="hidden max-w-md lg:block">
-            <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-cyan-300/35 bg-[#081A38]/80 px-3 py-1 text-xs font-bold text-cyan-200 backdrop-blur-sm">
+          <div className="lg:hidden">
+            <h2 className="text-xl font-black leading-tight text-white">
+              Seu elétrico, sua meta e o Zé Volt com você.
+            </h2>
+          </div>
+
+          <div className="hidden max-w-lg lg:block">
+            <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-cyan-300/35 bg-[#081A38]/85 px-3 py-1 text-xs font-bold text-cyan-200 backdrop-blur-sm">
               <Zap className="h-3.5 w-3.5 fill-[#00D4FF] text-[#00D4FF]" aria-hidden />
-              Zé Volt · Seu Copiloto
+              Zé Volt · Seu Copiloto 100% Elétrico
             </span>
             <h2 className="text-3xl font-black leading-tight text-white xl:text-4xl">
               Sua próxima jornada
               <br />
               começa aqui.
             </h2>
-            <p className="mt-3 text-sm text-zinc-300">Seu carro, sua rotina e seu Copiloto em um só lugar.</p>
+            <p className="mt-3 text-sm leading-relaxed text-sky-100/85">
+              Copiloto de corridas, vistoria 360º com fotos, contrato digital e botão de emergência SOS 24h integrados direto à central RodaVolt.
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              {[
+                { icon: Gauge, label: 'Copiloto & Meta líquida' },
+                { icon: Camera, label: 'Vistoria 360º com fotos' },
+                { icon: FileSignature, label: 'Contrato digital na mão' },
+                { icon: Siren, label: 'SOS 24h com GPS ao vivo' },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="flex items-center gap-2 rounded-xl border border-sky-300/20 bg-[#06152E]/75 px-3 py-2 text-xs font-semibold text-sky-50 backdrop-blur-sm"
+                >
+                  <item.icon className="h-3.5 w-3.5 shrink-0 text-[#00D4FF]" aria-hidden />
+                  <span className="truncate">{item.label}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
 
       {/* Coluna do formulário */}
-      <div className="flex flex-1 items-center justify-center bg-white px-6 py-8 sm:px-10 sm:py-10">
+      <div className="flex flex-1 items-center justify-center bg-white px-6 py-7 sm:px-10 sm:py-10">
         <div className="w-full max-w-[400px]">
-          <img src={rodavoltLogoPreto} alt="Rodavolt" className="mb-6 h-10 w-auto sm:mb-7 sm:h-11" />
+          <img src={rodavoltLogoPreto} alt="Rodavolt" className="mb-5 hidden h-10 w-auto sm:h-11 lg:block" />
 
           {isAdminRoute && (
             <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-[#2389FF]/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[#2389FF]">
@@ -120,16 +162,16 @@ export function LoginPage() {
             </div>
           )}
 
-          <h1 className="text-2xl font-bold text-neutral-900 sm:text-[28px]">Bom ter você de volta.</h1>
-          <p className="mt-1.5 text-sm text-neutral-500">
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#0F1D33] sm:text-[28px]">Bom ter você de volta.</h1>
+          <p className="mt-1 text-sm text-[#5B7290]">
             {isAdminRoute
               ? 'Área restrita à administração da RodaVolt.'
-              : 'Acesse sua conta e acompanhe sua rotina.'}
+              : 'Entre no aplicativo para acompanhar seu carro elétrico e seu turno.'}
           </p>
 
           {/* Guia compacto do Zé Volt orientando o login */}
-          <div className="mt-5 flex items-center gap-3 rounded-2xl border border-[#CFE3FF] bg-[#F2F7FF] p-3">
-            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border border-[#2389FF]/40 bg-gradient-to-b from-[#0C2652] to-[#061229]">
+          <div className="mt-5 flex items-center gap-3 rounded-2xl border border-[#CFE3FF] bg-gradient-to-r from-[#F0F7FF] to-[#E6F1FF]/70 p-3.5">
+            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 border-[#00D4FF]/60 bg-gradient-to-b from-[#0C2652] to-[#061229] shadow-sm">
               <img
                 src={zeVoltGuiaImg}
                 alt="Zé Volt orientando seu acesso"
@@ -139,13 +181,13 @@ export function LoginPage() {
               />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-[#1B6FDB]">
-                {isAdminRoute ? 'Zé Volt · Painel Administrativo' : 'Zé Volt · Acesso ao App'}
+              <p className="text-[11px] font-extrabold uppercase tracking-wide text-[#1B6FDB]">
+                {isAdminRoute ? 'Zé Volt · Painel Administrativo' : 'Zé Volt · Passo a passo do acesso'}
               </p>
               <p className="mt-0.5 text-xs leading-snug text-[#1E3354]">
                 {isAdminRoute
-                  ? 'Acesso exclusivo para gestão de frota, motoristas, financeiro e contratos da RodaVolt.'
-                  : 'Entre com o e-mail e a senha liberados após sua aprovação para abrir seu Copiloto, metas e documentos.'}
+                  ? 'Acesso exclusivo para gestão de frota, atendimento ao motorista, financeiro e contratos.'
+                  : 'Use o e-mail e a senha do seu cadastro aprovado. Lá dentro eu te guio em vistorias, contrato, metas e SOS 24h!'}
               </p>
             </div>
           </div>

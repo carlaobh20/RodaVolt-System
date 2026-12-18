@@ -15,21 +15,66 @@ export type VistoriaFila = {
   titulo: string;
   tipo: string | null;
   contrato_id: string | null;
+  odometro_km: number | null;
+  carga_pct: number | null;
+  observacoes: string | null;
+  gps_lat: number | null;
+  gps_lng: number | null;
   enviada_motorista_em: string | null;
   criado_em: string;
   motorista: { nome_completo: string } | null;
-  veiculo: { placa: string } | null;
+  veiculo: {
+    placa: string;
+    marca: { nome: string } | null;
+    modelo: { nome: string } | null;
+  } | null;
+};
+
+export type VistoriaItemAdmin = {
+  id: string;
+  descricao: string;
+  resposta: boolean | null;
+  aplicavel: boolean | null;
+  observacao: string | null;
+  foto_url: string | null;
+};
+
+type RawVistoriaRow = Omit<VistoriaFila, 'veiculo'> & {
+  contrato: {
+    id: string;
+    veiculo: {
+      placa: string;
+      marca: { nome: string } | null;
+      modelo: { nome: string } | null;
+    } | null;
+  } | null;
 };
 
 export async function listVistoriasAguardando(): Promise<VistoriaFila[]> {
+  // checklists NÃO tem FK veiculo_id; o vínculo de veículo passa por contrato_id -> contratos.veiculo_id.
   const { data, error } = await supabase
     .from('checklists')
-    .select('id, titulo, tipo, contrato_id, enviada_motorista_em, criado_em, motorista:motoristas(nome_completo), veiculo:veiculos(placa)')
+    .select(
+      'id, titulo, tipo, contrato_id, odometro_km, carga_pct, observacoes, gps_lat, gps_lng, enviada_motorista_em, criado_em, motorista:motoristas(nome_completo), contrato:contratos(id, veiculo:veiculos(placa, marca:marcas(nome), modelo:modelos(nome)))',
+    )
     .eq('status', 'aberto')
     .not('enviada_motorista_em', 'is', null)
-    .order('enviada_motorista_em', { ascending: true });
+    .order('enviada_motorista_em', { ascending: false });
   if (error) throw error;
-  return (data ?? []) as unknown as VistoriaFila[];
+  return ((data ?? []) as unknown as RawVistoriaRow[]).map(({ contrato, ...rest }) => ({
+    ...rest,
+    veiculo: contrato?.veiculo ?? null,
+  }));
+}
+
+export async function listItensVistoriaAdmin(checklistId: string): Promise<VistoriaItemAdmin[]> {
+  const { data, error } = await supabase
+    .from('checklist_itens')
+    .select('id, descricao, resposta, aplicavel, observacao, foto_url')
+    .eq('checklist_id', checklistId)
+    .order('ordem', { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as VistoriaItemAdmin[];
 }
 
 // ---- Fila: documentos aguardando revisão ----
