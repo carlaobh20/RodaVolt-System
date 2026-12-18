@@ -94,7 +94,7 @@ export function MeuDocumentoContrato() {
   const visualizar = useMutation({ mutationFn: marcarVersaoVisualizada, onSuccess: invalidar });
   const assinar = useMutation({
     mutationFn: async () => {
-      if (import.meta.env.DEV && isDevDemoSessionActive()) {
+      if (isDevDemoSessionActive()) {
         return assinarMeuContrato(assinatura!.id, DEV_DEMO_USUARIO.email ?? undefined);
       }
       const { data } = await supabase.auth.getUser();

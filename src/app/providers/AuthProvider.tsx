@@ -24,9 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.clear();
     };
 
-    if (import.meta.env.DEV) {
-      window.addEventListener(DEV_DEMO_EVENT, syncDemoSession);
-    }
+    window.addEventListener(DEV_DEMO_EVENT, syncDemoSession);
 
     if (!getDevDemoSession()) {
       supabase.auth.getSession().then(({ data }) => {
@@ -44,9 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => {
       listener.subscription.unsubscribe();
-      if (import.meta.env.DEV) {
-        window.removeEventListener(DEV_DEMO_EVENT, syncDemoSession);
-      }
+      window.removeEventListener(DEV_DEMO_EVENT, syncDemoSession);
     };
   }, [queryClient]);
 

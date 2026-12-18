@@ -50,7 +50,7 @@ export function resolverEstadoItemVistoria(item: Pick<MinhaVistoriaItem, 'respos
 }
 
 export async function listMinhasVistorias(): Promise<MinhaVistoria[]> {
-  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoListMinhasVistorias();
+  if (isDevDemoSessionActive()) return devDemoListMinhasVistorias();
   const { data, error } = await supabase
     .from('checklists')
     .select('id, titulo, tipo, status, odometro_km, carga_pct, observacoes, assinatura_url, contrato_id, enviada_motorista_em, gps_lat, gps_lng, concluido_em, criado_em')
@@ -60,7 +60,7 @@ export async function listMinhasVistorias(): Promise<MinhaVistoria[]> {
 }
 
 export async function listItensDaVistoria(checklistId: string): Promise<MinhaVistoriaItem[]> {
-  if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoListItensDaVistoria(checklistId);
+  if (isDevDemoSessionActive()) return devDemoListItensDaVistoria(checklistId);
   const { data, error } = await supabase
     .from('checklist_itens')
     .select('id, descricao, ordem, resposta, aplicavel, observacao, foto_url')

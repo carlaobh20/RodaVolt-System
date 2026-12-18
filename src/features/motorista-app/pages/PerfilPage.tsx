@@ -29,8 +29,8 @@ export function PerfilPage() {
       toast.error('As senhas não conferem.');
       return;
     }
-    if (import.meta.env.DEV && isDevDemoSessionActive()) {
-      toast.success('Modo demonstração local: alteração de senha simulada.');
+    if (isDevDemoSessionActive()) {
+      toast.success('Modo teste: alteração de senha simulada.');
       setSenha('');
       setConfirmar('');
       return;
