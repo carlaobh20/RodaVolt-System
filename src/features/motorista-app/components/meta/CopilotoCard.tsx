@@ -373,13 +373,13 @@ export function CopilotoCard({
         </Pill>
       }
     >
-      {/* BARRA RÁPIDA DE MÍNIMO R$/KM (SEMPRE VISÍVEL EM 1 TOQUE) */}
-      <div className="rounded-2xl border border-sky-400/30 bg-gradient-to-br from-[#061328] via-[#0B2246] to-[#12468E] p-3 text-white">
+      {/* BARRA RÁPIDA DE MÍNIMO R$/KM (SEMPRE VISÍVEL EM 1 TOQUE — PADRÃO CLARO/ESCURO) */}
+      <div className="rounded-2xl border border-[#C5DFFF] bg-gradient-to-br from-white via-[#F4F9FF] to-[#E4F1FF] p-3 text-[#0F1D33] dark:border-sky-400/30 dark:from-[#061328] dark:via-[#0B2246] dark:to-[#12468E] dark:text-white">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-cyan-200">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-[#4A6282] dark:text-cyan-200">
             Aceito corrida a partir de:
           </p>
-          <span className="rounded-full bg-[#00D4FF]/20 px-2.5 py-0.5 text-xs font-black tabular-nums text-[#00E5FF]">
+          <span className="rounded-full bg-[#EAF3FF] px-2.5 py-0.5 text-xs font-black tabular-nums text-brand-700 dark:bg-[#00D4FF]/20 dark:text-[#00E5FF]">
             {configCopiloto.limiarRpkmBom != null
               ? `${formatBRL(configCopiloto.limiarRpkmBom)}/km`
               : 'Defina abaixo'}
@@ -400,8 +400,8 @@ export function CopilotoCard({
                 onClick={() => definirMinimoRpkm(v)}
                 className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold tabular-nums transition-colors ${
                   ativo
-                    ? 'bg-[#00D4FF] text-[#041226] shadow-xs'
-                    : 'border border-white/20 bg-white/10 text-sky-100 hover:bg-white/20'
+                    ? 'bg-brand-600 text-white shadow-xs dark:bg-[#00D4FF] dark:text-[#041226]'
+                    : 'border border-[#CFE3FF] bg-white/90 text-[#1E3354] hover:border-brand-400 dark:border-white/20 dark:bg-white/10 dark:text-sky-100 dark:hover:bg-white/20'
                 }`}
               >
                 R$ {v.toFixed(2).replace('.', ',')}
@@ -412,7 +412,7 @@ export function CopilotoCard({
 
         <div className="mt-2 flex items-center gap-1.5">
           <input
-            className="h-8 w-28 rounded-lg border border-white/20 bg-[#040C1C]/70 px-2.5 text-xs font-bold text-white placeholder:text-sky-200/50 focus:border-[#00D4FF] focus:outline-none"
+            className="h-8 w-28 rounded-lg border border-[#CFE3FF] bg-white px-2.5 text-xs font-bold text-[#0F1D33] placeholder:text-[#7A92B0] focus:border-brand-600 focus:outline-none dark:border-white/20 dark:bg-[#040C1C]/70 dark:text-white dark:placeholder:text-sky-200/50 dark:focus:border-[#00D4FF]"
             placeholder="Outro R$/km"
             inputMode="decimal"
             aria-label="Valor mínimo personalizado em reais por quilômetro"
@@ -426,11 +426,11 @@ export function CopilotoCard({
               const v = num(minimoCustom);
               if (v != null && v > 0) definirMinimoRpkm(v);
             }}
-            className="h-8 rounded-lg bg-[#00D4FF] px-3 text-[11px] font-extrabold text-[#041226] hover:opacity-95 disabled:opacity-50"
+            className="h-8 rounded-lg bg-brand-600 px-3 text-[11px] font-extrabold text-white hover:bg-brand-700 disabled:opacity-50 dark:bg-[#00D4FF] dark:text-[#041226]"
           >
             Definir
           </button>
-          <span className="ml-auto text-[10px] text-sky-200/75">
+          <span className="ml-auto text-[10px] font-semibold text-[#5B7290] dark:text-sky-200/75">
             {configCopiloto.limiarRphBom != null ? `e ≥ R$ ${configCopiloto.limiarRphBom}/h` : ''}
           </span>
         </div>

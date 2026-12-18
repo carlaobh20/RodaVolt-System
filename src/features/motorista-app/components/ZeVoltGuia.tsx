@@ -297,10 +297,10 @@ export function ZeVoltGuiaHero({
   const PrimaryIcon = ctaPrincipal.icon;
 
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-sky-400/35 bg-gradient-to-br from-[#050E20] via-[#0B2246] to-[#1352A8] p-4 text-white shadow-[0_14px_34px_rgba(6,24,58,0.45)]">
+    <section className="relative overflow-hidden rounded-3xl border border-[#C5DFFF] bg-gradient-to-br from-white via-[#F4F9FF] to-[#E3F0FF] p-4 text-[#0F1D33] shadow-[0_8px_24px_rgba(27,111,219,0.09)] dark:border-sky-400/35 dark:from-[#050E20] dark:via-[#0B2246] dark:to-[#1352A8] dark:text-white dark:shadow-[0_14px_34px_rgba(6,24,58,0.45)]">
       <div
         aria-hidden
-        className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#00D4FF]/25 blur-3xl"
+        className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#2389FF]/12 blur-3xl dark:bg-[#00D4FF]/25"
       />
 
       {/* Topo: badge + botão Tour */}
@@ -309,22 +309,22 @@ export function ZeVoltGuiaHero({
           className={cn(
             'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold',
             badgeTom === 'verde'
-              ? 'border-emerald-300/40 bg-emerald-400/20 text-emerald-200'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-300/40 dark:bg-emerald-400/20 dark:text-emerald-200'
               : badgeTom === 'ambar'
-                ? 'border-amber-300/45 bg-amber-400/20 text-amber-200'
-                : 'border-cyan-300/35 bg-white/10 text-cyan-200',
+                ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-300/45 dark:bg-amber-400/20 dark:text-amber-200'
+                : 'border-[#CFE3FF] bg-[#EAF3FF] text-brand-700 dark:border-cyan-300/35 dark:bg-white/10 dark:text-cyan-200',
           )}
         >
-          <Zap className="h-3 w-3 fill-[#00D4FF] text-[#00D4FF]" aria-hidden />
+          <Zap className="h-3 w-3 fill-brand-600 text-brand-600 dark:fill-[#00D4FF] dark:text-[#00D4FF]" aria-hidden />
           {badgeTexto}
         </span>
 
         <button
           type="button"
           onClick={onAbrirTour}
-          className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-sky-100 transition hover:bg-white/20 dark:bg-white/10 dark:text-sky-100"
+          className="inline-flex items-center gap-1 rounded-full border border-[#CFE3FF] bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-[#1E3354] transition hover:bg-[#EAF3FF] dark:border-white/20 dark:bg-white/10 dark:text-sky-100 dark:hover:bg-white/20"
         >
-          <Compass className="h-3 w-3 text-[#00D4FF]" aria-hidden />
+          <Compass className="h-3 w-3 text-brand-600 dark:text-[#00D4FF]" aria-hidden />
           Guia
         </button>
       </div>
@@ -332,9 +332,9 @@ export function ZeVoltGuiaHero({
       {/* Corpo com Zé Volt acenando à direita */}
       <div className="relative z-10 mt-3 grid grid-cols-[minmax(0,1fr)_104px] items-end gap-2">
         <div className="min-w-0 pb-1">
-          <p className="text-[11px] font-semibold text-cyan-200/90">Zé Volt · Seu guia</p>
-          <h1 className="mt-0.5 text-xl font-extrabold leading-tight tracking-tight text-white">{saudacao}</h1>
-          <p className="mt-1.5 text-xs leading-relaxed text-sky-100/95">{falaZeVolt}</p>
+          <p className="text-[11px] font-bold text-brand-600 dark:text-cyan-200/90">Zé Volt · Seu guia</p>
+          <h1 className="mt-0.5 text-xl font-extrabold leading-tight tracking-tight text-[#0F1D33] dark:text-white">{saudacao}</h1>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#4A6282] dark:text-sky-100/95">{falaZeVolt}</p>
         </div>
 
         <div className="relative -mb-4 -mr-2 flex justify-end">
@@ -343,33 +343,33 @@ export function ZeVoltGuiaHero({
             alt="Zé Volt acenando"
             width={339}
             height={440}
-            className="h-32 w-auto object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.45)]"
+            className="h-32 w-auto object-contain drop-shadow-[0_10px_18px_rgba(15,29,51,0.18)] dark:drop-shadow-[0_10px_18px_rgba(0,0,0,0.45)]"
           />
         </div>
       </div>
 
       {/* Barra de progresso financeira integrada quando há meta */}
       {temDadosMeta && (
-        <div className="relative z-10 mt-3 rounded-2xl border border-white/12 bg-[#040D1E]/55 p-3 backdrop-blur-sm">
+        <div className="relative z-10 mt-3 rounded-2xl border border-[#CFE3FF] bg-white/85 p-3 backdrop-blur-sm dark:border-white/12 dark:bg-[#040D1E]/55">
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-sky-200/80">Meta líquida hoje</p>
-              <p className="text-lg font-extrabold tabular-nums text-white">{formatBRL(metaLiquidaHoje)}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-[#5B7290] dark:text-sky-200/80">Meta líquida hoje</p>
+              <p className="text-lg font-extrabold tabular-nums text-[#0F1D33] dark:text-white">{formatBRL(metaLiquidaHoje)}</p>
             </div>
             <div className="text-right">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-sky-200/80">Feito hoje</p>
-              <p className="text-lg font-extrabold tabular-nums text-[#00E5FF]">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-[#5B7290] dark:text-sky-200/80">Feito hoje</p>
+              <p className="text-lg font-extrabold tabular-nums text-brand-600 dark:text-[#00E5FF]">
                 {liquidoHoje != null ? formatBRL(liquidoHoje) : 'R$ 0,00'}
               </p>
             </div>
           </div>
           <div
-            className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/15"
+            className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#DCEBFF] dark:bg-white/15"
             role="img"
             aria-label={`${pctBarra}% da meta líquida de hoje`}
           >
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#2389FF] to-[#00E5FF] shadow-[0_0_12px_rgba(0,229,255,0.65)] transition-all"
+              className="h-full rounded-full bg-gradient-to-r from-[#2389FF] to-[#00D4FF] shadow-[0_0_12px_rgba(35,137,255,0.35)] transition-all dark:shadow-[0_0_12px_rgba(0,229,255,0.65)]"
               style={{ width: `${pctBarra}%` }}
             />
           </div>
@@ -380,23 +380,23 @@ export function ZeVoltGuiaHero({
       <div className="relative z-10 mt-3 grid grid-cols-2 gap-2">
         <Link
           to={ctaPrincipal.to}
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#00D4FF] px-3 text-xs font-extrabold text-[#041226] shadow-[0_6px_18px_rgba(0,212,255,0.3)] transition hover:bg-[#3CE1FF] dark:bg-[#00D4FF] dark:text-[#041226]"
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-3 text-xs font-extrabold text-white shadow-[0_6px_16px_rgba(35,137,255,0.28)] transition hover:bg-brand-700 dark:bg-[#00D4FF] dark:text-[#041226] dark:shadow-[0_6px_18px_rgba(0,212,255,0.3)] dark:hover:bg-[#3CE1FF]"
         >
           <PrimaryIcon className="h-4 w-4 shrink-0" aria-hidden />
           <span className="truncate">{ctaPrincipal.label}</span>
         </Link>
         <Link
           to={ctaPrincipal.to === '/motorista/meta?aba=hoje' ? '/motorista/centro-controle?aba=corrida' : '/motorista/meta?aba=hoje'}
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-cyan-300/35 bg-white/10 px-3 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20 dark:bg-white/10 dark:text-white"
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#CFE3FF] bg-white/90 px-3 text-xs font-bold text-[#0F1D33] backdrop-blur transition hover:bg-[#EAF3FF] dark:border-cyan-300/35 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
         >
           {ctaPrincipal.to === '/motorista/meta?aba=hoje' ? (
             <>
-              <Gauge className="h-4 w-4 text-[#00E5FF]" aria-hidden />
+              <Gauge className="h-4 w-4 text-brand-600 dark:text-[#00E5FF]" aria-hidden />
               Copiloto
             </>
           ) : (
             <>
-              <Target className="h-4 w-4 text-[#00E5FF]" aria-hidden />
+              <Target className="h-4 w-4 text-brand-600 dark:text-[#00E5FF]" aria-hidden />
               Minha Meta
             </>
           )}
@@ -428,7 +428,7 @@ export function ZeVoltDica({
         ? 'border-amber-200 bg-amber-50/70 dark:border-amber-400/35 dark:bg-amber-500/10'
         : tom === 'vermelho'
           ? 'border-red-200 bg-red-50/80 dark:border-red-400/35 dark:bg-red-500/12'
-          : 'border-[#CFE3FF] bg-[#F2F7FF] dark:border-sky-400/25 dark:bg-[#0A1A36]';
+          : 'border-[#CFE3FF] bg-gradient-to-br from-white via-[#F5FAFF] to-[#E6F2FF] dark:border-sky-400/25 dark:from-[#0A1A36] dark:via-[#0B2042] dark:to-[#08152C]';
 
   const tituloCor =
     tom === 'vermelho'
@@ -494,35 +494,35 @@ export function ZeVoltPassoAPasso({
 }) {
   const containerClass =
     tom === 'vermelho'
-      ? 'border-red-400/40 bg-gradient-to-br from-[#2B0912] via-[#450D1A] to-[#1A0710] text-white'
+      ? 'border-red-200 bg-gradient-to-br from-white via-red-50/70 to-rose-50/80 text-[#0F1D33] dark:border-red-400/40 dark:from-[#2B0912] dark:via-[#450D1A] dark:to-[#1A0710] dark:text-white'
       : tom === 'verde'
-        ? 'border-emerald-400/35 bg-gradient-to-br from-[#06221C] via-[#0B362C] to-[#071A18] text-white'
+        ? 'border-emerald-200 bg-gradient-to-br from-white via-emerald-50/70 to-teal-50/80 text-[#0F1D33] dark:border-emerald-400/35 dark:from-[#06221C] dark:via-[#0B362C] dark:to-[#071A18] dark:text-white'
         : tom === 'ambar'
-          ? 'border-amber-400/40 bg-gradient-to-br from-[#2A1905] via-[#3F2508] to-[#181006] text-white'
-          : 'border-sky-400/35 bg-gradient-to-br from-[#061229] via-[#0B234A] to-[#0E3572] text-white';
+          ? 'border-amber-200 bg-gradient-to-br from-white via-amber-50/70 to-orange-50/70 text-[#0F1D33] dark:border-amber-400/40 dark:from-[#2A1905] dark:via-[#3F2508] dark:to-[#181006] dark:text-white'
+          : 'border-[#C5DFFF] bg-gradient-to-br from-white via-[#F4F9FF] to-[#E3F0FF] text-[#0F1D33] dark:border-sky-400/35 dark:from-[#061229] dark:via-[#0B234A] dark:to-[#0E3572] dark:text-white';
 
   const badgeClass =
     tom === 'vermelho'
-      ? 'border-red-300/40 bg-red-500/25 text-red-100'
+      ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-300/40 dark:bg-red-500/25 dark:text-red-100'
       : tom === 'verde'
-        ? 'border-emerald-300/40 bg-emerald-400/20 text-emerald-100'
+        ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-300/40 dark:bg-emerald-400/20 dark:text-emerald-100'
         : tom === 'ambar'
-          ? 'border-amber-300/40 bg-amber-400/20 text-amber-100'
-          : 'border-cyan-300/35 bg-cyan-400/15 text-cyan-200';
+          ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-300/40 dark:bg-amber-400/20 dark:text-amber-100'
+          : 'border-[#CFE3FF] bg-[#EAF3FF] text-brand-700 dark:border-cyan-300/35 dark:bg-cyan-400/15 dark:text-cyan-200';
 
   const numeroClass =
     tom === 'vermelho'
-      ? 'bg-red-500/30 text-red-100'
+      ? 'bg-red-100 text-red-700 dark:bg-red-500/30 dark:text-red-100'
       : tom === 'verde'
-        ? 'bg-emerald-400/25 text-emerald-100'
+        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/25 dark:text-emerald-100'
         : tom === 'ambar'
-          ? 'bg-amber-400/25 text-amber-100'
-          : 'bg-[#00D4FF]/20 text-[#00E5FF]';
+          ? 'bg-amber-100 text-amber-700 dark:bg-amber-400/25 dark:text-amber-100'
+          : 'bg-[#DCEBFF] text-brand-700 dark:bg-[#00D4FF]/20 dark:text-[#00E5FF]';
 
   return (
-    <div className={cn('relative overflow-hidden rounded-2xl border p-3.5 shadow-[0_10px_24px_rgba(4,12,30,0.28)]', containerClass)}>
+    <div className={cn('relative overflow-hidden rounded-2xl border p-3.5 shadow-[0_6px_18px_rgba(27,111,219,0.08)] dark:shadow-[0_10px_24px_rgba(4,12,30,0.28)]', containerClass)}>
       <div className="flex items-start gap-3">
-        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-[#051024]/70">
+        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-[#CFE3FF] bg-[#EAF3FF] dark:border-white/20 dark:bg-[#051024]/70">
           <img
             src={zeVoltGuiaImg}
             alt="Zé Volt orientando"
@@ -536,15 +536,15 @@ export function ZeVoltPassoAPasso({
             <Zap className="h-2.5 w-2.5 fill-current" aria-hidden />
             {badge}
           </span>
-          <p className="mt-1 text-sm font-extrabold leading-snug text-white">{titulo}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-white/85">{instrucao}</p>
+          <p className="mt-1 text-sm font-extrabold leading-snug text-[#0F1D33] dark:text-white">{titulo}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-[#4A6282] dark:text-white/85">{instrucao}</p>
         </div>
       </div>
 
       {passos && passos.length > 0 && (
-        <ol className="mt-3 space-y-1.5 border-t border-white/15 pt-2.5">
+        <ol className="mt-3 space-y-1.5 border-t border-[#DCEBFF] pt-2.5 dark:border-white/15">
           {passos.map((texto, idx) => (
-            <li key={texto} className="flex items-start gap-2 text-xs text-white/90">
+            <li key={texto} className="flex items-start gap-2 text-xs text-[#23395B] dark:text-white/90">
               <span className={cn('mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold', numeroClass)}>
                 {idx + 1}
               </span>

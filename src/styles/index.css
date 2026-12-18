@@ -238,6 +238,13 @@ html.dark body {
   font-weight: 700 !important;
 }
 
+/* Cards no modo claro: branco com degradê suave para azul gelo RodaVolt */
+.rv-themed-app .rv-card-surface {
+  background: linear-gradient(155deg, #ffffff 0%, #f5faff 56%, #e6f2ff 100%);
+  border-color: #cfe3ff;
+  box-shadow: 0 4px 16px rgba(27, 111, 219, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
 /* Sombras e brilho sutil nos cards e barras do modo escuro */
 .dark .rv-themed-app .rv-chrome-surface {
   background-color: rgba(6, 14, 31, 0.94) !important;
@@ -245,9 +252,9 @@ html.dark body {
 }
 
 .dark .rv-themed-app .rv-card-surface {
-  background: linear-gradient(180deg, rgba(13, 29, 58, 0.92) 0%, rgba(8, 19, 40, 0.96) 100%) !important;
-  border-color: rgba(56, 189, 248, 0.2) !important;
-  box-shadow: 0 4px 24px rgba(0, 10, 30, 0.5), inset 0 1px 0 rgba(125, 211, 252, 0.08) !important;
+  background: linear-gradient(155deg, rgba(13, 31, 64, 0.94) 0%, rgba(9, 22, 46, 0.97) 58%, rgba(7, 16, 34, 0.98) 100%) !important;
+  border-color: rgba(56, 189, 248, 0.22) !important;
+  box-shadow: 0 6px 24px rgba(0, 10, 30, 0.5), inset 0 1px 0 rgba(125, 211, 252, 0.1) !important;
 }
 
 .dark .rv-themed-app .rv-kpi-surface:hover {

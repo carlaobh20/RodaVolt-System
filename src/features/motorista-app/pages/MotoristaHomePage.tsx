@@ -25,6 +25,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useCurrentUsuario } from '@/shared/hooks/useCurrentUsuario';
+import { useTheme } from '@/shared/hooks/themeContext';
 import { formatMoeda, formatDataSimples, formatKm } from '@/shared/lib/format';
 import { VEICULO_STATUS_LABEL } from '@/features/frota/types';
 import { cn } from '@/shared/lib/utils';
@@ -158,6 +159,7 @@ function AtalhoCompacto({
 export function MotoristaHomePage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { isDark } = useTheme();
   const { data: usuario } = useCurrentUsuario();
   const contratoResult = useMeuContrato();
   const cobrancas = useMinhasCobrancas();
@@ -446,7 +448,7 @@ export function MotoristaHomePage() {
   if (contratoResult.isError) return <ErroPortal onRetry={() => window.location.reload()} />;
 
   const fotoCarro = contrato
-    ? fotoOficialDoVeiculo(contrato.veiculo.marca?.nome, contrato.veiculo.modelo?.nome)
+    ? fotoOficialDoVeiculo(contrato.veiculo.marca?.nome, contrato.veiculo.modelo?.nome, isDark)
     : null;
   const revisao = contrato ? calcularRevisaoPreventiva(contrato.veiculo.quilometragem ?? 0) : null;
   const nomeVeiculo = contrato
@@ -553,23 +555,23 @@ export function MotoristaHomePage() {
         </div>
       )}
 
-      {/* 4. Meu Veículo Elétrico Showcase */}
+      {/* 4. Meu Veículo Elétrico Showcase (fundo branco + carro preto no claro; escuro + carro branco no escuro) */}
       {contrato ? (
-        <section className="overflow-hidden rounded-3xl border border-sky-400/30 bg-gradient-to-br from-[#061124] via-[#0A1F40] to-[#0F3878] text-white shadow-[0_12px_28px_rgba(4,16,40,0.35)]">
+        <section className="overflow-hidden rounded-3xl border border-[#C5DFFF] bg-gradient-to-br from-white via-[#F5FAFF] to-[#E5F1FF] text-[#0F1D33] shadow-[0_8px_24px_rgba(27,111,219,0.09)] dark:border-sky-400/30 dark:from-[#061124] dark:via-[#0A1F40] dark:to-[#0F3878] dark:text-white dark:shadow-[0_12px_28px_rgba(4,16,40,0.35)]">
           {fotoCarro && (
-            <div className="relative h-36 w-full overflow-hidden bg-[#040B18]">
+            <div className="relative h-40 w-full overflow-hidden bg-white dark:bg-[#040B18]">
               <img
                 src={fotoCarro}
                 alt={nomeVeiculo ?? 'Veículo elétrico RodaVolt'}
                 className="h-full w-full object-cover object-center"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#061124] via-[#061124]/25 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white via-white/40 to-transparent dark:inset-0 dark:h-auto dark:from-[#061124] dark:via-[#061124]/25 dark:to-transparent" />
               <div className="absolute left-3.5 top-3 flex items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300/40 bg-emerald-500/25 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-100 backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/95 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700 backdrop-blur-sm dark:border-emerald-300/40 dark:bg-emerald-500/25 dark:text-emerald-100">
                   <Car className="h-3 w-3" aria-hidden />
                   {VEICULO_STATUS_LABEL[contrato.veiculo.status]}
                 </span>
-                <span className="rounded-full border border-white/20 bg-[#050E20]/75 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-cyan-200 backdrop-blur-sm">
+                <span className="rounded-full border border-[#CFE3FF] bg-white/95 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-[#0F1D33] shadow-xs backdrop-blur-sm dark:border-white/20 dark:bg-[#050E20]/75 dark:text-cyan-200">
                   {contrato.veiculo.placa}
                 </span>
               </div>
@@ -579,12 +581,12 @@ export function MotoristaHomePage() {
           <div className="p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-300/90">Meu elétrico RodaVolt</p>
-                <p className="mt-0.5 truncate text-base font-extrabold text-white">{nomeVeiculo}</p>
-                <p className="mt-0.5 text-xs text-sky-100/85">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-brand-600 dark:text-cyan-300/90">Meu elétrico RodaVolt</p>
+                <p className="mt-0.5 truncate text-base font-extrabold text-[#0F1D33] dark:text-white">{nomeVeiculo}</p>
+                <p className="mt-0.5 text-xs text-[#4A6282] dark:text-sky-100/85">
                   {!fotoCarro && (
                     <>
-                      Placa <strong className="text-white">{contrato.veiculo.placa}</strong> ·{' '}
+                      Placa <strong className="text-[#0F1D33] dark:text-white">{contrato.veiculo.placa}</strong> ·{' '}
                     </>
                   )}
                   {formatKm(contrato.veiculo.quilometragem)}
@@ -592,25 +594,25 @@ export function MotoristaHomePage() {
                 </p>
               </div>
               {situacao.proxima && (
-                <div className="shrink-0 rounded-xl border border-white/15 bg-white/10 px-2.5 py-1.5 text-right">
-                  <p className="text-[9px] font-bold uppercase tracking-wide text-sky-200">Semanal</p>
-                  <p className="text-xs font-extrabold tabular-nums text-white">{formatMoeda(situacao.proxima.valor)}</p>
+                <div className="shrink-0 rounded-xl border border-[#CFE3FF] bg-white/90 px-2.5 py-1.5 text-right dark:border-white/15 dark:bg-white/10">
+                  <p className="text-[9px] font-bold uppercase tracking-wide text-[#5B7290] dark:text-sky-200">Semanal</p>
+                  <p className="text-xs font-extrabold tabular-nums text-[#0F1D33] dark:text-white">{formatMoeda(situacao.proxima.valor)}</p>
                 </div>
               )}
             </div>
 
             {revisao && (
-              <div className="mt-3 rounded-xl border border-white/12 bg-[#040C1C]/55 p-2.5">
+              <div className="mt-3 rounded-xl border border-[#CFE3FF] bg-white/85 p-2.5 dark:border-white/12 dark:bg-[#040C1C]/55">
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className="inline-flex items-center gap-1 font-semibold text-sky-100">
-                    <Wrench className="h-3 w-3 text-[#00D4FF]" aria-hidden />
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#1E3354] dark:text-sky-100">
+                    <Wrench className="h-3 w-3 text-brand-600 dark:text-[#00D4FF]" aria-hidden />
                     Próxima revisão ({formatKm(revisao.proximaRevisaoKm)})
                   </span>
-                  <strong className="tabular-nums text-[#00E5FF]">Faltam {formatKm(revisao.faltaRevisaoKm)}</strong>
+                  <strong className="tabular-nums text-brand-700 dark:text-[#00E5FF]">Faltam {formatKm(revisao.faltaRevisaoKm)}</strong>
                 </div>
-                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#DCEBFF] dark:bg-white/15">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#2389FF] to-[#00E5FF]"
+                    className="h-full rounded-full bg-gradient-to-r from-[#2389FF] to-[#00D4FF]"
                     style={{ width: `${revisao.pctRevisao}%` }}
                   />
                 </div>
@@ -620,23 +622,23 @@ export function MotoristaHomePage() {
             <div className="mt-3 grid grid-cols-3 gap-2">
               <Link
                 to="/motorista/carro"
-                className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-cyan-300/30 bg-white/10 text-[11px] font-bold text-white transition-colors hover:bg-white/20"
+                className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-[#CFE3FF] bg-white/90 text-[11px] font-bold text-[#0F1D33] transition-colors hover:bg-[#EAF3FF] dark:border-cyan-300/30 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
               >
-                <Car className="h-3.5 w-3.5 text-[#00E5FF]" aria-hidden />
+                <Car className="h-3.5 w-3.5 text-brand-600 dark:text-[#00E5FF]" aria-hidden />
                 Meu carro
               </Link>
               <a
                 href={urlEletropostosProximos(loc.latitude, loc.longitude)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-cyan-300/30 bg-white/10 text-[11px] font-bold text-white transition-colors hover:bg-white/20"
+                className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-[#CFE3FF] bg-white/90 text-[11px] font-bold text-[#0F1D33] transition-colors hover:bg-[#EAF3FF] dark:border-cyan-300/30 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
               >
-                <PlugZap className="h-3.5 w-3.5 text-[#00E5FF]" aria-hidden />
+                <PlugZap className="h-3.5 w-3.5 text-brand-600 dark:text-[#00E5FF]" aria-hidden />
                 Recarga EV
               </a>
               <Link
                 to="/motorista/vistorias/nova"
-                className="inline-flex h-9 items-center justify-center gap-1 rounded-xl bg-[#00D4FF] text-[11px] font-extrabold text-[#041226] transition-colors hover:bg-[#3CE1FF]"
+                className="inline-flex h-9 items-center justify-center gap-1 rounded-xl bg-brand-600 text-[11px] font-extrabold text-white transition-colors hover:bg-brand-700 dark:bg-[#00D4FF] dark:text-[#041226] dark:hover:bg-[#3CE1FF]"
               >
                 <Camera className="h-3.5 w-3.5" aria-hidden />
                 Vistoria

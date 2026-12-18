@@ -1,14 +1,26 @@
 import b03xHeroImg from '@/features/landing/assets/b03x-hero.jpg';
 import aionUtHeroImg from '@/features/landing/assets/aion-ut-hero.jpg';
+import b03xBlackLightImg from '../assets/b03x-black-whitebg.jpg';
+import aionUtBlackLightImg from '../assets/aion-ut-black-whitebg.jpg';
 
 /**
  * Seleciona a foto oficial da frota RodaVolt para o veículo do motorista
- * com base no nome da marca/modelo cadastrado no contrato.
+ * com base no nome da marca/modelo e no tema ativo:
+ * - Modo claro (isDark = false): carro preto metálico em fundo branco de estúdio
+ * - Modo escuro (isDark = true): carro branco em fundo escuro de estúdio
  */
-export function fotoOficialDoVeiculo(marca?: string | null, modelo?: string | null): string | null {
+export function fotoOficialDoVeiculo(
+  marca?: string | null,
+  modelo?: string | null,
+  isDark = true,
+): string | null {
   const texto = `${marca ?? ''} ${modelo ?? ''}`.toLowerCase();
-  if (texto.includes('b03') || texto.includes('leapmotor')) return b03xHeroImg;
-  if (texto.includes('aion') || texto.includes('gac')) return aionUtHeroImg;
+  if (texto.includes('b03') || texto.includes('leapmotor')) {
+    return isDark ? b03xHeroImg : b03xBlackLightImg;
+  }
+  if (texto.includes('aion') || texto.includes('gac')) {
+    return isDark ? aionUtHeroImg : aionUtBlackLightImg;
+  }
   return null;
 }
 

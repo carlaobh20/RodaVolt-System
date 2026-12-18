@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Car, ChevronRight, FileSignature, ShieldCheck, Wallet } from 'lucide-react';
 import { formatMoeda, formatDataSimples } from '@/shared/lib/format';
+import { useTheme } from '@/shared/hooks/themeContext';
 import {
   CONTRATO_STATUS_LABEL,
   CONTRATO_PERIODICIDADE_LABEL,
@@ -34,6 +35,7 @@ function ItemHistorico({ contrato }: { contrato: MeuContrato }) {
 }
 
 export function MeuContratoPage() {
+  const { isDark } = useTheme();
   const resultado = useMeuContrato();
   const versoesQuery = useQuery({
     queryKey: ['motorista-app', 'contrato-versoes'],
@@ -59,7 +61,7 @@ export function MeuContratoPage() {
 
   const veiculo = contrato.veiculo;
   const nomeVeiculo = `${veiculo.marca?.nome ?? ''} ${veiculo.modelo?.nome ?? ''}`.trim() || 'Veículo Elétrico';
-  const fotoCarro = fotoOficialDoVeiculo(veiculo.marca?.nome, veiculo.modelo?.nome);
+  const fotoCarro = fotoOficialDoVeiculo(veiculo.marca?.nome, veiculo.modelo?.nome, isDark);
 
   const versaoAtual = versoesQuery.data?.[0];
   const assinaturaAtual = assinaturasQuery.data?.find((a) => a.contrato_versao_id === versaoAtual?.id);
@@ -73,26 +75,26 @@ export function MeuContratoPage() {
     <div className="space-y-4">
       <h1 className="text-xl font-extrabold text-[#0F1D33] dark:text-white">Meu contrato</h1>
 
-      {/* Hero Executivo do Contrato */}
-      <section className="overflow-hidden rounded-3xl border border-sky-400/35 bg-gradient-to-br from-[#050E20] via-[#0B2246] to-[#124998] p-4 text-white shadow-[0_12px_30px_rgba(6,24,58,0.4)]">
+      {/* Hero Executivo do Contrato (padrão claro/escuro do sistema) */}
+      <section className="overflow-hidden rounded-3xl border border-[#C5DFFF] bg-gradient-to-br from-white via-[#F4F9FF] to-[#E3F0FF] p-4 text-[#0F1D33] shadow-[0_8px_24px_rgba(27,111,219,0.09)] dark:border-sky-400/35 dark:from-[#050E20] dark:via-[#0B2246] dark:to-[#124998] dark:text-white dark:shadow-[0_12px_30px_rgba(6,24,58,0.4)]">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/35 bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-cyan-200">
-              <FileSignature className="h-3 w-3 text-[#00D4FF]" aria-hidden />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#CFE3FF] bg-[#EAF3FF] px-2.5 py-0.5 text-[11px] font-bold text-brand-700 dark:border-cyan-300/35 dark:bg-white/10 dark:text-cyan-200">
+              <FileSignature className="h-3 w-3 text-brand-600 dark:text-[#00D4FF]" aria-hidden />
               {CONTRATO_STATUS_LABEL[contrato.status]}
             </span>
-            <p className="mt-2.5 text-2xl font-black tabular-nums text-white">
+            <p className="mt-2.5 text-2xl font-black tabular-nums text-[#0F1D33] dark:text-white">
               {formatMoeda(contrato.valor_periodico)}
-              <span className="text-sm font-semibold text-sky-200">
+              <span className="text-sm font-semibold text-[#5B7290] dark:text-sky-200">
                 /{CONTRATO_PERIODICIDADE_LABEL[contrato.periodicidade].toLowerCase()}
               </span>
             </p>
-            <p className="mt-0.5 text-xs text-sky-100/85">
+            <p className="mt-0.5 text-xs text-[#4A6282] dark:text-sky-100/85">
               {contrato.dia_vencimento != null ? `Vencimento todo dia ${contrato.dia_vencimento}` : 'Vencimento conforme plano'}
               {' · '}Início {formatDataSimples(contrato.data_inicio)}
             </p>
           </div>
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-cyan-300/30 bg-white/10 text-[#00E5FF]">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#CFE3FF] bg-white/90 text-brand-600 dark:border-cyan-300/30 dark:bg-white/10 dark:text-[#00E5FF]">
             <ShieldCheck className="h-5 w-5" aria-hidden />
           </span>
         </div>
@@ -100,16 +102,16 @@ export function MeuContratoPage() {
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Link
             to="/motorista/pagamentos"
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[#00D4FF] text-xs font-extrabold text-[#041226] transition-colors hover:bg-[#3CE1FF] dark:bg-[#00D4FF] dark:text-[#041226]"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-brand-600 text-xs font-extrabold text-white transition-colors hover:bg-brand-700 dark:bg-[#00D4FF] dark:text-[#041226] dark:hover:bg-[#3CE1FF]"
           >
             <Wallet className="h-3.5 w-3.5" aria-hidden />
             Ver pagamentos
           </Link>
           <Link
             to="/motorista/carro"
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-cyan-300/35 bg-white/10 text-xs font-bold text-white transition-colors hover:bg-white/20 dark:bg-white/10 dark:text-white"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#CFE3FF] bg-white/90 text-xs font-bold text-[#0F1D33] transition-colors hover:bg-[#EAF3FF] dark:border-cyan-300/35 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
           >
-            <Car className="h-3.5 w-3.5 text-[#00E5FF]" aria-hidden />
+            <Car className="h-3.5 w-3.5 text-brand-600 dark:text-[#00E5FF]" aria-hidden />
             Meu carro
           </Link>
         </div>

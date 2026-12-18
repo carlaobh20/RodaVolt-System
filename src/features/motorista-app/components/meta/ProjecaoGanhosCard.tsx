@@ -157,14 +157,14 @@ export function ProjecaoGanhosCard({
         </button>
       )}
 
-      {/* Passo 2: Controle interativo de horas/dia + dias/semana */}
-      <div className="mt-4 rounded-2xl border border-sky-400/30 bg-gradient-to-br from-[#061328] via-[#0B2246] to-[#11428A] p-3.5 text-white">
+      {/* Passo 2: Controle interativo de horas/dia + dias/semana (padrão claro/escuro) */}
+      <div className="mt-4 rounded-2xl border border-[#C5DFFF] bg-gradient-to-br from-white via-[#F4F9FF] to-[#E4F1FF] p-3.5 text-[#0F1D33] dark:border-sky-400/30 dark:from-[#061328] dark:via-[#0B2246] dark:to-[#11428A] dark:text-white">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-cyan-200">
-            <Clock className="h-3.5 w-3.5 text-[#00D4FF]" aria-hidden />
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-brand-700 dark:text-cyan-200">
+            <Clock className="h-3.5 w-3.5 text-brand-600 dark:text-[#00D4FF]" aria-hidden />
             E se eu trabalhar
           </span>
-          <span className="rounded-full bg-[#00D4FF] px-2.5 py-0.5 text-xs font-black tabular-nums text-[#041226]">
+          <span className="rounded-full bg-brand-600 px-2.5 py-0.5 text-xs font-black tabular-nums text-white dark:bg-[#00D4FF] dark:text-[#041226]">
             {horasProjetadas}h / dia
           </span>
         </div>
@@ -181,8 +181,8 @@ export function ProjecaoGanhosCard({
                 className={cn(
                   'h-9 rounded-xl text-xs font-extrabold tabular-nums transition-colors',
                   ativo
-                    ? 'bg-[#00D4FF] text-[#041226] shadow-[0_4px_14px_rgba(0,212,255,0.35)]'
-                    : 'border border-white/15 bg-white/10 text-sky-100 hover:bg-white/20',
+                    ? 'bg-brand-600 text-white shadow-[0_4px_12px_rgba(35,137,255,0.28)] dark:bg-[#00D4FF] dark:text-[#041226] dark:shadow-[0_4px_14px_rgba(0,212,255,0.35)]'
+                    : 'border border-[#CFE3FF] bg-white/90 text-[#1E3354] hover:bg-[#EAF3FF] dark:border-white/15 dark:bg-white/10 dark:text-sky-100 dark:hover:bg-white/20',
                 )}
               >
                 {h}h
@@ -199,13 +199,13 @@ export function ProjecaoGanhosCard({
           value={horasProjetadas}
           onChange={(e) => setHorasProjetadas(Number(e.target.value))}
           aria-label="Horas trabalhadas por dia na projeção"
-          className="mt-2.5 w-full accent-[#00D4FF]"
+          className="mt-2.5 w-full accent-brand-600 dark:accent-[#00D4FF]"
         />
 
         {/* Frequência semanal */}
         {!compacto && (
           <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
-            <span className="text-sky-200/85">Ritmo na semana:</span>
+            <span className="text-[#5B7290] dark:text-sky-200/85">Ritmo na semana:</span>
             <div className="flex gap-1">
               {DIAS_SEMANA_OPCOES.map((dSem) => (
                 <button
@@ -215,8 +215,8 @@ export function ProjecaoGanhosCard({
                   className={cn(
                     'rounded-lg px-2 py-1 text-[11px] font-bold transition-colors',
                     diasSemana === dSem
-                      ? 'bg-[#00D4FF] text-[#041226] shadow-[0_2px_10px_rgba(0,212,255,0.3)]'
-                      : 'bg-white/10 text-sky-100 hover:bg-white/20',
+                      ? 'bg-brand-600 text-white dark:bg-[#00D4FF] dark:text-[#041226] dark:shadow-[0_2px_10px_rgba(0,212,255,0.3)]'
+                      : 'border border-[#CFE3FF] bg-white/90 text-[#4A6282] hover:bg-[#EAF3FF] dark:border-transparent dark:bg-white/10 dark:text-sky-100 dark:hover:bg-white/20',
                   )}
                 >
                   {dSem}d/sem
@@ -227,35 +227,35 @@ export function ProjecaoGanhosCard({
         )}
 
         {/* Resultado projetado em destaque */}
-        <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl border border-white/12 bg-[#040C1C]/60 p-2.5 text-center">
+        <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl border border-[#CFE3FF] bg-white/85 p-2.5 text-center dark:border-white/12 dark:bg-[#040C1C]/60">
           <div>
-            <p className="text-[9px] font-bold uppercase tracking-wide text-sky-200/80">Por dia</p>
-            <p className="mt-0.5 text-sm font-black tabular-nums text-[#00E5FF]">
+            <p className="text-[9px] font-bold uppercase tracking-wide text-[#5B7290] dark:text-sky-200/80">Por dia</p>
+            <p className="mt-0.5 text-sm font-black tabular-nums text-brand-600 dark:text-[#00E5FF]">
               {formatBRL(projecaoSelecionada.ganhoDia)}
             </p>
           </div>
-          <div className="border-x border-white/10 px-1">
-            <p className="text-[9px] font-bold uppercase tracking-wide text-sky-200/80">Por semana</p>
-            <p className="mt-0.5 text-sm font-black tabular-nums text-white">
+          <div className="border-x border-[#DFECFF] px-1 dark:border-white/10">
+            <p className="text-[9px] font-bold uppercase tracking-wide text-[#5B7290] dark:text-sky-200/80">Por semana</p>
+            <p className="mt-0.5 text-sm font-black tabular-nums text-[#0F1D33] dark:text-white">
               {formatBRL(projecaoSelecionada.ganhoSemana)}
             </p>
           </div>
           <div>
-            <p className="text-[9px] font-bold uppercase tracking-wide text-sky-200/80">Por mês</p>
-            <p className="mt-0.5 text-sm font-black tabular-nums text-emerald-300">
+            <p className="text-[9px] font-bold uppercase tracking-wide text-[#5B7290] dark:text-sky-200/80">Por mês</p>
+            <p className="mt-0.5 text-sm font-black tabular-nums text-emerald-700 dark:text-emerald-300">
               {formatBRL(projecaoSelecionada.ganhoMes)}
             </p>
           </div>
         </div>
 
         {/* Frase direta de comparação vs o que trabalhou */}
-        <div className="mt-2.5 flex items-start gap-2 text-[11px] leading-snug text-sky-100/95">
-          <TrendingUp className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00D4FF]" aria-hidden />
+        <div className="mt-2.5 flex items-start gap-2 text-[11px] leading-snug text-[#23395B] dark:text-sky-100/95">
+          <TrendingUp className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600 dark:text-[#00D4FF]" aria-hidden />
           <p>
             {Math.abs(projecaoSelecionada.diferencaDia) >= 1 ? (
               <>
                 Trabalhando <strong>{horasProjetadas}h</strong> você faz{' '}
-                <strong className={projecaoSelecionada.diferencaDia > 0 ? 'text-emerald-300' : 'text-amber-300'}>
+                <strong className={projecaoSelecionada.diferencaDia > 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}>
                   {projecaoSelecionada.diferencaDia > 0 ? '+' : '−'}
                   {formatBRL(Math.abs(projecaoSelecionada.diferencaDia))}/dia
                 </strong>{' '}
@@ -270,7 +270,7 @@ export function ProjecaoGanhosCard({
               <>
                 {' '}
                 Para bater sua meta diária ({formatBRL(metaDiaria)}), bastam{' '}
-                <strong className="text-[#00E5FF]">
+                <strong className="text-brand-700 dark:text-[#00E5FF]">
                   {projecaoSelecionada.horasParaMeta.toFixed(1).replace('.', ',')}h/dia
                 </strong>
                 .
@@ -280,15 +280,15 @@ export function ProjecaoGanhosCard({
         </div>
 
         {!compacto && projecaoSelecionada.sobraMes != null && (
-          <div className="mt-2 flex items-center justify-between rounded-xl bg-white/10 px-3 py-1.5 text-[11px]">
-            <span className="inline-flex items-center gap-1 text-sky-100">
-              <Sparkles className="h-3 w-3 text-[#00D4FF]" aria-hidden />
+          <div className="mt-2 flex items-center justify-between rounded-xl border border-[#CFE3FF] bg-white/85 px-3 py-1.5 text-[11px] dark:border-transparent dark:bg-white/10">
+            <span className="inline-flex items-center gap-1 text-[#4A6282] dark:text-sky-100">
+              <Sparkles className="h-3 w-3 text-brand-600 dark:text-[#00D4FF]" aria-hidden />
               Sobra estimada no mês (após custos)
             </span>
             <strong
               className={cn(
                 'tabular-nums font-extrabold',
-                projecaoSelecionada.sobraMes >= 0 ? 'text-emerald-300' : 'text-amber-300',
+                projecaoSelecionada.sobraMes >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300',
               )}
             >
               {projecaoSelecionada.sobraMes >= 0 ? '+' : '−'}
