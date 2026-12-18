@@ -20,6 +20,7 @@ import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { cn } from '@/shared/lib/utils';
 import { formatKm } from '@/shared/lib/format';
+import { useTheme } from '@/shared/hooks/themeContext';
 import { Secao, Pill, SkeletonPortal, ErroPortal, VazioPortal } from '../components/ui';
 import { ZeVoltPassoAPasso } from '../components/ZeVoltGuia';
 import { useMeuContrato } from '../hooks/useMeuContrato';
@@ -60,6 +61,7 @@ const ZONAS_RESUMO: { zona: ZonaVistoria; qtd: number }[] = [
 }));
 
 export function NovaVistoriaPage() {
+  const { isDark } = useTheme();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const contrato = useMeuContrato();
@@ -120,7 +122,7 @@ export function NovaVistoriaPage() {
 
   const c = contrato.contratoAtivo;
   const veiculoLabel = [c.veiculo.marca?.nome, c.veiculo.modelo?.nome].filter(Boolean).join(' ') || 'Veículo Elétrico';
-  const fotoCarro = fotoOficialDoVeiculo(c.veiculo.marca?.nome, c.veiculo.modelo?.nome);
+  const fotoCarro = fotoOficialDoVeiculo(c.veiculo.marca?.nome, c.veiculo.modelo?.nome, isDark);
 
   async function iniciar() {
     setIniciando(true);
@@ -267,21 +269,21 @@ export function NovaVistoriaPage() {
           ]}
         />
 
-        {/* Card do veículo com foto oficial */}
-        <div className="overflow-hidden rounded-2xl border border-sky-400/30 bg-gradient-to-br from-[#061228] via-[#0B2246] to-[#113C82] text-white">
+        {/* Card do veículo com foto oficial (fundo branco + carro preto no claro; escuro + carro branco no escuro) */}
+        <div className="overflow-hidden rounded-2xl border border-[#C5DFFF] bg-gradient-to-br from-white via-[#F5FAFF] to-[#E5F1FF] text-[#0F1D33] shadow-[0_6px_18px_rgba(27,111,219,0.08)] dark:border-sky-400/30 dark:from-[#061228] dark:via-[#0B2246] dark:to-[#113C82] dark:text-white">
           {fotoCarro && (
-            <div className="relative h-28 w-full overflow-hidden">
+            <div className="relative h-32 w-full overflow-hidden bg-white dark:bg-[#040B18]">
               <img src={fotoCarro} alt={veiculoLabel} className="h-full w-full object-cover object-center" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#061228] via-[#061228]/30 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-white via-white/40 to-transparent dark:inset-0 dark:h-auto dark:from-[#061228] dark:via-[#061228]/30 dark:to-transparent" />
             </div>
           )}
           <div className="flex items-center justify-between gap-3 p-3.5">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">Veículo vinculado</p>
-              <p className="text-sm font-extrabold text-white">{veiculoLabel}</p>
-              <p className="text-xs text-sky-100/85">Odômetro atual: {formatKm(c.veiculo.quilometragem)}</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-brand-600 dark:text-cyan-300">Veículo vinculado</p>
+              <p className="text-sm font-extrabold text-[#0F1D33] dark:text-white">{veiculoLabel}</p>
+              <p className="text-xs text-[#4A6282] dark:text-sky-100/85">Odômetro atual: {formatKm(c.veiculo.quilometragem)}</p>
             </div>
-            <span className="rounded-xl border border-cyan-300/35 bg-white/10 px-3 py-1.5 text-xs font-black tracking-wider text-cyan-200">
+            <span className="rounded-xl border border-[#CFE3FF] bg-white/95 px-3 py-1.5 text-xs font-black tracking-wider text-[#0F1D33] dark:border-cyan-300/35 dark:bg-white/10 dark:text-cyan-200">
               {c.veiculo.placa}
             </span>
           </div>

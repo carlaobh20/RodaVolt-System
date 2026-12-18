@@ -168,11 +168,11 @@ export function CentroControlePage() {
       {/* ===== ABA 2: MEU TURNO (enxuto: resumo do dia + lançar + projeção de horas) ===== */}
       {aba === 'turno' && (
         <div className="space-y-4">
-          {/* Card único e limpo do Turno de Hoje */}
-          <section className="rounded-3xl border border-sky-400/30 bg-gradient-to-br from-[#061328] via-[#0B2246] to-[#134B9A] p-4 text-white shadow-[0_12px_28px_rgba(6,24,58,0.35)]">
+          {/* Card único e limpo do Turno de Hoje (padrão claro/escuro do sistema) */}
+          <section className="rounded-3xl border border-[#C5DFFF] bg-gradient-to-br from-white via-[#F4F9FF] to-[#E3F0FF] p-4 text-[#0F1D33] shadow-[0_8px_24px_rgba(27,111,219,0.09)] dark:border-sky-400/30 dark:from-[#061328] dark:via-[#0B2246] dark:to-[#134B9A] dark:text-white dark:shadow-[0_12px_28px_rgba(6,24,58,0.35)]">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-cyan-200">
-                <Clock className="h-3.5 w-3.5 text-[#00D4FF]" aria-hidden />
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-brand-700 dark:text-cyan-200">
+                <Clock className="h-3.5 w-3.5 text-brand-600 dark:text-[#00D4FF]" aria-hidden />
                 Resumo do turno de hoje
               </span>
               <Pill tom={d.statusLiquidoHoje === 'atingida' || d.statusLiquidoHoje === 'superada' ? 'verde' : 'azul'}>
@@ -181,39 +181,39 @@ export function CentroControlePage() {
             </div>
 
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-2xl border border-white/12 bg-[#040C1C]/55 p-2.5">
-                <p className="text-[10px] font-semibold uppercase text-sky-200/80">Faturado</p>
-                <p className="mt-0.5 text-base font-black tabular-nums text-white">
+              <div className="rounded-2xl border border-[#CFE3FF] bg-white/85 p-2.5 dark:border-white/12 dark:bg-[#040C1C]/55">
+                <p className="text-[10px] font-semibold uppercase text-[#5B7290] dark:text-sky-200/80">Faturado</p>
+                <p className="mt-0.5 text-base font-black tabular-nums text-[#0F1D33] dark:text-white">
                   {d.faturamentoHoje != null ? formatBRL(d.faturamentoHoje) : 'R$ 0'}
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/12 bg-[#040C1C]/55 p-2.5">
-                <p className="text-[10px] font-semibold uppercase text-sky-200/80">Trabalhou</p>
-                <p className="mt-0.5 text-base font-black tabular-nums text-[#00E5FF]">
+              <div className="rounded-2xl border border-[#CFE3FF] bg-white/85 p-2.5 dark:border-white/12 dark:bg-[#040C1C]/55">
+                <p className="text-[10px] font-semibold uppercase text-[#5B7290] dark:text-sky-200/80">Trabalhou</p>
+                <p className="mt-0.5 text-base font-black tabular-nums text-brand-600 dark:text-[#00E5FF]">
                   {horasHoje != null && horasHoje > 0 ? `${String(horasHoje).replace('.', ',')}h` : '—'}
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/12 bg-[#040C1C]/55 p-2.5">
-                <p className="text-[10px] font-semibold uppercase text-sky-200/80">Ritmo</p>
-                <p className="mt-0.5 text-base font-black tabular-nums text-emerald-300">
+              <div className="rounded-2xl border border-[#CFE3FF] bg-white/85 p-2.5 dark:border-white/12 dark:bg-[#040C1C]/55">
+                <p className="text-[10px] font-semibold uppercase text-[#5B7290] dark:text-sky-200/80">Ritmo</p>
+                <p className="mt-0.5 text-base font-black tabular-nums text-emerald-700 dark:text-emerald-300">
                   {rsHoraHoje != null ? `${formatBRL(rsHoraHoje)}/h` : '—'}
                 </p>
               </div>
             </div>
 
-            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/15">
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#DCEBFF] dark:bg-white/15">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#2389FF] to-[#00E5FF]"
+                className="h-full rounded-full bg-gradient-to-r from-[#2389FF] to-[#00D4FF]"
                 style={{ width: `${pctMetaHoje}%` }}
               />
             </div>
 
-            <div className="mt-2 flex items-center justify-between text-[11px] text-sky-100/90">
+            <div className="mt-2 flex items-center justify-between text-[11px] text-[#4A6282] dark:text-sky-100/90">
               <span>
-                Líquido: <strong className="tabular-nums text-white">{d.liquidoHoje != null ? formatBRL(d.liquidoHoje) : 'R$ 0,00'}</strong>
+                Líquido: <strong className="tabular-nums text-[#0F1D33] dark:text-white">{d.liquidoHoje != null ? formatBRL(d.liquidoHoje) : 'R$ 0,00'}</strong>
                 {d.gastosHoje > 0 ? ` (recargas ${formatBRL(d.gastosHoje)})` : ''}
               </span>
-              <span className="tabular-nums font-bold text-cyan-200">
+              <span className="tabular-nums font-bold text-brand-700 dark:text-cyan-200">
                 Meta: {formatBRL(d.metaLiquidaHoje)}
               </span>
             </div>
