@@ -78,10 +78,10 @@ function AcaoRapida({
     <Link
       to={to}
       className={cn(
-        'rv-card-surface rv-kpi-surface relative flex min-h-[96px] flex-col items-start justify-between rounded-2xl border p-3.5 transition-transform duration-150 active:scale-[0.98]',
+        'relative flex min-h-[96px] flex-col items-start justify-between rounded-2xl border p-3.5 transition-transform duration-150 active:scale-[0.98]',
         variante === 'sos'
-          ? 'border-red-200 bg-red-50/75 hover:border-red-400 dark:border-red-500/40 dark:bg-red-950/35'
-          : 'border-[#DFECFF] bg-white hover:border-brand-300',
+          ? 'border-red-200 bg-red-50/80 hover:border-red-400 dark:border-red-500/45 dark:bg-red-950/40'
+          : 'rv-card-surface rv-kpi-surface border-[#DFECFF] bg-white hover:border-brand-300',
       )}
     >
       <div className="flex w-full items-start justify-between gap-2">

@@ -357,10 +357,10 @@ function KpiFila({
       type="button"
       onClick={onClick}
       className={cn(
-        'rv-card-surface rv-kpi-surface flex items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-colors',
+        'flex items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-colors',
         destaque === 'vermelho'
-          ? 'border-red-300 bg-red-50/75 dark:border-red-500/45 dark:bg-red-950/35'
-          : 'border-[#DFECFF] bg-white hover:border-brand-300',
+          ? 'border-red-300 bg-red-50/80 dark:border-red-500/45 dark:bg-red-950/40'
+          : 'rv-card-surface rv-kpi-surface border-[#DFECFF] bg-white hover:border-brand-300',
       )}
     >
       <div>
