@@ -11,6 +11,9 @@ import { listMinhasNotificacoes, marcarNotificacaoLida, marcarTodasLidas } from 
 // query ↔ api; derivações (status de cobrança) ficam nos motores em lib/.
 
 const K = (...parts: string[]) => ['motorista-app', ...parts];
+// Polling leve para que aprovações de documentos, atualizações de chamados/SOS e conclusões
+// de vistorias feitas no Admin apareçam no app do motorista sem recarregar a página.
+const DRIVER_LIVE_REFETCH_MS = 20_000;
 
 export function useMinhasCobrancas() {
   return useQuery({ queryKey: K('cobrancas'), queryFn: listMinhasCobrancas });
@@ -28,13 +31,13 @@ export function useItensDosMeusPedidos() {
   return useQuery({ queryKey: K('pedido-itens'), queryFn: listItensDosMeusPedidos });
 }
 export function useMeusDocumentos() {
-  return useQuery({ queryKey: K('documentos'), queryFn: listMeusDocumentos });
+  return useQuery({ queryKey: K('documentos'), queryFn: listMeusDocumentos, refetchInterval: DRIVER_LIVE_REFETCH_MS });
 }
 export function useMinhasVistorias() {
-  return useQuery({ queryKey: K('vistorias'), queryFn: listMinhasVistorias });
+  return useQuery({ queryKey: K('vistorias'), queryFn: listMinhasVistorias, refetchInterval: DRIVER_LIVE_REFETCH_MS });
 }
 export function useMeusChamados() {
-  return useQuery({ queryKey: K('chamados'), queryFn: listMeusChamados });
+  return useQuery({ queryKey: K('chamados'), queryFn: listMeusChamados, refetchInterval: DRIVER_LIVE_REFETCH_MS });
 }
 
 export function useAbrirChamado() {
@@ -53,7 +56,7 @@ export function useCancelarChamado() {
 }
 
 export function useMinhasNotificacoes() {
-  return useQuery({ queryKey: K('notificacoes'), queryFn: listMinhasNotificacoes });
+  return useQuery({ queryKey: K('notificacoes'), queryFn: listMinhasNotificacoes, refetchInterval: DRIVER_LIVE_REFETCH_MS });
 }
 export function useMarcarNotificacaoLida() {
   const qc = useQueryClient();

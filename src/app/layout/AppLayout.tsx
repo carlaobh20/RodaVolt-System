@@ -17,6 +17,7 @@ import {
   Plus,
   Search,
   ShoppingBag,
+  Siren,
   Target,
   UserCog,
   Users,
@@ -31,6 +32,11 @@ import { useCurrentUsuario } from '@/shared/hooks/useCurrentUsuario';
 import { useTheme } from '@/shared/hooks/themeContext';
 import { ThemeToggleButton } from '@/shared/components/ui/theme-toggle';
 import { GlobalSearchPalette } from '@/features/search/components/GlobalSearchPalette';
+import {
+  useChamadosAbertos,
+  useDocumentosAguardando,
+  useVistoriasAguardando,
+} from '@/features/atendimento/hooks/useAtendimento';
 import rodavoltLogoLight from '@/features/auth/assets/rodavolt-logo-preto.svg';
 import rodavoltLogoOfficial from '@/features/landing/assets/rodavolt-logo-official.png';
 
@@ -48,6 +54,7 @@ const PRIMARY_NAV: NavItem[] = [
   { to: '/veiculos', label: 'Frota', icon: Car, matchPrefixes: ['/veiculos'] },
   { to: '/mapa-ao-vivo', label: 'Mapa ao Vivo', icon: MapPin, matchPrefixes: ['/mapa-ao-vivo'] },
   { to: '/motoristas', label: 'Motoristas', icon: Users, matchPrefixes: ['/motoristas'] },
+  { to: '/atendimento', label: 'Atendimento Motorista', icon: Headset, matchPrefixes: ['/atendimento'] },
   {
     to: '/contratos',
     label: 'Contratos e Jurídico',
@@ -68,7 +75,6 @@ const PRIMARY_NAV: NavItem[] = [
 
 const SECONDARY_NAV: NavItem[] = [
   { to: '/dashboard', label: 'Saúde e Patrimônio', icon: BarChart3, end: true, matchPrefixes: ['/dashboard'] },
-  { to: '/atendimento', label: 'Atendimento Motorista', icon: Headset, matchPrefixes: ['/atendimento'] },
   { to: '/operacoes/acoes', label: 'Ações Operacionais', icon: ClipboardList, matchPrefixes: ['/operacoes'] },
   { to: '/lojinha/pedidos', label: 'Lojinha', icon: ShoppingBag, matchPrefixes: ['/lojinha'] },
   { to: '/usuarios', label: 'Usuários', icon: UserCog, end: true, matchPrefixes: ['/usuarios'] },
@@ -142,8 +148,21 @@ export function AppLayout() {
   const itensPrincipais = PRIMARY_NAV.filter((item) => !item.ownerOnly || isOwner);
   const tituloAtual = tituloDaRota(location.pathname);
 
+  // Sincronização em tempo real com o App do Motorista (alertas SOS, vistorias e documentos)
+  const vistoriasFila = useVistoriasAguardando();
+  const documentosFila = useDocumentosAguardando();
+  const chamadosFila = useChamadosAbertos();
+  const sosAbertos = (chamadosFila.data ?? []).filter(
+    (c) => c.prioridade?.toLowerCase() === 'critica' || c.assunto.toUpperCase().includes('[SOS]'),
+  ).length;
+  const totalAtendimentoPendente =
+    (vistoriasFila.data?.length ?? 0) +
+    (documentosFila.data?.length ?? 0) +
+    (chamadosFila.data?.length ?? 0);
+
   function renderNavItem(item: NavItem) {
     const ativo = itemEstaAtivo(item, location.pathname);
+    const ehAtendimento = item.to === '/atendimento';
     return (
       <NavLink
         key={item.to}
@@ -170,7 +189,17 @@ export function AppLayout() {
               : 'text-[#738CA9] group-hover:text-brand-600 dark:group-hover:text-[#38BDF8]'
           )}
         />
-        <span className="truncate">{item.label}</span>
+        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+        {ehAtendimento && sosAbertos > 0 ? (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-extrabold text-white shadow-xs">
+            <Siren className="h-3 w-3 animate-pulse" aria-hidden />
+            SOS {sosAbertos}
+          </span>
+        ) : ehAtendimento && totalAtendimentoPendente > 0 ? (
+          <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 px-1.5 text-[10px] font-bold text-white">
+            {totalAtendimentoPendente}
+          </span>
+        ) : null}
       </NavLink>
     );
   }
@@ -305,6 +334,15 @@ export function AppLayout() {
           </div>
 
           <div className="flex items-center gap-2">
+            {sosAbertos > 0 && (
+              <Link
+                to="/atendimento?aba=chamados"
+                className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-3 py-1.5 text-xs font-extrabold text-white shadow-[0_0_16px_rgba(220,38,38,0.55)] transition-colors hover:bg-red-700"
+              >
+                <Siren className="h-3.5 w-3.5 animate-pulse" aria-hidden />
+                <span>SOS Motorista ({sosAbertos})</span>
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => setBuscaAberta(true)}

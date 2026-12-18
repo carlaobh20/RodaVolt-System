@@ -18,6 +18,9 @@ export type MinhaVistoria = {
   observacoes: string | null;
   assinatura_url: string | null;
   contrato_id: string | null;
+  enviada_motorista_em: string | null;
+  gps_lat?: number | null;
+  gps_lng?: number | null;
   concluido_em: string | null;
   criado_em: string;
 };
@@ -25,16 +28,32 @@ export type MinhaVistoria = {
 export type MinhaVistoriaItem = {
   id: string;
   descricao: string;
-  aplicavel: string | null;
+  ordem?: number;
+  resposta?: boolean | null;
+  aplicavel: boolean | string | null;
   observacao: string | null;
   foto_url: string | null;
 };
+
+export type EstadoItemVistoria = 'ok' | 'avaria' | 'nao_aplica' | 'pendente';
+
+/**
+ * Normaliza o estado de um item de checklist tanto para o schema real do Postgres
+ * (`resposta: boolean | null`, `aplicavel: boolean`) quanto para o modo demonstração local
+ * (`aplicavel: 'ok' | 'nao_ok' | 'nao_aplica'`).
+ */
+export function resolverEstadoItemVistoria(item: Pick<MinhaVistoriaItem, 'resposta' | 'aplicavel'>): EstadoItemVistoria {
+  if (item.aplicavel === false || item.aplicavel === 'nao_aplica') return 'nao_aplica';
+  if (item.resposta === true || item.aplicavel === 'ok') return 'ok';
+  if (item.resposta === false || item.aplicavel === 'nao_ok') return 'avaria';
+  return 'pendente';
+}
 
 export async function listMinhasVistorias(): Promise<MinhaVistoria[]> {
   if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoListMinhasVistorias();
   const { data, error } = await supabase
     .from('checklists')
-    .select('id, titulo, tipo, status, odometro_km, carga_pct, observacoes, assinatura_url, contrato_id, concluido_em, criado_em')
+    .select('id, titulo, tipo, status, odometro_km, carga_pct, observacoes, assinatura_url, contrato_id, enviada_motorista_em, gps_lat, gps_lng, concluido_em, criado_em')
     .order('criado_em', { ascending: false });
   if (error) throw error;
   return (data ?? []) as MinhaVistoria[];
@@ -44,9 +63,9 @@ export async function listItensDaVistoria(checklistId: string): Promise<MinhaVis
   if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoListItensDaVistoria(checklistId);
   const { data, error } = await supabase
     .from('checklist_itens')
-    .select('id, descricao, aplicavel, observacao, foto_url')
+    .select('id, descricao, ordem, resposta, aplicavel, observacao, foto_url')
     .eq('checklist_id', checklistId)
-    .order('criado_em', { ascending: true });
+    .order('ordem', { ascending: true });
   if (error) throw error;
   return (data ?? []) as MinhaVistoriaItem[];
 }

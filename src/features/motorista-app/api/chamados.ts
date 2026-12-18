@@ -9,6 +9,7 @@ import { devDemoAbrirChamado, devDemoCancelarChamado, devDemoListMeusChamados } 
 export type ChamadoCategoria =
   | 'financeiro' | 'veiculo' | 'pagamento' | 'lojinha' | 'vistoria' | 'documento' | 'manutencao' | 'ocorrencia' | 'outro';
 export type ChamadoStatus = 'aberto' | 'em_analise' | 'aguardando_motorista' | 'resolvido' | 'cancelado';
+export type ChamadoPrioridade = 'baixa' | 'media' | 'alta' | 'critica';
 
 export const CHAMADO_CATEGORIA_LABEL: Record<ChamadoCategoria, string> = {
   financeiro: 'Financeiro',
@@ -18,7 +19,7 @@ export const CHAMADO_CATEGORIA_LABEL: Record<ChamadoCategoria, string> = {
   vistoria: 'Vistoria',
   documento: 'Documento',
   manutencao: 'Manutenção',
-  ocorrencia: 'Ocorrência',
+  ocorrencia: 'Ocorrência / SOS',
   outro: 'Outro',
 };
 
@@ -30,12 +31,20 @@ export const CHAMADO_STATUS_LABEL: Record<ChamadoStatus, string> = {
   cancelado: 'Cancelado',
 };
 
+export const CHAMADO_PRIORIDADE_LABEL: Record<ChamadoPrioridade, string> = {
+  baixa: 'Baixa',
+  media: 'Normal',
+  alta: 'Alta',
+  critica: 'SOS Crítica',
+};
+
 export type MeuChamado = {
   id: string;
   categoria: ChamadoCategoria;
   assunto: string;
   descricao: string;
   status: ChamadoStatus;
+  prioridade: ChamadoPrioridade;
   contrato_id: string | null;
   veiculo_id: string | null;
   criado_em: string;
@@ -46,7 +55,7 @@ export async function listMeusChamados(): Promise<MeuChamado[]> {
   if (import.meta.env.DEV && isDevDemoSessionActive()) return devDemoListMeusChamados();
   const { data, error } = await supabase
     .from('chamados')
-    .select('id, categoria, assunto, descricao, status, contrato_id, veiculo_id, criado_em, resolvido_em')
+    .select('id, categoria, assunto, descricao, status, prioridade, contrato_id, veiculo_id, criado_em, resolvido_em')
     .order('criado_em', { ascending: false });
   if (error) throw error;
   return (data ?? []) as MeuChamado[];
@@ -56,6 +65,7 @@ export type NovoChamado = {
   categoria: ChamadoCategoria;
   assunto: string;
   descricao: string;
+  prioridade?: ChamadoPrioridade;
   contratoId: string | null;
   veiculoId: string | null;
 };
@@ -85,6 +95,7 @@ export async function abrirChamado(dados: NovoChamado): Promise<string> {
       categoria: dados.categoria,
       assunto: dados.assunto,
       descricao: dados.descricao,
+      prioridade: dados.prioridade ?? 'media',
       contrato_id: dados.contratoId,
       veiculo_id: dados.veiculoId,
       status: 'aberto',
