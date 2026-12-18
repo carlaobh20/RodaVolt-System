@@ -1,22 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Gauge, SlidersHorizontal, Target } from 'lucide-react';
-import { Secao, Linha, SkeletonPortal, ErroPortal } from '../components/ui';
+import { Gauge, SlidersHorizontal, Target, TrendingUp } from 'lucide-react';
+import { Secao, Linha, Pill, SkeletonPortal, ErroPortal } from '../components/ui';
 import { SegmentedTabs, ZeVoltDica } from '../components/ZeVoltGuia';
 import { DespesasGrupo } from '../components/meta/DespesasGrupo';
 import { CalendarioMeta } from '../components/meta/CalendarioMeta';
-import { SimuladorESe } from '../components/meta/SimuladorESe';
 import { OnboardingMeta } from '../components/meta/OnboardingMeta';
-import { CarroCard } from '../components/meta/CarroCard';
 import { SemanaCard } from '../components/meta/SemanaCard';
 import { RecargasCard } from '../components/meta/RecargasCard';
-import { HistoricoOperacionalCard } from '../components/meta/HistoricoOperacionalCard';
-import { VisaoRapidaCard } from '../components/meta/VisaoRapidaCard';
 import { GanhosGastosHojeCard } from '../components/meta/GanhosGastosHojeCard';
-import { MesCompactoCard } from '../components/meta/MesCompactoCard';
-import { FaixaHistoricoCard } from '../components/meta/FaixaHistoricoCard';
-import { ProjecaoHorasCompactoCard } from '../components/meta/ProjecaoHorasCompactoCard';
-import { SimuladorCompactoCard } from '../components/meta/SimuladorCompactoCard';
+import { ProjecaoGanhosCard } from '../components/meta/ProjecaoGanhosCard';
 import { useMinhaMeta } from '../hooks/useMinhaMeta';
 import {
   CATEGORIAS_CARRO,
@@ -27,19 +20,19 @@ import {
   formatBRL,
   objetivoPorDia,
   PERIODICIDADE_LABEL,
-  sobraEstimada,
 } from '../lib/metas';
 
-type AbaMeta = 'hoje' | 'contas' | 'calendario';
+type AbaMeta = 'hoje' | 'contas' | 'historico';
 
 const ABAS_META: readonly { id: AbaMeta; label: string }[] = [
-  { id: 'hoje', label: 'Hoje' },
-  { id: 'contas', label: 'Contas & Metas' },
-  { id: 'calendario', label: 'Calendário' },
+  { id: 'hoje', label: 'Meta & Projeção' },
+  { id: 'contas', label: 'Minhas contas' },
+  { id: 'historico', label: 'Histórico' },
 ];
 
 function parseAbaMeta(raw: string | null): AbaMeta {
-  if (raw === 'contas' || raw === 'calendario') return raw;
+  if (raw === 'contas') return 'contas';
+  if (raw === 'historico' || raw === 'calendario') return 'historico';
   return 'hoje';
 }
 
@@ -94,7 +87,7 @@ export function MinhaMetaPage() {
     return (
       <div className="space-y-4">
         <header>
-          <h1 className="flex items-center gap-2 text-xl font-bold text-neutral-900 dark:text-white">
+          <h1 className="flex items-center gap-2 text-xl font-extrabold text-[#0F1D33] dark:text-white">
             <Target className="h-5 w-5 text-brand-600" aria-hidden /> Minha Meta
           </h1>
         </header>
@@ -121,7 +114,7 @@ export function MinhaMetaPage() {
           <h1 className="flex items-center gap-2 text-xl font-extrabold text-[#0F1D33] dark:text-white">
             <Target className="h-5 w-5 text-brand-600" aria-hidden /> Minha Meta
           </h1>
-          <p className="text-xs text-[#5B7290]">O Zé Volt te ajuda a calcular quanto você precisa faturar por dia em 2 minutos.</p>
+          <p className="text-xs text-[#5B7290]">O Zé Volt te ajuda a calcular sua meta diária em 2 minutos.</p>
         </header>
         <OnboardingMeta
           aluguelCarroMensal={d.aluguelCarroMensal}
@@ -137,21 +130,22 @@ export function MinhaMetaPage() {
 
   const meta = d.meta;
   const objetivos = m.dados?.objetivos ?? [];
-  const snapshots = m.dados?.snapshots ?? [];
-  const config = d.config;
-  const sobra = d.progresso.realizado > 0 ? sobraEstimada(d.progresso.realizado, meta.metaMensal) : null;
   const pct = (n: number) => (d.totais.total > 0 ? Math.round((n / d.totais.total) * 100) : 0);
-  const pctCoberto = Math.min(100, d.progresso.pctCoberto);
   const mesLabel = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  const horasHoje = d.ganhoHoje?.horas ?? null;
+  const rsHoraHoje =
+    d.faturamentoHoje != null && d.faturamentoHoje > 0 && horasHoje != null && horasHoje > 0
+      ? d.faturamentoHoje / horasHoje
+      : null;
+  const rsHoraPadrao = rsHoraHoje ?? d.realHora14?.valor ?? meta.rendaHora ?? 42;
+  const pctBarraHoje = Math.max(0, Math.min(100, d.progressoLiquidoHoje));
 
   const dicaMeta =
     aba === 'hoje'
-      ? d.faltaLiquidaHoje > 0
-        ? `Lance seus ganhos e recargas de hoje em 3 toques — faltam ${formatBRL(d.faltaLiquidaHoje)} líquidos para bater sua meta.`
-        : 'Meta líquida de hoje garantida! Mantenha ganhos e recargas em dia para acompanhar sua sobra do mês.'
+      ? 'Informe quanto ganhou e quantas horas trabalhou para projetar seus ganhos rodando 6h, 8h, 10h ou 12h por dia.'
       : aba === 'contas'
-        ? `Seu custo mensal organizado soma ${formatBRL(d.totais.total)}. Edite qualquer conta ou adicione seus objetivos pessoais aqui.`
-        : 'Toque em qualquer dia do calendário para lançar ou corrigir seu faturamento e acompanhar a evolução da semana.';
+        ? `Seu custo mensal organizado soma ${formatBRL(d.totais.total)}. Edite qualquer conta para recalcular sua meta automaticamente.`
+        : 'Toque em qualquer dia do calendário para lançar ou ajustar seu faturamento e horas trabalhadas.';
 
   return (
     <div className="space-y-4">
@@ -186,15 +180,15 @@ export function MinhaMetaPage() {
           opcoes={ABAS_META}
           valor={aba}
           onChange={trocarAba}
-          ariaLabel="Organizador financeiro da Minha Meta"
+          ariaLabel="Abas da Minha Meta"
         />
       </header>
 
       {mostrarConfig && (
-        <Secao titulo="Premissas (você controla)">
+        <Secao titulo="Configuração da sua meta">
           <label className="block text-sm">
-            <span className="text-neutral-500">
-              Dias de trabalho no mês: <strong className="text-neutral-800 dark:text-neutral-100">{meta.diasTrabalho}</strong>
+            <span className="text-[#5B7290]">
+              Dias de trabalho no mês: <strong className="text-[#0F1D33]">{meta.diasTrabalho} dias</strong>
             </span>
             <input
               type="range"
@@ -202,57 +196,91 @@ export function MinhaMetaPage() {
               max={31}
               defaultValue={meta.diasTrabalho}
               onChange={(e) => m.mConfig.mutate({ dias_trabalho: Number(e.target.value) })}
-              className="mt-1 w-full accent-brand-600"
+              className="mt-1.5 w-full accent-brand-600"
             />
           </label>
-          <div className="mt-2">
-            <p className="text-sm text-neutral-500">Renda média por hora (premissa — não é faturamento real):</p>
-            <div className="mt-1 flex flex-wrap gap-1.5">
-              {[30, 35, 40, 45, 50].map((r) => (
+          <div className="mt-3">
+            <p className="text-xs font-semibold text-[#5B7290]">Ritmo médio de referência (R$/hora):</p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {[35, 40, 45, 50, 60].map((r) => (
                 <button
                   key={r}
                   type="button"
                   onClick={() => m.mConfig.mutate({ renda_hora: r })}
-                  className={`rounded-full border px-3 py-1.5 text-sm font-medium ${
+                  className={`rounded-full border px-3 py-1.5 text-xs font-bold ${
                     meta.rendaHora === r
-                      ? 'border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-400'
-                      : 'border-neutral-300 text-neutral-500 dark:border-white/20'
+                      ? 'border-brand-600 bg-[#EAF3FF] text-brand-700 dark:border-cyan-400 dark:bg-sky-500/20 dark:text-cyan-200'
+                      : 'border-[#CFE3FF] text-[#5B7290]'
                   }`}
                 >
-                  R$ {r}
+                  R$ {r}/h
                 </button>
               ))}
-              <input
-                className="h-9 w-24 rounded-full border border-neutral-300 bg-transparent px-3 text-sm dark:border-white/20"
-                placeholder="Outro"
-                inputMode="decimal"
-                onBlur={(e) => {
-                  const v = Number(e.target.value.replace(',', '.'));
-                  if (Number.isFinite(v) && v > 0) m.mConfig.mutate({ renda_hora: v });
-                }}
-              />
             </div>
           </div>
         </Secao>
       )}
 
-      <ZeVoltDica titulo="Zé Volt · Organizador" mensagem={dicaMeta} />
+      <ZeVoltDica titulo="Zé Volt · Meta & Projeção" mensagem={dicaMeta} />
 
-      {/* ===== ABA 1: HOJE (lançamentos rápidos + meta do dia) ===== */}
+      {/* ===== ABA 1: META & PROJEÇÃO (simples, visual e focado em ganho + horas) ===== */}
       {aba === 'hoje' && (
         <div className="space-y-4">
-          <VisaoRapidaCard
-            metaLiquida={d.metaLiquidaHoje}
-            faturamento={d.faturamentoHoje}
-            gastos={d.gastosHoje}
-            liquido={d.liquidoHoje}
-            falta={d.faltaLiquidaHoje}
-            progresso={d.progressoLiquidoHoje}
-            status={d.statusLiquidoHoje}
-            texto={d.textoLiquidoHoje}
-            calcularAindaPrecisoFaturar={d.calcularAindaPrecisoFaturar}
-          />
+          {/* Card limpo de Meta de Ganho de Hoje */}
+          <section className="rounded-3xl border border-sky-400/35 bg-gradient-to-br from-[#061328] via-[#0B2246] to-[#1352A8] p-4 text-white shadow-[0_12px_28px_rgba(6,24,58,0.38)]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-cyan-200">
+                <TrendingUp className="h-3.5 w-3.5 text-[#00D4FF]" aria-hidden />
+                Meta de ganho hoje
+              </span>
+              <Pill tom={d.statusLiquidoHoje === 'atingida' || d.statusLiquidoHoje === 'superada' ? 'verde' : 'azul'}>
+                {pctBarraHoje}% concluído
+              </Pill>
+            </div>
 
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase text-sky-200/80">Meta do dia</p>
+                <p className="text-2xl font-black tabular-nums text-white">{formatBRL(d.metaLiquidaHoje)}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] font-bold uppercase text-sky-200/80">Líquido feito</p>
+                <p className="text-2xl font-black tabular-nums text-[#00E5FF]">
+                  {d.liquidoHoje != null ? formatBRL(d.liquidoHoje) : 'R$ 0,00'}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/15">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#2389FF] to-[#00E5FF]"
+                style={{ width: `${pctBarraHoje}%` }}
+              />
+            </div>
+
+            <div className="mt-3 grid grid-cols-3 gap-2 rounded-2xl border border-white/12 bg-[#040C1C]/55 p-2.5 text-center">
+              <div>
+                <p className="text-[9px] font-bold uppercase text-sky-200/75">Faturado</p>
+                <p className="mt-0.5 text-xs font-extrabold tabular-nums text-white">
+                  {d.faturamentoHoje != null ? formatBRL(d.faturamentoHoje) : 'R$ 0'}
+                </p>
+              </div>
+              <div className="border-x border-white/10">
+                <p className="text-[9px] font-bold uppercase text-sky-200/75">Trabalhou</p>
+                <p className="mt-0.5 text-xs font-extrabold tabular-nums text-[#00E5FF]">
+                  {horasHoje != null && horasHoje > 0 ? `${String(horasHoje).replace('.', ',')}h` : '—'}
+                </p>
+              </div>
+              <div>
+                <p className="text-[9px] font-bold uppercase text-sky-200/75">Falta hoje</p>
+                <p className="mt-0.5 text-xs font-extrabold tabular-nums text-emerald-300">
+                  {d.faltaLiquidaHoje > 0 ? formatBRL(d.faltaLiquidaHoje) : 'Batida!'}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Lançamento rápido em 2 toques (Ganho + Horas & Recarga) */}
           <GanhosGastosHojeCard
             faturamentoHoje={d.faturamentoHoje}
             ganhoHoje={d.ganhoHoje}
@@ -277,81 +305,74 @@ export function MinhaMetaPage() {
             }
           />
 
+          {/* PROJETOR DE GANHOS POR HORAS TRABALHADAS */}
+          <ProjecaoGanhosCard
+            ganhoReferencia={d.faturamentoHoje}
+            horasReferencia={horasHoje}
+            rsHoraPadrao={rsHoraPadrao}
+            metaDiaria={meta.metaDiaria}
+            custoMensalTotal={d.totais.total}
+            diasMesConfig={meta.diasTrabalho}
+            salvando={m.mGanho.isPending}
+            onSalvarHoje={({ valor, horas }) =>
+              m.mGanho.mutate({
+                data: hojeIso(),
+                valor,
+                horas,
+                apps: d.ganhoHoje?.apps ?? null,
+                km_inicio: d.ganhoHoje?.km_inicio ?? null,
+                km_fim: d.ganhoHoje?.km_fim ?? null,
+                corridas: d.ganhoHoje?.corridas ?? null,
+                observacao: d.ganhoHoje?.observacao ?? null,
+              })
+            }
+          />
+
           {d.divergenciaAluguel && (
-            <Secao>
-              <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">Divergência no aluguel do carro</p>
-              <Linha label="CONTRATO" value={`${formatBRL(d.divergenciaAluguel.contrato)}/mês`} />
-              <Linha label="CADASTRO MANUAL" value={`${formatBRL(d.divergenciaAluguel.manual)}/mês`} />
-              <p className="text-[11px] text-neutral-500">
-                O aluguel já entra automaticamente pelo contrato — o seu cadastro manual está duplicando.
-              </p>
+            <Secao titulo="Atenção: aluguel duplicado">
+              <Linha label="Contrato RodaVolt" value={`${formatBRL(d.divergenciaAluguel.contrato)}/mês`} />
+              <Linha label="Cadastro manual" value={`${formatBRL(d.divergenciaAluguel.manual)}/mês`} />
               <button
                 type="button"
-                className="mt-2 w-full rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
+                className="mt-2 w-full rounded-xl bg-brand-600 py-2.5 text-xs font-bold text-white hover:bg-brand-700"
                 onClick={() => m.mDespesaAtualizar.mutate({ id: d.divergenciaAluguel!.despesaId, patch: { ativa: false } })}
               >
-                Usar o dado do contrato (pausar o meu)
+                Usar somente o valor do contrato
               </button>
             </Secao>
           )}
-
-          {d.alertas.length > 0 && (
-            <Secao titulo="Para você saber">
-              <ul className="space-y-1.5">
-                {d.alertas.map((a, i) => (
-                  <li key={i} className="text-[13px] text-neutral-600 dark:text-neutral-300">
-                    • {a}
-                  </li>
-                ))}
-              </ul>
-            </Secao>
-          )}
-
-          <MesCompactoCard resumo={d.resumoMensal} />
-
-          <ProjecaoHorasCompactoCard
-            projecoes={d.projecoes}
-            horasNecessariasHoje={d.hojeCockpit.horasNecessariasHoje}
-            rsHoraReal={d.realHora14?.valor ?? null}
-          />
-
-          <SimuladorCompactoCard cenarios={d.cenarios} onVerTodos={() => trocarAba('contas')} />
         </div>
       )}
 
-      {/* ===== ABA 2: CONTAS & METAS (despesas, carro, equilíbrio, objetivos e simulador) ===== */}
+      {/* ===== ABA 2: MINHAS CONTAS (enxuta: total + 4 grupos + objetivos) ===== */}
       {aba === 'contas' && (
         <div className="space-y-4">
-          <Secao titulo="Custo total do mês">
+          <Secao titulo="Custo mensal organizado">
             <div className="flex items-baseline justify-between">
-              <span className="text-2xl font-extrabold text-neutral-900 dark:text-white">
+              <span className="text-2xl font-black tabular-nums text-[#0F1D33]">
                 {formatBRL(d.totais.total)}
-                <span className="text-xs font-normal text-neutral-400">/mês</span>
+                <span className="text-xs font-semibold text-[#5B7290]">/mês</span>
               </span>
-              {meta.custoPorHora != null && (
-                <span className="text-[11px] text-neutral-500">≈ {formatBRL(meta.custoPorHora)}/hora trabalhada</span>
-              )}
+              <span className="text-xs font-bold tabular-nums text-brand-600">
+                Meta: {formatBRL(meta.metaDiaria)}/dia
+              </span>
             </div>
-            <div
-              className="mt-2 space-y-1.5"
-              role="img"
-              aria-label={`Carro ${pct(d.totais.carro)}%, vida ${pct(d.totais.vida + d.totais.familia)}%, trabalho ${pct(d.totais.trabalho)}%`}
-            >
+            <div className="mt-3 space-y-2">
               {(
                 [
-                  ['Vida + família', d.totais.vida + d.totais.familia, 'bg-sky-500'],
-                  ['Carro', d.totais.carro, 'bg-brand-600'],
+                  ['Casa e família', d.totais.vida + d.totais.familia, 'bg-sky-500'],
+                  ['Carro (aluguel + cuidados)', d.totais.carro, 'bg-brand-600'],
                   ['Trabalho', d.totais.trabalho, 'bg-amber-500'],
                 ] as const
               ).map(([rotulo, valor, cor]) => (
                 <div key={rotulo}>
-                  <div className="flex justify-between text-[12px]">
-                    <span className="text-neutral-600 dark:text-neutral-300">{rotulo}</span>
-                    <span className="font-medium text-neutral-800 dark:text-neutral-100">
-                      {formatBRL(valor)} · {pct(valor)}%
+                  <div className="flex justify-between text-xs">
+                    <span className="text-[#5B7290]">{rotulo}</span>
+                    <span className="font-bold tabular-nums text-[#0F1D33]">
+                      {formatBRL(valor)} ({pct(valor)}%)
                     </span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-white/10">
+                  <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#EAF3FF] dark:bg-white/10">
                     <div className={`h-full rounded-full ${cor}`} style={{ width: `${pct(valor)}%` }} />
                   </div>
                 </div>
@@ -406,108 +427,57 @@ export function MinhaMetaPage() {
             salvando={m.mDespesaCriar.isPending}
           />
 
-          <CarroCard
-            totalCarro={d.totais.carro}
-            totalGeral={d.totais.total}
-            aluguelContrato={d.contratoAtivo ? { valorMensal: d.aluguelCarroMensal, origem: contratoInfo } : null}
-            porCategoria={d.carroPorCategoria}
-            custoVida={d.custoVida}
-            custoOperacao={d.custoOperacao}
-            custoDiaCarro={d.custoDiaCarro}
-            custoHoraCarro={d.custoHoraCarro}
-            horasCarroHoje={d.horasCarroHoje}
-            custoOperacionalRegistrado30={d.custoOperacionalRegistrado30}
-            custoEnergeticoEstimado30={d.custoEnergeticoEstimado30}
-            custoPorKmRegistrado={d.janelas[30].custoPorKmRegistrado}
-          />
-
-          {d.progresso.diasComLancamento > 0 && (
-            <Secao titulo="Ponto de equilíbrio">
-              <div
-                className="relative h-4 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-white/10"
-                role="img"
-                aria-label={`Cobertura de custos: ${d.progresso.pctCoberto}%.`}
-              >
-                <div
-                  className={`h-full ${d.progresso.pctCoberto >= 100 ? 'bg-emerald-500' : 'bg-amber-500'}`}
-                  style={{ width: `${pctCoberto}%` }}
-                />
-                <span className="absolute inset-0 flex items-center justify-center text-[10px] font-semibold text-neutral-700 dark:text-white">
-                  {d.progresso.pctCoberto < 100
-                    ? `Cobrindo custos (${d.progresso.pctCoberto}%)`
-                    : 'Equilíbrio batido — gerando sobra'}
-                </span>
-              </div>
-              <div className="mt-1 flex justify-between text-[10px] text-neutral-400">
-                <span>R$ 0</span>
-                <span>Equilíbrio: {formatBRL(meta.metaMensal)}</span>
-              </div>
-              {sobra != null && (
-                <p className="mt-1.5 text-[12px] text-neutral-600 dark:text-neutral-300">
-                  Receita lançada {formatBRL(d.progresso.realizado)} − custos {formatBRL(meta.metaMensal)} ={' '}
-                  <strong className={sobra >= 0 ? 'text-emerald-600' : 'text-red-500'}>{formatBRL(sobra)}</strong>
-                </p>
-              )}
-            </Secao>
-          )}
-
           <Secao
             titulo="Meus objetivos pessoais"
             acao={
-              <button type="button" className="text-xs font-semibold text-brand-600" onClick={() => setNovoObjetivo(!novoObjetivo)}>
+              <button type="button" className="text-xs font-bold text-brand-600" onClick={() => setNovoObjetivo(!novoObjetivo)}>
                 {novoObjetivo ? 'Fechar' : '+ Novo'}
               </button>
             }
           >
             {objetivos.length === 0 && !novoObjetivo && (
-              <p className="text-sm text-neutral-400">Nenhum objetivo ainda — reserva, quitar dívida, viagem…</p>
+              <p className="text-xs text-[#5B7290]">Adicione objetivos como reserva de emergência, quitar dívidas ou viagem.</p>
             )}
             {objetivos.map((o) => {
               const diasDisp = diasDeTrabalhoAte(o.prazo, meta.diasTrabalho, new Date()) ?? meta.diasTrabalho;
               const porDia = objetivoPorDia(o.valor_meta, o.valor_atual, diasDisp);
               const pctObj = o.valor_meta > 0 ? Math.min(100, Math.round((o.valor_atual / o.valor_meta) * 100)) : 0;
               return (
-                <div key={o.id} className="mb-2 rounded-xl border border-neutral-100 p-3 dark:border-white/10">
+                <div key={o.id} className="mb-2 rounded-xl border border-[#E4EEFF] p-3 last:mb-0 dark:border-white/10">
                   <div className="flex items-center justify-between">
-                    <p className="text-sm font-semibold text-neutral-800 dark:text-neutral-100">{o.nome}</p>
-                    <button type="button" className="text-[11px] text-neutral-400" onClick={() => m.mObjetivoArquivar.mutate(o.id)}>
+                    <p className="text-sm font-bold text-[#0F1D33]">{o.nome}</p>
+                    <button type="button" className="text-[11px] text-[#7A92B0]" onClick={() => m.mObjetivoArquivar.mutate(o.id)}>
                       arquivar
                     </button>
                   </div>
-                  <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-white/10">
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#EAF3FF] dark:bg-white/10">
                     <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pctObj}%` }} />
                   </div>
-                  <p className="mt-1 text-[11px] text-neutral-500">
-                    {formatBRL(o.valor_atual)} de {formatBRL(o.valor_meta)} ({pctObj}%) · falta{' '}
-                    {formatBRL(Math.max(0, o.valor_meta - o.valor_atual))} · {diasDisp} dia(s)
-                    {o.prazo && ` · prazo ${o.prazo.slice(8, 10)}/${o.prazo.slice(5, 7)}/${o.prazo.slice(0, 4)}`}
+                  <p className="mt-1 text-[11px] text-[#5B7290]">
+                    {formatBRL(o.valor_atual)} de {formatBRL(o.valor_meta)} ({pctObj}%)
+                    {porDia != null && porDia > 0 ? ` · +${formatBRL(porDia)}/dia` : ''}
                   </p>
-                  {porDia != null && porDia > 0 && (
-                    <p className="mt-1 text-[12px] font-medium text-brand-700 dark:text-brand-400">
-                      Impacto diário: +{formatBRL(porDia)} por dia de trabalho.
-                    </p>
-                  )}
                 </div>
               );
             })}
             {novoObjetivo && (
-              <div className="space-y-2 rounded-xl border border-dashed border-neutral-300 p-3 dark:border-white/20">
+              <div className="mt-2 space-y-2 rounded-xl border border-dashed border-[#CFE3FF] p-3">
                 <input
-                  className="h-10 w-full rounded-xl border border-neutral-200 bg-transparent px-3 text-sm dark:border-white/10"
+                  className="h-10 w-full rounded-xl border border-[#CFE3FF] bg-transparent px-3 text-sm"
                   placeholder="Objetivo (ex.: Reserva de emergência)"
                   value={objForm.nome}
                   onChange={(e) => setObjForm((f) => ({ ...f, nome: e.target.value }))}
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <input
-                    className="h-10 rounded-xl border border-neutral-200 bg-transparent px-3 text-sm dark:border-white/10"
-                    placeholder="Valor total (R$)"
+                    className="h-10 rounded-xl border border-[#CFE3FF] bg-transparent px-3 text-sm"
+                    placeholder="Meta (R$)"
                     inputMode="decimal"
                     value={objForm.valor_meta}
                     onChange={(e) => setObjForm((f) => ({ ...f, valor_meta: e.target.value }))}
                   />
                   <input
-                    className="h-10 rounded-xl border border-neutral-200 bg-transparent px-3 text-sm dark:border-white/10"
+                    className="h-10 rounded-xl border border-[#CFE3FF] bg-transparent px-3 text-sm"
                     placeholder="Já tenho (R$)"
                     inputMode="decimal"
                     value={objForm.valor_atual}
@@ -516,14 +486,14 @@ export function MinhaMetaPage() {
                 </div>
                 <input
                   type="date"
-                  className="h-10 w-full rounded-xl border border-neutral-200 bg-transparent px-3 text-sm dark:border-white/10"
+                  className="h-10 w-full rounded-xl border border-[#CFE3FF] bg-transparent px-3 text-sm"
                   value={objForm.prazo}
                   onChange={(e) => setObjForm((f) => ({ ...f, prazo: e.target.value }))}
                 />
                 <button
                   type="button"
                   disabled={m.mObjetivo.isPending}
-                  className="w-full rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+                  className="w-full rounded-xl bg-brand-600 py-2.5 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-50"
                   onClick={() => {
                     const vm = Number(objForm.valor_meta.replace(',', '.'));
                     const va = Number(objForm.valor_atual.replace(',', '.')) || 0;
@@ -544,30 +514,11 @@ export function MinhaMetaPage() {
               </div>
             )}
           </Secao>
-
-          {config?.reserva_meta != null && config.reserva_meta > 0 && (
-            <Secao titulo="Reserva de emergência">
-              <Linha label="META" value={formatBRL(config.reserva_meta)} />
-              <Linha label="ATUAL" value={config.reserva_atual != null ? formatBRL(config.reserva_atual) : 'NÃO INFORMADO'} />
-              <Linha label="FALTA" value={formatBRL(Math.max(0, config.reserva_meta - (config.reserva_atual ?? 0)))} />
-              {config.reserva_contribuicao_mensal != null && (
-                <Linha label="Contribuição mensal" value={formatBRL(config.reserva_contribuicao_mensal)} />
-              )}
-            </Secao>
-          )}
-
-          <SimuladorESe
-            base={{ custoTotal: d.totais.total, diasTrabalho: meta.diasTrabalho, rendaHora: meta.rendaHora }}
-            cenarios={d.cenarios}
-            mediaRegistrada={d.realHora14?.valor ?? null}
-            faltaMeta={d.faltaMeta}
-            custoVariavelHora={d.custoVariavelHora30}
-          />
         </div>
       )}
 
-      {/* ===== ABA 3: CALENDÁRIO (dias, semana, recargas e histórico) ===== */}
-      {aba === 'calendario' && (
+      {/* ===== ABA 3: HISTÓRICO (calendário + últimos 7 dias + recargas) ===== */}
+      {aba === 'historico' && (
         <div className="space-y-4">
           <CalendarioMeta
             dias={d.calendario}
@@ -577,8 +528,6 @@ export function MinhaMetaPage() {
               m.mGanho.mutate({ data: `${anoMes}-${String(dia).padStart(2, '0')}`, valor, horas });
             }}
           />
-
-          <FaixaHistoricoCard semana={d.semana} />
 
           <SemanaCard
             semana={d.semana}
@@ -594,50 +543,8 @@ export function MinhaMetaPage() {
             onRemover={(id) => m.mRecargaRemover.mutate(id)}
             onPausarRecorrencia={(despesaId) => m.mDespesaAtualizar.mutate({ id: despesaId, patch: { ativa: false } })}
           />
-
-          <HistoricoOperacionalCard dias={d.diarioDias} hojeIso={hojeIso()} />
-
-          {(snapshots.length > 1 || d.comparacao) && (
-            <Secao titulo="Histórico do custo mensal">
-              {d.comparacao && (
-                <div className="mb-2 rounded-xl bg-neutral-50 px-3 py-2 dark:bg-white/5">
-                  <div className="grid grid-cols-2 gap-2 text-center">
-                    <div>
-                      <p className="text-[10px] uppercase tracking-wide text-neutral-400">
-                        {d.comparacao.mesAnterior.slice(5, 7)}/{d.comparacao.mesAnterior.slice(0, 4)}
-                      </p>
-                      <p className="text-sm font-bold text-neutral-900 dark:text-white">
-                        {formatBRL(d.comparacao.totalAnterior)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] uppercase tracking-wide text-neutral-400">
-                        {d.comparacao.mesAtual.slice(5, 7)}/{d.comparacao.mesAtual.slice(0, 4)}
-                      </p>
-                      <p className="text-sm font-bold text-neutral-900 dark:text-white">
-                        {formatBRL(d.comparacao.totalAtual)}
-                      </p>
-                    </div>
-                  </div>
-                  <p className="mt-1 text-center text-[12px] text-neutral-600 dark:text-neutral-300">
-                    Variação: {d.comparacao.variacao >= 0 ? '+' : '−'}
-                    {formatBRL(Math.abs(d.comparacao.variacao))}
-                    {d.comparacao.variacaoPct != null &&
-                      ` (${d.comparacao.variacao >= 0 ? '+' : '−'}${String(Math.abs(d.comparacao.variacaoPct)).replace('.', ',')}%)`}
-                  </p>
-                </div>
-              )}
-              {snapshots.slice(0, 6).map((s) => (
-                <Linha key={s.id} label={`${s.mes.slice(5, 7)}/${s.mes.slice(0, 4)}`} value={formatBRL(s.total)} />
-              ))}
-            </Secao>
-          )}
         </div>
       )}
-
-      <p className="pb-2 text-center text-[10px] text-neutral-400">
-        Ferramenta de organização pessoal com os valores que você informou. Não é aconselhamento financeiro.
-      </p>
     </div>
   );
 }

@@ -19,6 +19,7 @@ import {
   RefreshCw,
   ShoppingBag,
   Siren,
+  Target,
   Wallet,
   Wrench,
   type LucideIcon,
@@ -502,12 +503,10 @@ export function MotoristaHomePage() {
           badgeTexto={contratoPendenteAssinatura ? 'Assinar' : null}
         />
         <AcaoRapida
-          to="/motorista/emergencia"
-          icon={Siren}
-          label="Emergência SOS"
-          sublabel="Guincho, sinistro ou risco"
-          variante="sos"
-          badgeTexto="24h"
+          to="/motorista/meta"
+          icon={Target}
+          label="Meta e projeções"
+          sublabel="Simule horas e ganhos"
         />
       </section>
 

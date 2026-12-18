@@ -1,62 +1,43 @@
 import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
-import { Secao, Linha, Pill, SkeletonPortal, ErroPortal } from '../ui';
+import { ArrowRight, Clock, Radio, RefreshCw, Target, Zap } from 'lucide-react';
+import { cn } from '@/shared/lib/utils';
+import { Secao, Pill, SkeletonPortal, ErroPortal } from '../ui';
 import { SegmentedTabs, ZeVoltDica } from '../ZeVoltGuia';
-import { ChecklistHojeCard } from './ChecklistHojeCard';
-import { RotinaDoDiaCard } from './RotinaDoDiaCard';
 import { CopilotoCard } from './CopilotoCard';
-import { CopilotoInteligenteCard } from './CopilotoInteligenteCard';
-import { AssistenteContextualCard } from './AssistenteContextualCard';
-import { HistoricoCorridasCard, PadraoHorarioDiaCard, QualidadeBaseCopilotoCard } from './CopilotoHistoricoCard';
-import { FechamentoCard } from './FechamentoCard';
-import { HeroHoje } from './HeroHoje';
-import { PlanoDeHoje } from './PlanoDeHoje';
-import { MeuDiaCard } from './MeuDiaCard';
+import { GanhosGastosHojeCard } from './GanhosGastosHojeCard';
+import { ProjecaoGanhosCard } from './ProjecaoGanhosCard';
 import { TresNumerosCard } from './TresNumerosCard';
-import { RitmoMesCard } from './RitmoMesCard';
 import { SemanaCard } from './SemanaCard';
-import { CarroCard } from './CarroCard';
-import { RecargasCard } from './RecargasCard';
-import { InconsistenciasCard } from './InconsistenciasCard';
-import { HistoricoOperacionalCard } from './HistoricoOperacionalCard';
-import { LocalizacaoOperacionalCard } from './LocalizacaoOperacionalCard';
-import { OperacaoRealCard } from './OperacaoRealCard';
-import { SimuladorESe } from './SimuladorESe';
 import { CalendarioMeta } from './CalendarioMeta';
 import { useMinhaMeta } from '../../hooks/useMinhaMeta';
-import {
-  checklistDoDia,
-  formatBRL,
-  saudeRegistroHoje,
-  statusDoMes,
-  STATUS_MES_LABEL,
-} from '../../lib/metas';
+import { useLocalizacaoApp } from '../../lib/localizacaoContext';
+import { formatBRL } from '../../lib/metas';
 
-type AbaCopiloto = 'corrida' | 'turno' | 'desempenho';
+type AbaCopiloto = 'corrida' | 'turno' | 'resumo';
 
 const ABAS_COPILOTO: readonly { id: AbaCopiloto; label: string }[] = [
   { id: 'corrida', label: 'Corrida agora' },
   { id: 'turno', label: 'Meu turno' },
-  { id: 'desempenho', label: 'Desempenho' },
+  { id: 'resumo', label: 'Resumo' },
 ];
 
 function parseAbaCopiloto(raw: string | null): AbaCopiloto {
-  if (raw === 'turno' || raw === 'desempenho') return raw;
+  if (raw === 'turno') return 'turno';
+  if (raw === 'resumo' || raw === 'desempenho') return 'resumo';
   return 'corrida';
 }
 
 export function CentroControlePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const aba = parseAbaCopiloto(searchParams.get('aba'));
+  const loc = useLocalizacaoApp();
   const {
     carregando,
     erro,
     derivado,
     mGanho,
     mRecargaCriar,
-    mRecargaRemover,
-    mDespesaAtualizar,
     mCorridaRegistrar,
     mConfigCopiloto,
     recarregar,
@@ -92,16 +73,14 @@ export function CentroControlePage() {
   const d = derivado;
   const hojeIso = new Date().toISOString().slice(0, 10);
   const mesLabel = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-
-  const temRecargaHoje = d.recargas60.some((r) => r.data === hojeIso);
-  const checklist = checklistDoDia(d.resumoHoje, temRecargaHoje, d.diaEncerrado);
-  const saude = saudeRegistroHoje(checklist);
-
-  const statusMes = statusDoMes(
-    d.progresso.diasComLancamento,
-    d.meta.diasTrabalho ?? 26,
-    d.projecoes?.peloHistorico != null || d.projecoes?.pelaPremissa != null,
-  );
+  const horasHoje = d.ganhoHoje?.horas ?? null;
+  const rsHoraHoje =
+    d.faturamentoHoje != null && d.faturamentoHoje > 0 && horasHoje != null && horasHoje > 0
+      ? d.faturamentoHoje / horasHoje
+      : null;
+  const rsHoraPadrao = rsHoraHoje ?? d.realHora14?.valor ?? d.meta.rendaHora ?? 42;
+  const pctMetaHoje = Math.max(0, Math.min(100, d.progressoLiquidoHoje));
+  const gpsAtivo = loc.estadoConsentimento === 'COMPARTILHADA';
 
   const extrasSemana: Record<string, { km: number | null; rph: number | null }> = {};
   for (const g of d.ganhos60) {
@@ -111,76 +90,31 @@ export function CentroControlePage() {
     };
   }
 
-  const onEncerrarDia = (dados: {
-    valor: number;
-    horas: number | null;
-    km_inicio: number | null;
-    km_fim: number | null;
-    corridas: number | null;
-    apps: string[] | null;
-  }) => {
-    mGanho.mutate({
-      data: hojeIso,
-      valor: dados.valor,
-      horas: dados.horas,
-      km_inicio: dados.km_inicio,
-      km_fim: dados.km_fim,
-      corridas: dados.corridas,
-      apps: dados.apps,
-      observacao: 'dia_encerrado',
-    });
-  };
-
-  const onSalvarGanho = (dd: { valor: number; horas: number | null }) =>
-    mGanho.mutate({ data: hojeIso, valor: dd.valor, horas: dd.horas });
-  const onSalvarKm = (dd: { km_inicio: number | null; km_fim: number | null; corridas: number | null }) =>
-    mGanho.mutate({
-      data: hojeIso,
-      valor: d.resumoHoje?.ganho ?? 0,
-      km_inicio: dd.km_inicio,
-      km_fim: dd.km_fim,
-      corridas: dd.corridas,
-    });
-  const onEncerrarSimples = () =>
-    mGanho.mutate({ data: hojeIso, valor: d.resumoHoje?.ganho ?? 0, observacao: 'dia_encerrado' });
-
   const dicaZeVolt =
-    d.statusLiquidoHoje === 'atingida' || d.statusLiquidoHoje === 'superada'
-      ? `Meta líquida de hoje garantida! Você já registrou ${d.qtdCorridasHoje} corrida(s) no Copiloto hoje — continue selecionando só as melhores.`
-      : d.faltaLiquidaHoje > 0
-        ? `Faltam ${formatBRL(d.faltaLiquidaHoje)} líquidos para bater sua meta hoje. Use o semáforo abaixo para validar R$/km e R$/h antes de rodar.`
-        : 'Digite valor, km e tempo da corrida no semáforo para ver na hora se compensa para a sua meta.';
+    aba === 'corrida'
+      ? 'Digite valor, km e minutos da corrida para o semáforo te mostrar na hora se compensa para a sua meta.'
+      : aba === 'turno'
+        ? rsHoraHoje != null
+          ? `Hoje você está rodando a ${formatBRL(rsHoraHoje)}/hora. Use a projeção abaixo para decidir se vale esticar ou encerrar o turno.`
+          : 'Lance quanto você já fez e quantas horas trabalhou hoje para ver sua projeção em tempo real.'
+        : 'Acompanhe o acumulado do mês, os últimos 7 dias e toque em qualquer data do calendário para ajustar.';
 
   return (
-    <div ref={topoRef} className="mx-auto max-w-lg space-y-4 pb-6">
-      {/* Cabeçalho limpo + abas organizadas */}
-      <header className="space-y-3 px-0.5 pt-1">
+    <div ref={topoRef} className="space-y-4 pb-4">
+      <header className="space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-[#5B7290]">Copiloto · {mesLabel}</p>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-[#5B7290]">Copiloto · {mesLabel}</p>
             <h1 className="text-xl font-extrabold text-[#0F1D33] dark:text-white">Seu Copiloto na rua</h1>
           </div>
           <Link
-            to="/motorista/meta?aba=hoje"
-            className="inline-flex items-center gap-1 rounded-xl border border-[#CFE3FF] bg-white px-2.5 py-1.5 text-xs font-bold text-brand-600 transition hover:bg-[#F2F7FF]"
+            to="/motorista/meta"
+            className="inline-flex items-center gap-1 rounded-xl border border-[#CFE3FF] bg-[#EAF3FF] px-3 py-1.5 text-xs font-bold text-brand-700 transition-colors hover:bg-[#DCEBFF]"
           >
-            Meta <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            <Target className="h-3.5 w-3.5" aria-hidden />
+            Meta
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
           </Link>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Pill
-            tom={
-              statusMes === 'projecao_disponivel' || statusMes === 'dados_consistentes'
-                ? 'verde'
-                : statusMes === 'em_andamento'
-                  ? 'azul'
-                  : 'neutro'
-            }
-          >
-            {STATUS_MES_LABEL[statusMes]}
-          </Pill>
-          <span className="text-[11px] text-[#5B7290]">{d.progresso.diasComLancamento} dia(s) lançado(s) no mês</span>
         </div>
 
         <SegmentedTabs
@@ -197,237 +131,202 @@ export function CentroControlePage() {
         tom={d.statusLiquidoHoje === 'atingida' || d.statusLiquidoHoje === 'superada' ? 'verde' : 'azul'}
       />
 
-      {/* ===== ABA 1: CORRIDA AGORA (foco total na rua) ===== */}
+      {/* ===== ABA 1: CORRIDA AGORA (foco 100% limpo no semáforo de corridas) ===== */}
       {aba === 'corrida' && (
         <div className="space-y-4">
           {!d.copilotoIndisponivel ? (
-            <>
-              <CopilotoCard
-                corridasHoje={d.corridasHoje}
-                qtdCorridasHoje={d.qtdCorridasHoje}
-                somaValorCorridasHoje={d.somaValorCorridasHoje}
-                divergenciaCorridasValor={d.divergenciaCorridasValor}
-                divergenciaCorridasQtd={d.divergenciaCorridasQtd}
-                configCopiloto={d.configCopiloto}
-                copilotoConfigurado={d.copilotoConfigurado}
-                copilotoAtivo={d.copilotoAtivo}
-                hojeCockpit={d.hojeCockpit}
-                mediaHistoricaRph={d.realHora14?.valor ?? null}
-                custoPorKmRegistrado={d.janelas[30].custoPorKmRegistrado}
-                rsPorKwhRegistrado={d.recargasResumo30.rsPorKwh}
-                consumoFichaKwh100km={d.consumoFicha}
-                salvando={mCorridaRegistrar.isPending}
-                onRegistrar={(c) => mCorridaRegistrar.mutate({ data: hojeIso, ...c })}
-                onSalvarConfig={(patch) => mConfigCopiloto.mutate(patch)}
-                salvandoConfig={mConfigCopiloto.isPending}
-              />
-              <CopilotoInteligenteCard
-                hojeCockpit={d.hojeCockpit}
-                qtdCorridasHoje={d.qtdCorridasHoje}
-                somaValorCorridasHoje={d.somaValorCorridasHoje}
-              />
-              <AssistenteContextualCard insights={d.assistenteInsights} />
-            </>
+            <CopilotoCard
+              corridasHoje={d.corridasHoje}
+              qtdCorridasHoje={d.qtdCorridasHoje}
+              somaValorCorridasHoje={d.somaValorCorridasHoje}
+              divergenciaCorridasValor={d.divergenciaCorridasValor}
+              divergenciaCorridasQtd={d.divergenciaCorridasQtd}
+              configCopiloto={d.configCopiloto}
+              copilotoConfigurado={d.copilotoConfigurado}
+              copilotoAtivo={d.copilotoAtivo}
+              hojeCockpit={d.hojeCockpit}
+              mediaHistoricaRph={d.realHora14?.valor ?? null}
+              custoPorKmRegistrado={d.janelas[30].custoPorKmRegistrado}
+              rsPorKwhRegistrado={d.recargasResumo30.rsPorKwh}
+              consumoFichaKwh100km={d.consumoFicha}
+              salvando={mCorridaRegistrar.isPending}
+              onRegistrar={(c) => mCorridaRegistrar.mutate({ data: hojeIso, ...c })}
+              onSalvarConfig={(patch) => mConfigCopiloto.mutate(patch)}
+              salvandoConfig={mConfigCopiloto.isPending}
+            />
           ) : (
             <Secao titulo="Semáforo de corridas">
               <p className="text-xs text-[#5B7290]">
-                O registro individual de corridas ainda não está liberado neste ambiente. Você pode lançar seus ganhos e recargas normalmente abaixo.
+                O registro individual de corridas ainda não está liberado neste ambiente. Use a aba “Meu turno” para lançar seus ganhos e projetar suas horas.
               </p>
             </Secao>
           )}
-
-          <RotinaDoDiaCard
-            estado={d.estadoHoje}
-            hoje={d.hojeCockpit}
-            resumo={d.resumoHoje}
-            revisao={d.revisaoHoje}
-            horasPremissa={d.planoHoje.horasPremissa}
-            horasHistorico={d.planoHoje.horasHistorico}
-            salvando={mGanho.isPending || mRecargaCriar.isPending}
-            onSalvarGanho={onSalvarGanho}
-            onSalvarKm={onSalvarKm}
-            onSalvarRecarga={(rr) => mRecargaCriar.mutate({ data: hojeIso, ...rr })}
-            onEncerrar={onEncerrarSimples}
-          />
         </div>
       )}
 
-      {/* ===== ABA 2: MEU TURNO (meta do dia, recargas, checklist e GPS) ===== */}
+      {/* ===== ABA 2: MEU TURNO (enxuto: resumo do dia + lançar + projeção de horas) ===== */}
       {aba === 'turno' && (
         <div className="space-y-4">
-          <HeroHoje
-            hoje={d.hojeCockpit}
-            mesLabel={mesLabel}
-            rendaHora={d.meta.rendaHora}
-            onEncerrarDia={onEncerrarDia}
+          {/* Card único e limpo do Turno de Hoje */}
+          <section className="rounded-3xl border border-sky-400/30 bg-gradient-to-br from-[#061328] via-[#0B2246] to-[#134B9A] p-4 text-white shadow-[0_12px_28px_rgba(6,24,58,0.35)]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-cyan-200">
+                <Clock className="h-3.5 w-3.5 text-[#00D4FF]" aria-hidden />
+                Resumo do turno de hoje
+              </span>
+              <Pill tom={d.statusLiquidoHoje === 'atingida' || d.statusLiquidoHoje === 'superada' ? 'verde' : 'azul'}>
+                {pctMetaHoje}% da meta
+              </Pill>
+            </div>
+
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-2xl border border-white/12 bg-[#040C1C]/55 p-2.5">
+                <p className="text-[10px] font-semibold uppercase text-sky-200/80">Faturado</p>
+                <p className="mt-0.5 text-base font-black tabular-nums text-white">
+                  {d.faturamentoHoje != null ? formatBRL(d.faturamentoHoje) : 'R$ 0'}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/12 bg-[#040C1C]/55 p-2.5">
+                <p className="text-[10px] font-semibold uppercase text-sky-200/80">Trabalhou</p>
+                <p className="mt-0.5 text-base font-black tabular-nums text-[#00E5FF]">
+                  {horasHoje != null && horasHoje > 0 ? `${String(horasHoje).replace('.', ',')}h` : '—'}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/12 bg-[#040C1C]/55 p-2.5">
+                <p className="text-[10px] font-semibold uppercase text-sky-200/80">Ritmo</p>
+                <p className="mt-0.5 text-base font-black tabular-nums text-emerald-300">
+                  {rsHoraHoje != null ? `${formatBRL(rsHoraHoje)}/h` : '—'}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/15">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#2389FF] to-[#00E5FF]"
+                style={{ width: `${pctMetaHoje}%` }}
+              />
+            </div>
+
+            <div className="mt-2 flex items-center justify-between text-[11px] text-sky-100/90">
+              <span>
+                Líquido: <strong className="tabular-nums text-white">{d.liquidoHoje != null ? formatBRL(d.liquidoHoje) : 'R$ 0,00'}</strong>
+                {d.gastosHoje > 0 ? ` (recargas ${formatBRL(d.gastosHoje)})` : ''}
+              </span>
+              <span className="tabular-nums font-bold text-cyan-200">
+                Meta: {formatBRL(d.metaLiquidaHoje)}
+              </span>
+            </div>
+          </section>
+
+          {/* Lançamento rápido de ganho + horas e recarga */}
+          <GanhosGastosHojeCard
+            faturamentoHoje={d.faturamentoHoje}
+            ganhoHoje={d.ganhoHoje}
+            gastosHoje={d.gastosHoje}
+            recargasHoje={d.recargasDeHoje}
+            salvandoGanho={mGanho.isPending}
+            salvandoRecarga={mRecargaCriar.isPending}
+            onRegistrarGanho={({ valor, horas, apps }) =>
+              mGanho.mutate({
+                data: hojeIso,
+                valor,
+                apps,
+                horas: horas !== undefined ? horas : (d.ganhoHoje?.horas ?? null),
+                km_inicio: d.ganhoHoje?.km_inicio ?? null,
+                km_fim: d.ganhoHoje?.km_fim ?? null,
+                corridas: d.ganhoHoje?.corridas ?? null,
+                observacao: d.ganhoHoje?.observacao ?? null,
+              })
+            }
+            onRegistrarRecarga={({ custo }) =>
+              mRecargaCriar.mutate({ data: hojeIso, custo, kwh: null, pct_inicial: null, pct_final: null, local: null })
+            }
+          />
+
+          {/* Projeção rápida baseada no ritmo real */}
+          <ProjecaoGanhosCard
+            compacto
+            ganhoReferencia={d.faturamentoHoje}
+            horasReferencia={horasHoje}
+            rsHoraPadrao={rsHoraPadrao}
+            metaDiaria={d.meta.metaDiaria}
+            custoMensalTotal={d.totais.total}
+            diasMesConfig={d.meta.diasTrabalho}
             salvando={mGanho.isPending}
+            onSalvarHoje={({ valor, horas }) =>
+              mGanho.mutate({
+                data: hojeIso,
+                valor,
+                horas,
+                apps: d.ganhoHoje?.apps ?? null,
+                km_inicio: d.ganhoHoje?.km_inicio ?? null,
+                km_fim: d.ganhoHoje?.km_fim ?? null,
+                corridas: d.ganhoHoje?.corridas ?? null,
+                observacao: d.ganhoHoje?.observacao ?? null,
+              })
+            }
           />
 
-          <PlanoDeHoje
-            hoje={d.hojeCockpit}
-            ritmo={d.ritmo}
-            horasPremissa={d.planoHoje.horasPremissa}
-            horasHistorico={d.planoHoje.horasHistorico}
-            historicoHora={d.realHora14?.valor ?? null}
-            premissaHora={d.meta.rendaHora}
-            rsHoraHoje={d.planoHoje.rsHoraHoje}
-            custoHoraRealMes={d.custoHoraRealMes}
-            pararAgora={d.planoHoje.pararAgora}
-            simulacoes={d.planoHoje.simulacoes}
-            amanha={d.planoHoje.amanha}
-            horasRestantesMesDia={d.planoHoje.horasRestantesMesDia}
-            porHorarioCorridas={d.porHorarioCorridas}
-          />
-
-          {d.resumoHoje && (
-            <MeuDiaCard
-              resumo={d.resumoHoje}
-              janelas={{ 7: d.janelas[7], 14: d.janelas[14], 30: d.janelas[30] }}
-              comparacaoOdometro={d.comparacaoOdometro}
-            />
+          {/* Barra enxuta de GPS 24h (1 linha, sem card gigante) */}
+          {loc.contratoId && (
+            <div className="rv-card-surface flex items-center justify-between gap-3 rounded-2xl border border-[#DFECFF] bg-white px-3.5 py-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span
+                  className={cn(
+                    'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl',
+                    gpsAtivo ? 'bg-emerald-50 text-emerald-600' : 'bg-[#EAF3FF] text-brand-600',
+                  )}
+                >
+                  <Radio className="h-4 w-4" aria-hidden />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#0F1D33]">
+                    {gpsAtivo ? 'GPS de apoio ativo' : 'GPS de apoio pausado'}
+                  </p>
+                  <p className="truncate text-[11px] text-[#5B7290]">
+                    {gpsAtivo ? 'Conectado à central RodaVolt' : 'Ative quando sair para rodar'}
+                  </p>
+                </div>
+              </div>
+              {gpsAtivo ? (
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={loc.atualizarAgora}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#CFE3FF] px-2.5 text-[11px] font-bold text-brand-700"
+                  >
+                    <RefreshCw className={cn('h-3 w-3', loc.carregando && 'animate-spin')} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={loc.desativar}
+                    className="h-8 rounded-lg px-2 text-[11px] font-semibold text-[#5B7290] hover:text-red-500"
+                  >
+                    Pausar
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={loc.ativar}
+                  disabled={!loc.suportado || loc.carregando}
+                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-brand-600 px-3 text-[11px] font-bold text-white"
+                >
+                  <Zap className="h-3 w-3" />
+                  Ativar
+                </button>
+              )}
+            </div>
           )}
-
-          <RecargasCard
-            recargas={d.recargas60.filter((r) => {
-              const t = new Date(`${r.data}T12:00:00`).getTime();
-              return t >= new Date(`${hojeIso}T12:00:00`).getTime() - 29 * 86_400_000;
-            })}
-            custoRegistrado30={d.custoOperacionalRegistrado30}
-            divergencia={d.divergenciaRecarga}
-            onCriar={(r) => mRecargaCriar.mutate(r)}
-            onRemover={(id) => mRecargaRemover.mutate(id)}
-            onPausarRecorrencia={(despesaId) => mDespesaAtualizar.mutate({ id: despesaId, patch: { ativa: false } })}
-            salvando={mRecargaCriar.isPending}
-          />
-
-          <ChecklistHojeCard checklist={checklist} saude={saude} />
-          <LocalizacaoOperacionalCard contratoId={d.contratoAtivo?.id ?? null} />
         </div>
       )}
 
-      {/* ===== ABA 3: DESEMPENHO (mês, padrões, custos, histórico e simulador) ===== */}
-      {aba === 'desempenho' && (
+      {/* ===== ABA 3: RESUMO (mês, últimos 7 dias e calendário — limpo e direto) ===== */}
+      {aba === 'resumo' && (
         <div className="space-y-4">
           <TresNumerosCard meta={d.meta.metaMensal} real={d.progresso.realizado} projecoes={d.projecoes} />
 
-          <RitmoMesCard
-            ritmo={d.ritmo}
-            bancoMeta={d.bancoMeta}
-            bancoHoras={d.bancoHoras}
-            projecao={d.projecao}
-            projecoes={d.projecoes}
-            recuperacao={d.recuperacao}
-          />
-
           <SemanaCard semana={d.semana} extras={extrasSemana} />
-
-          {!d.copilotoIndisponivel && (
-            <>
-              <HistoricoCorridasCard historicoPeriodos={d.historicoPeriodos} />
-              <PadraoHorarioDiaCard
-                porHorarioCorridas={d.porHorarioCorridas}
-                porDiaSemanaCorridas={d.porDiaSemanaCorridas}
-              />
-              <QualidadeBaseCopilotoCard qualidadeBaseCorridas={d.qualidadeBaseCorridas} />
-            </>
-          )}
-
-          <OperacaoRealCard
-            realHora={d.realHora14}
-            realDia={d.realDia14}
-            metaDiaria={d.meta.metaDiaria}
-            premissaHora={d.meta.rendaHora}
-            eficiencia={d.eficiencia}
-            custoDia={d.custoDia}
-            custoHoraRealMes={d.custoHoraRealMes}
-            janelas={d.janelas}
-            tendencia7={d.tendencia7}
-            confianca={d.confianca}
-            qualidade={d.qualidadeOp}
-            evolucao={d.evolucao}
-            recargasResumo={d.recargasResumo30}
-            energia={d.energia30}
-            equilibrio={d.equilibrio}
-            melhoresDias={d.melhoresDias}
-            ganhosJanela={d.ganhos14}
-            onUsarComoPremissa={() => {
-              /* escolha explícita — não automática */
-            }}
-            salvandoPremissa={false}
-          />
-
-          {(d.resumoHoje || d.custoOperacionalRegistrado30 > 0) && (
-            <Secao titulo="Custo da operação">
-              <div className="grid grid-cols-3 gap-1.5 text-center">
-                <div className="rounded-xl bg-neutral-50 p-2 dark:bg-white/5">
-                  <p className="text-[9px] uppercase tracking-wide text-neutral-400">FIXO · IMPORTADO</p>
-                  <p className="text-[13px] font-bold text-neutral-900 dark:text-white">
-                    {d.contratoAtivo ? `${formatBRL(d.aluguelCarroMensal)}/mês` : 'NÃO INFORMADO'}
-                  </p>
-                  <p className="text-[8px] text-neutral-400">aluguel do contrato</p>
-                </div>
-                <div className="rounded-xl bg-neutral-50 p-2 dark:bg-white/5">
-                  <p className="text-[9px] uppercase tracking-wide text-neutral-400">OPERACIONAL · REGISTRADO</p>
-                  <p className="text-[13px] font-bold text-neutral-900 dark:text-white">
-                    {formatBRL(d.custoOperacionalRegistrado30)}
-                  </p>
-                  <p className="text-[8px] text-neutral-400">recargas 30d</p>
-                </div>
-                <div className="rounded-xl bg-neutral-50 p-2 dark:bg-white/5">
-                  <p className="text-[9px] uppercase tracking-wide text-neutral-400">ENERGÉTICO · ESTIMADO</p>
-                  <p className="text-[13px] font-bold text-neutral-900 dark:text-white">
-                    {d.custoEnergeticoEstimado30 != null ? `≈ ${formatBRL(d.custoEnergeticoEstimado30)}` : 'NÃO INFORMADO'}
-                  </p>
-                  <p className="text-[8px] text-neutral-400">ficha × km × R$/kWh</p>
-                </div>
-              </div>
-              {d.resumoHoje && (
-                <div className="mt-2">
-                  <Linha label="Custo operacional de hoje" value={formatBRL(d.resumoHoje.custoRecargasDia)} />
-                  {d.resumoHoje.custoPorKm != null && (
-                    <Linha label="Custo/km hoje" value={`${formatBRL(d.resumoHoje.custoPorKm)}/km`} />
-                  )}
-                  {d.custoDiaCarro != null && <Linha label="Custo estimado/dia" value={formatBRL(d.custoDiaCarro)} />}
-                </div>
-              )}
-              <p className="mt-1 text-[9px] text-neutral-400">
-                Categorias separadas: fixo (contrato), operacional (registrado), energético (estimado). Nunca somadas entre si.
-              </p>
-            </Secao>
-          )}
-
-          <CarroCard
-            totalCarro={d.totais.carro}
-            totalGeral={d.totais.total}
-            aluguelContrato={
-              d.contratoAtivo
-                ? {
-                    valorMensal: d.aluguelCarroMensal,
-                    origem: typeof d.contratoAtivo.veiculo?.modelo === 'string' ? d.contratoAtivo.veiculo.modelo : 'Contrato ativo',
-                  }
-                : null
-            }
-            porCategoria={d.carroPorCategoria}
-            custoVida={d.custoVida}
-            custoOperacao={d.custoOperacao}
-            custoDiaCarro={d.custoDiaCarro}
-            custoHoraCarro={d.custoHoraCarro}
-            horasCarroHoje={d.planoHoje.horasPremissa != null ? d.horasCarroHoje : null}
-            custoOperacionalRegistrado30={d.custoOperacionalRegistrado30}
-            custoEnergeticoEstimado30={d.custoEnergeticoEstimado30}
-            custoPorKmRegistrado={d.janelas[30].custoPorKmRegistrado}
-          />
-
-          <InconsistenciasCard itens={d.inconsistencias} />
-
-          <FechamentoCard fechamento={d.fechamentoSemana} evolucao={d.evolucao[7]} periodo="semana" />
-          <FechamentoCard
-            fechamento={d.fechamentoMes}
-            evolucao={d.evolucao[30]}
-            periodo="mes"
-            metaMensal={d.meta.metaMensal}
-            realizadoMes={d.progresso.realizado}
-          />
 
           <CalendarioMeta
             dias={d.calendario}
@@ -445,22 +344,8 @@ export function CentroControlePage() {
             }
             salvando={mGanho.isPending}
           />
-
-          <HistoricoOperacionalCard dias={d.diarioDias} hojeIso={hojeIso} />
-
-          <SimuladorESe
-            base={{ custoTotal: d.totais.total, diasTrabalho: d.meta.diasTrabalho ?? 26, rendaHora: d.meta.rendaHora }}
-            cenarios={d.cenarios}
-            mediaRegistrada={d.realHora14?.valor ?? null}
-            faltaMeta={d.faltaMeta}
-            custoVariavelHora={d.custoVariavelHora30}
-          />
         </div>
       )}
-
-      <p className="pb-2 text-center text-[10px] text-neutral-400">
-        Copiloto operacional RodaVolt · todos os números têm origem declarada (registrado, importado, premissa ou estimativa).
-      </p>
     </div>
   );
 }

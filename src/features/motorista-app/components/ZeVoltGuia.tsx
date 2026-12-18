@@ -71,7 +71,7 @@ export function ZeVoltBoasVindasModal({
       destaques: [
         { icon: Wallet, label: 'Vistoria 360º com fotos direto pro prontuário' },
         { icon: Car, label: 'Contrato digital e revisão preventiva em Meu carro' },
-        { icon: Compass, label: 'Botão SOS 24h com GPS ao vivo sempre no topo' },
+        { icon: Compass, label: 'Suporte e Emergência SOS 24h organizados em Mais' },
       ],
     },
   ] as const;

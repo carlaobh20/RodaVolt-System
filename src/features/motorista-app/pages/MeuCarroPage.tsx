@@ -5,9 +5,9 @@ import {
   Car,
   ExternalLink,
   FileSignature,
+  LifeBuoy,
   MapPin,
   PlugZap,
-  Siren,
   Wrench,
   Zap,
 } from 'lucide-react';
@@ -124,11 +124,11 @@ export function MeuCarroPage() {
               Vistoria 360º
             </Link>
             <Link
-              to="/motorista/emergencia"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-red-400/50 bg-red-600/85 px-3 text-xs font-extrabold text-white transition-colors hover:bg-red-600 dark:bg-red-600 dark:text-white"
+              to="/motorista/suporte"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-cyan-300/35 bg-white/10 px-3 text-xs font-extrabold text-white transition-colors hover:bg-white/20 dark:bg-white/10 dark:text-white"
             >
-              <Siren className="h-4 w-4 shrink-0" aria-hidden />
-              Emergência SOS
+              <LifeBuoy className="h-4 w-4 shrink-0 text-[#00E5FF]" aria-hidden />
+              Suporte 24h
             </Link>
             <Link
               to="/motorista/contrato"
