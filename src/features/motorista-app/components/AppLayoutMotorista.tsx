@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Home, Gauge, Target, Wallet, Menu, Radio, Siren, LogOut, Sparkles } from 'lucide-react';
+import { Home, Gauge, Target, Wallet, Menu, Radio, LogOut, Sparkles } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { useTheme } from '@/shared/hooks/themeContext';
 import { ThemeToggleButton } from '@/shared/components/ui/theme-toggle';
@@ -59,27 +59,6 @@ function IndicadorGpsHeader() {
       <Radio className="h-3 w-3" aria-hidden />
       <span>{ativo ? 'GPS' : 'Off'}</span>
     </button>
-  );
-}
-
-function BotaoSosHeader() {
-  const location = useLocation();
-  const emEmergencia = location.pathname.startsWith('/motorista/emergencia');
-
-  return (
-    <Link
-      to="/motorista/emergencia"
-      aria-label="Emergência SOS 24 horas"
-      className={cn(
-        'inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-extrabold tracking-wide transition-colors',
-        emEmergencia
-          ? 'border-red-500 bg-red-600 text-white shadow-[0_0_16px_rgba(239,68,68,0.55)] dark:bg-red-600 dark:text-white'
-          : 'border-red-300 bg-red-50 text-red-700 hover:bg-red-100 dark:border-red-500/45 dark:bg-red-500/20 dark:text-red-300 dark:hover:bg-red-500/30',
-      )}
-    >
-      <Siren className="h-3.5 w-3.5 shrink-0" aria-hidden />
-      <span>SOS</span>
-    </Link>
   );
 }
 
@@ -165,7 +144,6 @@ export function AppLayoutMotorista() {
               </Link>
               <ThemeToggleButton />
               <div className="ml-auto flex items-center gap-1.5">
-                <BotaoSosHeader />
                 <IndicadorGpsHeader />
                 <SinoNotificacoes dark={isDark} />
               </div>
