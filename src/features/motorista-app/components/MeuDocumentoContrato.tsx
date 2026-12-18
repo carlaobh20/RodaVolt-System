@@ -158,7 +158,7 @@ export function MeuDocumentoContrato() {
         <button
           type="button"
           onClick={abrirDocumento}
-          className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[#CFE3FF] bg-[#F5F9FF] px-3 text-xs font-extrabold text-brand-700 transition-colors hover:bg-[#EAF3FF] dark:border-sky-400/30 dark:bg-[#0A1E3E] dark:text-cyan-200"
+          className="inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-[#CFE3FF] bg-[#F5F9FF] px-3 text-xs font-extrabold text-brand-700 transition-colors hover:bg-[#EAF3FF] dark:border-sky-400/30 dark:bg-[#0A1E3E] dark:text-cyan-200"
         >
           <FileText className="h-4 w-4 shrink-0" aria-hidden />
           <span className="truncate">

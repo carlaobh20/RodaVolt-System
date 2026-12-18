@@ -740,14 +740,14 @@ export function MotoristaHomePage() {
       {/* 6. Serviços Rápidos */}
       <div className="grid grid-cols-2 gap-2.5">
         <AtalhoCompacto to="/motorista/documentos" icon={FileText} label="Documentos" badge={docsRejeitados.length} />
-        <AtalhoCompacto to="/motorista/suporte" icon={LifeBuoy} label="Suporte & Chamados" />
+        <AtalhoCompacto to="/motorista/suporte" icon={LifeBuoy} label="Suporte 24h" />
         <AtalhoCompacto
           to="/motorista/lojinha"
           icon={ShoppingBag}
           label="Lojinha EV"
           badge={carrinho.quantidadeTotal}
         />
-        <AtalhoCompacto to="/motorista/notificacoes" icon={Bell} label="Notificações" badge={naoLidasCount} />
+        <AtalhoCompacto to="/motorista/notificacoes" icon={Bell} label="Avisos" badge={naoLidasCount} />
       </div>
     </div>
   );
